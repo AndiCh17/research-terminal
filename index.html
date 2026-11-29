@@ -1575,10 +1575,10 @@ function berZins(){
       ${tile("Positionen",fmt(models.length,0),`${fmt(tot,0)} € gesamt`)}${tile("Ø Rendite",wY!=null?fmt(wY*100,2)+" %":"–","betragsgewichtet")}${tile("Ø Duration",wD!=null?fmt(wD,1):"–",wD!=null?`+1 %-Pkt. ≈ −${fmt(wD,1)} %`:"")}
       ${tile(`Kursänderung bei ${berDy>0?"+":""}${fmt(berDy,2)} %-Pkt.`,`${chg>=0?"+":""}${fmt(chg,0)} €`,tot?pct(chg/tot*100,1):"",cls(chg))}${tile("Zinspolster",wY&&wD?fmt(wY*100/wD,2)+" %-Pkt.":"–","Zinsanstieg, den 1 Jahr Rendite ausgleicht")}</div>`:""}
     <div class="grid g32">
-      <div>${panel("Positionen mit Anleihenbaustein", models.length?`<div class="scroll"><table><thead><tr><th class="l">Position</th><th>Betrag €</th><th>Rendite</th><th>Duration</th><th>Kursänderung</th><th>in €</th><th title="Jahre, bis der Kursverlust durch die laufende Rendite aufgeholt ist">Ausgleich</th><th></th></tr></thead><tbody>
+      <div>${panel("Positionen mit Anleihenbaustein", models.length?`<div class="scroll"><table><thead><tr><th class="l">Position</th><th>Betrag €</th><th title="Anleihen: Kurs händisch änderbar (Rendite und Duration werden neu berechnet)">Kurs</th><th>Rendite</th><th>Duration</th><th>Kursänderung</th><th>in €</th><th title="Jahre, bis der Kursverlust durch die laufende Rendite aufgeholt ist">Ausgleich</th><th></th></tr></thead><tbody>
         ${models.map((m,k)=>{ const ch=m.f(berDy/100); const yrs = ch<0 && m.y>0 ? -ch/m.y : null;
           return `<tr><td class="l" style="white-space:normal"><span style="color:${PAL[k%PAL.length]}">■</span> <b style="font-weight:600">${esc(m.name)}</b>${m.sub?`<br><span class="dim" style="font-size:11px">${esc(m.sub)}${m.linear?" · Duration-Näherung":""}</span>`:""}</td>
-            <td><input data-bamt="${m.i}" type="number" step="1000" value="${m.amt}" style="width:105px;text-align:right"></td><td class="amb">${fmt(m.y*100,2)} %</td><td>${fmt(m.D,1)}</td><td class="${cls(ch)}">${pct(ch*100,1)}</td><td class="${cls(ch)}"><b>${fmt(ch*m.amt,0)} €</b></td><td>${yrs!=null?fmt(yrs,1)+" J.":"–"}</td><td><a href="#" data-rm="${m.i}" style="color:var(--dn)">✕</a></td></tr>`; }).join("")}
+            <td><input data-bamt="${m.i}" type="number" step="1000" value="${m.amt}" style="width:105px;text-align:right"></td><td>${m.kind==="bond"?`<input data-bpx="${m.i}" type="number" step="0.01" value="${m.price}" title="Kurs in % des Nennwerts" style="width:80px;text-align:right;border-color:var(--amber)">`:'<span class="dim">–</span>'}</td><td class="amb">${fmt(m.y*100,2)} %</td><td>${fmt(m.D,1)}</td><td class="${cls(ch)}">${pct(ch*100,1)}</td><td class="${cls(ch)}"><b>${fmt(ch*m.amt,0)} €</b></td><td>${yrs!=null?fmt(yrs,1)+" J.":"–"}</td><td><a href="#" data-rm="${m.i}" style="color:var(--dn)">✕</a></td></tr>`; }).join("")}
         </tbody></table></div>
         <div style="margin-top:10px" id="scen"></div>
         <div class="scroll" style="margin-top:10px"><table><thead><tr><th class="l">Kursänderung bei …</th>${scen.map(x=>`<th>${x>0?"+":""}${fmt(x,1)} %-Pkt.</th>`).join("")}</tr></thead><tbody>
@@ -1609,6 +1609,8 @@ function berZinsAfter(el){
   el.querySelectorAll("#dyq [data-dy]").forEach(b=>b.onclick=()=>{ berDy=+b.dataset.dy; render(); });
   el.querySelector("#amt").onchange=e=>{ berAmt=+e.target.value||0; render(); };
   el.querySelectorAll("[data-bamt]").forEach(inp=>inp.onchange=()=>{ berPos[+inp.dataset.bamt].amt=+inp.value||0; render(); });
+  el.querySelectorAll("[data-bpx]").forEach(inp=>inp.onchange=()=>{ const p=berPos[+inp.dataset.bpx], v=+inp.value; if(!(v>0)) return;
+    p.price=v; p.sub=(p.sub||"").replace(/ ?· ?Kurs 100 angenommen( \(kein Börsenkurs\))?/,"").replace(/ ?· ?Wiener Börse/,"").replace(/ · Kurs händisch [\d,]+$/,"")+` · Kurs händisch ${fmt(v,2)}`; render(); });
   el.querySelectorAll("[data-rm]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); berPos.splice(+a.dataset.rm,1); render(); });
   const cat=berCatalog(), q=el.querySelector("#berQ"), hits=el.querySelector("#berHits");
   const show=()=>{ const t=q.value.trim().toLowerCase(); if(t.length<2){ hits.innerHTML=`<div class="dim" style="font-size:11.5px">${fmt(cat.length,0)} Wertpapiere mit Anleihenbaustein – ab 2 Zeichen werden Treffer angezeigt.</div>`; return; }
