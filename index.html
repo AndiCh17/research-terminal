@@ -1622,6 +1622,7 @@ V.BER.after = el => {
 
 
 /* ===================== DEPOTANALYSE (alles bleibt im Browser) ===================== */
+let depOpen = null; /* aufgeklappte Position: "r<i>" bzw. "s<j>" */
 let depRows = [], depMsg = "", depScen = null; /* depScen: {amt:{index:Betrag}, add:[Zeilen]} – nur im Browser */
 const depScenRows = () => depScen ? depRows.map((r,i)=>({...r, amt: depScen.amt[i]!=null ? depScen.amt[i] : r.amt})).concat(depScen.add) : null;
 const DEP_KAT = {
@@ -1799,6 +1800,27 @@ function depCompare(A,B){
     ${row("Titel in mehreren Positionen",A.multi,B.multi,v=>v==null?"–":fmt(v,0),false)}
   </tbody></table>`;
 }
+/* Detailansicht einer Depotposition (aufklappbar) */
+function depDetail(R, r){
+  const kv=pairs=>`<div class="kv" style="margin-bottom:10px">${pairs.filter(p=>p[1]!=null&&p[1]!=="").map(([k,v])=>`<div><span>${k}</span>${v}</div>`).join("")}</div>`;
+  const P=v=>v==null?"–":fmt(v,2)+" %";
+  if(R.typ==="Fonds"){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===R.label); if(!f) return "";
+    const rep=(D.holdings&&D.holdings.meta||{})["F:"+f.name]; return fondsInsight(f, rep); }
+  if(R.typ==="ETF"){ const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.isin===R.proxy); if(!e) return "";
+    return kv([["ISIN",esc(e.isin)],["Kategorie",esc(e.kategorie||"")],["TER",e.ter!=null?fmt(e.ter,2)+" %":"–"],["Ertrag",esc(e.ertrag||"")],["Kurs",e.px!=null?fmt(e.px)+" "+esc(e.cur||""):"–"],["1 Jahr",pct(e.y1,1)],["3 Jahre p.a.",pct(e.y3,1)],["Vola 1 J.",e.vola!=null?fmt(e.vola,1)+" %":"–"],["Max. Verlust 1 J.",pct(e.mdd,1,false)]])+etfInsight(e); }
+  if(R.typ==="Zertifikat"){ const z=R.zert||{}, mn=zertMin(z);
+    return kv([["Produkt",esc(z.n)],["Typ",esc(z.typ||"")],["Basiswert",esc(z.basis||"–")],["Fällig",esc(z.faellig||"–")],["Kurs (Brief)",z.brief!=null?fmt(z.brief,2)+" %":"–"],["Kupon p.a.",P(z.kupon)],["Kapitalschutz",z.schutz!=null?fmt(z.schutz,0)+" %":"–"],["Barriere",esc(z.barriere||"–")],["Abstand Barriere",z.abst!=null?fmt(z.abst,1)+" %"+(z.verletzt==="ja"?" · verletzt":""):"–"],["max. Rendite p.a.",P(z.maxp)],["max. Rendite gesamt",P(z.maxr)+(z.maxnext?" (bis nächsten Bewertungstag)":"")],["min. Rendite p.a.",mn!=null?"≈ "+P(mn):"– (kein Kapitalschutz)"],["Markterwartung",esc(z.markt||"–")]])
+      +`<div>${z.pdf?`<a href="${esc(z.pdf)}" target="_blank" rel="noopener">Datenblatt ↗</a> · `:""}${z.url?`<a href="${esc(z.url)}" target="_blank" rel="noopener">Produktseite ↗</a>`:""}</div>`; }
+  if(R.typ==="Anleihe"){ const b=R.bond||{};
+    return kv([["Bezeichnung",esc(b.name||"")],["Emittent",esc(b.emittent||"–")],["Art",esc(b.art||(b.wohnbau?"Wohnbauanleihe":"Anleihe"))],["Kupon",b.kupon!=null?fmt(b.kupon,3)+" %"+(b.variabel?" (variabel)":""):"–"],["Fälligkeit",b.faellig?new Date(b.faellig).toLocaleDateString("de-AT"):"–"],["Restlaufzeit",b.faellig&&yrsTo(b.faellig)!=null?fmt(Math.max(0,yrsTo(b.faellig)),1)+" J.":"–"],["Kurs",b.kurs!=null?fmt(b.kurs,2):"–"],["Rendite",b.rendite!=null?fmt(b.rendite,2)+" %":"–"],["Quelle",esc(b.quelle||"")]]); }
+  if(R.typ==="Aktie"){ const x=R.row||{}, t=x;
+    return kv([["Symbol",esc(R.sym)],["Sektor",esc(x.sec||t.sec||"–")],["Land",esc(x.c||t.c||"–")],["KGV",t.pe!=null?fmt(t.pe,1):"–"],["KGV erwartet",t.fpe!=null?fmt(t.fpe,1):"–"],["Dividendenrendite",t.dy!=null?fmt(t.dy,2)+" %":"–"]])
+      +`<a href="#" data-desgo="${esc(R.sym)}">→ Aktie im Detail öffnen</a>`; }
+  return `<div class="dim">Für diese Position liegen keine weiteren Daten vor.</div>`;
+}
+const depCanOpen = R => ["Fonds","ETF","Zertifikat","Anleihe","Aktie"].includes(R.typ);
+const depOpenLink = (R,key) => depCanOpen(R) ? ` <a href="#" class="noprint" data-dopen="${key}" style="font-size:11px;white-space:nowrap">${depOpen===key?"▾ zuklappen":"▸ Details"}</a>` : "";
+const depOpenRow = (R,r,key,cols) => depOpen===key ? `<tr class="noprint"><td colspan="${cols}" style="background:var(--panel2);text-align:left;white-space:normal;padding:12px 14px"><div class="ins-wrap">${depDetail(R,r)}</div></td></tr>` : "";
 /* Alle hinterlegten Wertpapiere für die Umschichtung (Auswahlliste): ETFs, Fonds, Zertifikate, Bank-/Wohnbau- und Staatsanleihen, Aktien */
 let _depCat=null;
 function depCatalog(){
@@ -1827,12 +1849,12 @@ V.DEP = async () => {
     ${depRows.map((r,i)=>{ r._i=i; const R=depResolve(r); return `<tr><td class="l"><input data-f="isin" data-i="${i}" value="${esc(r.isin)}" style="width:130px;font-family:var(--mono)"></td>
       <td class="l"><input data-f="name" data-i="${i}" value="${esc(r.name)}" style="width:220px"></td>
       <td><input data-f="amt" data-i="${i}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right"></td>${depScen?`<td><input data-sa="${i}" type="number" step="0.01" value="${depScen.amt[i]!=null?depScen.amt[i]:(r.amt||"")}" style="width:110px;text-align:right;border-color:var(--amber)"></td>`:""}
-      <td class="l">${R.typ==="unbekannt"?katOpts(r):`<span class="chip" style="color:${R.typ==="Aktie"?"var(--blue)":R.typ==="ETF"?"var(--amber)":R.typ==="Zertifikat"?"var(--violet,#b48cff)":R.typ==="Anleihe"?"var(--cyan,#4fd1c5)":"var(--up)"}">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${R.typ==="Zuordnung"?" "+katOpts(r):""}`}</td>
-      <td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}${R.bericht?` <span title="laut Fondsbericht per ${esc(R.bericht)}">· Bestand ${esc(R.bericht)}</span>`:R.misch?' <span class="dim" title="Kein Bericht – Aufteilung Aktien/Anleihen unbekannt">· kein Bestand</span>':R.ohne?' <span class="dim" title="Kein Bericht – Einzeltitel unbekannt">· ohne Durchblick</span>':""}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-del="${i}" style="color:var(--dn)">✕</a></td></tr>`; }).join("")}
+      <td class="l">${R.typ==="unbekannt"?katOpts(r):`<span class="chip" style="color:${R.typ==="Aktie"?"var(--blue)":R.typ==="ETF"?"var(--amber)":R.typ==="Zertifikat"?"var(--violet,#b48cff)":R.typ==="Anleihe"?"var(--cyan,#4fd1c5)":"var(--up)"}">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${R.typ==="Zuordnung"?" "+katOpts(r):""}${depOpenLink(R,"r"+i)}`}</td>
+      <td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}${R.bericht?` <span title="laut Fondsbericht per ${esc(R.bericht)}">· Bestand ${esc(R.bericht)}</span>`:R.misch?' <span class="dim" title="Kein Bericht – Aufteilung Aktien/Anleihen unbekannt">· kein Bestand</span>':R.ohne?' <span class="dim" title="Kein Bericht – Einzeltitel unbekannt">· ohne Durchblick</span>':""}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-del="${i}" style="color:var(--dn)">✕</a></td></tr>${depOpenRow(R,r,"r"+i,depScen?8:7)}`; }).join("")}
     ${depScen?depScen.add.map((r,j)=>{ const R=depResolve(r); return `<tr style="background:rgba(255,159,26,.06)"><td class="l"><input data-sf="isin" data-j="${j}" autocomplete="off" value="${esc(r.isin)}" placeholder="ISIN" style="width:130px;font-family:var(--mono)"></td>
       <td class="l"><input data-sf="name" data-j="${j}" autocomplete="off" value="${esc(r.name)}" placeholder="Wertpapier suchen (Name, ISIN, Typ) …" style="width:300px"></td><td class="dim">–</td>
       <td><input data-sf="amt" data-j="${j}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right;border-color:var(--amber)"></td>
-      <td class="l">${R.typ==="unbekannt"?`<span class="dim">ISIN eingeben</span>`:`<span class="chip">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>`}</td><td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-sdel="${j}" style="color:var(--dn)">✕</a></td></tr>`; }).join(""):""}
+      <td class="l">${R.typ==="unbekannt"?`<span class="dim">ISIN eingeben</span>`:`<span class="chip">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${depOpenLink(R,"s"+j)}`}</td><td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-sdel="${j}" style="color:var(--dn)">✕</a></td></tr>${depOpenRow(R,r,"s"+j,8)}`; }).join(""):""}
     ${depScen?(()=>{ const a=depRows.reduce((x,r)=>x+(r.amt||0),0), b=depScenRows().reduce((x,r)=>x+(r.amt||0),0); return `<tr><td class="l" colspan="2"><b>Summe</b>${Math.abs(b-a)>0.5?` <span class="dim">· ${b>a?"Zufluss":"Entnahme"} ${fmt(Math.abs(b-a),0)} €</span>`:` <span class="dim">· reine Umschichtung</span>`}</td><td><b>${fmt(a,0)}</b></td><td><b>${fmt(b,0)}</b></td><td colspan="4"><button class="info noprint" id="scenAdd" style="padding:3px 10px;font-size:12px">+ neue Position im Szenario</button> <span class="dim noprint" style="font-size:11px">${fmt(depCatalog().length,0)} hinterlegte Wertpapiere zur Auswahl</span><datalist id="depAll"></datalist></td></tr>`; })():""}
     </tbody></table></div>` : `<div class="dim" style="padding:10px 0">Noch keine Positionen. Screenshot (z. B. mit Win+Umschalt+S) aufnehmen und hier mit <b>Strg+V</b> einfügen – oder eine Excel-Liste kopieren und ebenfalls Strg+V drücken.</div>`;
   const B = depScen ? depAnalyse(depScenRows()) : null;
@@ -1874,6 +1896,12 @@ V.DEP = async () => {
     ${posTbl}`) + res;
 };
 V.DEP.after = el => {
+  el.querySelectorAll("[data-dopen]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); depOpen = depOpen===a.dataset.dopen?null:a.dataset.dopen; const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); });
+  el.querySelectorAll("[data-desgo]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); go("DES", a.dataset.desgo); });
+  el.querySelectorAll(".ins-wrap [data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); if(!cmpSel.includes(a.dataset.cmp)) cmpSel.push(a.dataset.cmp); try{localStorage.setItem("rt_cmp",JSON.stringify(cmpSel));}catch(e){} go("CMP"); });
+  el.querySelectorAll(".fchart").forEach(c=>{ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===c.dataset.fn); if(f&&f.hist1y) lineChart(c, f.hist1y, {base:true, h:170, unit:"EUR"}); });
+  el.querySelectorAll("[data-fetf]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); fondsEtfOpen = fondsEtfOpen===a.dataset.fetf?null:a.dataset.fetf; const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); });
+  el.querySelectorAll("[data-etfprint]").forEach(b=>b.onclick=()=>printFundSheet(b.dataset.etfprint));
   const msg = t => { depMsg=t; const m=el.querySelector("#depMsg"); if(m) m.textContent=t; };
   el.querySelector("#depImg").onchange = ev => depOcr([...ev.target.files], msg);
   el.querySelector("#depPasteBtn").onclick=()=>{ const b=el.querySelector("#depPaste"); b.style.display=b.style.display==="none"?"block":"none"; };
