@@ -1643,7 +1643,9 @@ function parseDepot(text){
     for(const w of L.split(/[\s;,\t]+/)){ let c=fixIsin(w); if(c.length===12){ if(isinOk(c)){isin=c;break;} const c2=c.slice(0,2)+c.slice(2).replace(/O/g,"0"); if(isinOk(c2)){isin=c2;break;} } }
     const L0=isin?L.replace(new RegExp(isin.slice(0,2)+"[^\\s;,\\t]{10}","i"),"#"):L; // ISIN-Ziffern nicht als Betrag lesen
     const nums=(L0.match(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/g)||[]).map(parseNum).filter(v=>isFinite(v)&&v>0);
-    let amt = nums.length ? Math.max(...nums) : null;
+    // Kurswert: bevorzugt Geldbeträge mit genau 2 Nachkommastellen (Kurse haben oft 3, Stückzahlen „22,000")
+    const money=(L0.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)|\d{1,3}(?:,\d{3})*\.\d{2}(?!\d)/g)||[]).map(parseNum).filter(v=>isFinite(v)&&v>0);
+    let amt = money.length ? Math.max(...money) : nums.length ? Math.max(...nums) : null;
     if(isin && (amt==null || amt<10)){ for(const j of [i+1,i+2]){ const n2=((lines[j]||"").match(/\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})|\d+[.,]\d{2}/g)||[]).map(parseNum).filter(v=>v>=10); if(n2.length){ amt=Math.max(...n2); break; } } }
     let name = L0.replace("#","").replace(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g," ").replace(/[;\t]/g," ").replace(/\b(EUR|USD|Stk\.?|St\.|%|€)\b/gi," ").replace(/\s+/g," ").trim();
     if(isin || (name.length>6 && amt && amt>=50 && fundByName(name))){
@@ -1726,16 +1728,34 @@ function depAnalyse(rows=depRows){
     bonds, bTot, ladder, emit:Object.entries(emit).sort((a,b)=>b[1]-a[1]), kupon:bw(b=>b.kupon), rlz:bw(b=>b.y), zerts,
     cost:cW?cV/cW:null, costCover:cW/tot*100, costEur:cW?cV/100*(tot/cW):null, multi:items.filter(e=>e.src.size>=2).length, top1:top[0]||null};
 }
+/* Screenshot für die Texterkennung aufbereiten: hochskalieren (kleine Schrift, Kommas!), Graustufen, Kontrast strecken */
+async function ocrPrep(file){
+  const img=await createImageBitmap(file);
+  const k=Math.max(1, Math.min(3, 3600/Math.max(img.width,1)));
+  const c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
+  const g=c.getContext("2d"); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(img,0,0,c.width,c.height);
+  const d=g.getImageData(0,0,c.width,c.height), a=d.data; let lo=255, hi=0;
+  for(let i=0;i<a.length;i+=4){ const y=0.299*a[i]+0.587*a[i+1]+0.114*a[i+2]; a[i]=y; if(y<lo) lo=y; if(y>hi) hi=y; }
+  const sc=255/Math.max(1,hi-lo); let sum=0;
+  for(let i=0;i<a.length;i+=4){ const y=(a[i]-lo)*sc; sum+=y; a[i]=y; }
+  const inv = sum/(a.length/4) < 110; // dunkler Hintergrund (Dark Mode) -> invertieren
+  for(let i=0;i<a.length;i+=4){ const y=inv?255-a[i]:a[i]; a[i]=a[i+1]=a[i+2]=y; }
+  g.putImageData(d,0,0); return c;
+}
 async function depOcr(files, msg){
   if(!files.length) return;
   try{
     if(!window.Tesseract){ msg("Lade Texterkennung …"); await new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
-    let n=0;
+    let n=0, cur=0;
+    const w=await Tesseract.createWorker("deu+eng", 1, {logger:m=>{ if(m.status==="recognizing text") msg(`Bild ${cur+1}/${files.length}: ${Math.round(m.progress*100)} %`); }});
+    // Tabellenzeilen als Block lesen, Abstände erhalten
+    await w.setParameters({tessedit_pageseg_mode: "6", preserve_interword_spaces: "1"});
     for(const [i,f] of files.entries()){
-      msg(`Erkenne Bild ${i+1}/${files.length} …`);
-      const r=await Tesseract.recognize(f,"deu+eng",{logger:m=>{ if(m.status==="recognizing text") msg(`Bild ${i+1}/${files.length}: ${Math.round(m.progress*100)} %`); }});
+      cur=i; msg(`Erkenne Bild ${i+1}/${files.length} …`);
+      const r=await w.recognize(await ocrPrep(f));
       const rows=parseDepot(r.data.text); depRows.push(...rows); n+=rows.length;
     }
+    await w.terminate();
     depMsg=`${n} Positionen erkannt – bitte prüfen.`; render();
   }catch(e){ msg("Texterkennung fehlgeschlagen: "+(e.message||e)); }
 }
