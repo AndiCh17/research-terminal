@@ -1397,42 +1397,79 @@ def perf_fields(c: pd.Series | None, w: pd.Series | None) -> dict:
     return row
 
 
-def fund_symbols(fonds: list[dict]) -> dict[str, dict]:
-    """Yahoo-Symbol (NAV-Reihe „0P…") je Fonds über die Tranchen-ISINs; Cache, Fehltreffer nach 30 Tagen neu suchen."""
+def _thes_rank(lab: str | None, name: str = "") -> int:
+    """Rang für die NAV-Reihe: thesaurierende Retail-Tranche zuerst (Gesamtentwicklung inkl. Erträge), Ausschütter zuletzt.
+    0 = Retail T/VT, 1 = sonstige T/VT, 2 = unbekannt, 3 = Ausschütter."""
+    lab = (lab or "").upper().strip()
+    if lab:
+        parts = lab.split()
+        typ, cls = parts[-1], parts[:-1]
+        if typ in ("T", "VT", "VTA", "VTI"):
+            return 0 if (not cls or cls == ["R"]) else 1
+        if typ == "A":
+            return 3
+    n = f" {(name or '').upper()} "
+    if re.search(r"\((?:R\) \()?V?TA?\)|\bTHES|\bACC\b|\bVT\b", n):
+        return 0 if not re.search(r"\(I\)|\bI\b|\bINST", n) else 1
+    if re.search(r"\(A\)|\bAUSSCH|\bDIS\b|\bINC\b", n):
+        return 3
+    return 2
+
+
+def fund_symbols(fonds: list[dict], reps: dict | None = None) -> dict[str, dict]:
+    """Yahoo-Symbol (NAV-Reihe „0P…") je Fonds über die Tranchen-ISINs – bevorzugt die thesaurierende Tranche,
+    damit Chart und Performance die Gesamtentwicklung zeigen (Ausschütter fallen am Ex-Tag optisch ab).
+    Cache; Fehltreffer bzw. nur Ausschütter gefunden -> nach 30 Tagen erneut nach einer T-Tranche suchen."""
     cache = load(DATA / "fund_yahoo.json", {}) or {}
-    left = 200 if MODE == "nightly" else 20
+    reps = reps or {}
+    left = 240 if MODE == "nightly" else 30
     for f in fonds:
         isins = [i for i in (f.get("isins") or []) if isin_ok(i)]
         if not isins:
             continue
+        tlab = (reps.get(f["name"]) or {}).get("tlab") or {}
+        order = sorted(isins, key=lambda i: (_thes_rank(tlab.get(i)), isins.index(i)))
         c = cache.get(f["name"]) or {}
+        recent = c.get("d") and (NOW - datetime.fromisoformat(c["d"])).days < 30
         if c.get("sym") and c.get("isin") in isins:
-            continue
-        if c.get("d") and not c.get("sym") and (NOW - datetime.fromisoformat(c["d"])).days < 30:
+            rk = _thes_rank(tlab.get(c["isin"]), c.get("qn", ""))
+            # schon thesaurierend, oder bessere Tranche erst kürzlich vergeblich gesucht
+            if rk <= 1 or (c.get("v") == 2 and recent):
+                continue
+        elif recent and not c.get("sym"):
             continue
         if left <= 0:
             break
-        found = None
-        for isin in isins[:4]:
+        found, best = None, None
+        for isin in order[:6]:
             left -= 1
             try:
                 qs = yf.Search(isin, max_results=10).quotes or []
             except Exception:
                 qs = []
-            cands = [q["symbol"] for q in qs if q.get("symbol") and (q["symbol"].startswith("0P") or q.get("quoteType") == "MUTUALFUND")]
-            for sym in cands:
+            cands = [q for q in qs if q.get("symbol") and (q["symbol"].startswith("0P") or q.get("quoteType") == "MUTUALFUND")]
+            for q in cands:
                 try:
-                    h = yf.Ticker(sym).history(period="1y")["Close"].dropna()
+                    h = yf.Ticker(q["symbol"]).history(period="1y")["Close"].dropna()
                 except Exception:
                     continue
                 if len(h) > 150:
-                    found = {"sym": sym, "isin": isin}
+                    qn = q.get("longname") or q.get("shortname") or ""
+                    found = {"sym": q["symbol"], "isin": isin, "qn": qn, "rk": _thes_rank(tlab.get(isin), qn)}
                     break
-            if found:
+            if found and (best is None or found["rk"] < best["rk"]):
+                best = found
+            if best and best["rk"] <= 1:
                 break
+            found = None
             time.sleep(0.5)
-        cache[f["name"]] = {**(found or {}), "d": NOW.isoformat()}
-        log(f"  Fonds-Kurs {f['name']}: {found['sym'] + ' (' + found['isin'] + ')' if found else 'kein NAV bei Yahoo'}")
+        if not best and c.get("sym") and c.get("isin") in isins:
+            best = {k: c[k] for k in ("sym", "isin", "qn") if k in c}
+        if best:
+            best.pop("rk", None)
+            best["lab"] = tlab.get(best["isin"])
+        cache[f["name"]] = {**(best or {}), "d": NOW.isoformat(), "v": 2}
+        log(f"  Fonds-Kurs {f['name']}: {best['sym'] + ' (' + best['isin'] + ' ' + (best.get('lab') or '') + ')' if best else 'kein NAV bei Yahoo'}")
     save(DATA / "fund_yahoo.json", cache, quiet=True)
     return cache
 
@@ -1519,11 +1556,11 @@ def build_funds():
         return
     cat = json.loads(fk.read_text(encoding="utf-8"))
     fonds = cat.get("fonds", [])
-    syms = safe(lambda: fund_symbols(fonds), {}, "Fonds-Symbole") or {}
+    reps = load(DATA / "fund_reports.json", {}) or {}
+    syms = safe(lambda: fund_symbols(fonds, reps), {}, "Fonds-Symbole") or {}
     tick = sorted({v["sym"] for v in syms.values() if v.get("sym")})
     d1 = history_block(tick, period="1y") if tick else {}
     w5 = history_block(tick, period="max", interval="1wk") if tick else {}  # gesamte Historie (Drawdown), Chart auf 5 J. gekürzt
-    reps = load(DATA / "fund_reports.json", {}) or {}
     sheets = safe(lambda: kepler_sheets(fonds, reps), {}, "KEPLER-Produktblätter") or {}
     n_px = n_fee = 0
     for f in fonds:
@@ -1534,7 +1571,9 @@ def build_funds():
         if y.get("sym"):
             perf = perf_fields(d1.get(y["sym"]), w5.get(y["sym"]))
             if perf.get("px"):
-                f.update(perf, nav_sym=y["sym"], nav_isin=y["isin"])
+                lab = ((reps.get(f["name"]) or {}).get("tlab") or {}).get(y["isin"]) or y.get("lab")
+                f.update(perf, nav_sym=y["sym"], nav_isin=y["isin"], nav_lab=lab,
+                         nav_thes=_thes_rank(lab, y.get("qn", "")) <= 1)
                 n_px += 1
         g = (reps.get(f["name"]) or {}).get("gebuehr")
         if g:
