@@ -204,6 +204,12 @@ tr.click:hover td{background:var(--hl)}
   #printBox .kv{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
   #printBox .g2,#printBox .g3,#printBox .g32{display:block!important}
   #printBox .chart,#printBox svg{max-width:100%!important;height:auto}
+  #printBox .chip{border:0!important;background:none!important;padding:0!important;margin-right:3px;font-weight:600;color:#1d232b!important}
+  #printBox td,#printBox th{padding:3px 6px;line-height:1.3}
+  #printBox table{font-size:9.5px}
+  #printBox table.deptbl{table-layout:fixed;width:100%}
+  #printBox table.deptbl th,#printBox table.deptbl td{padding:4px 5px;vertical-align:top;font-size:9.5px;line-height:1.35}
+  #printBox table.deptbl td:nth-child(2){word-break:normal;overflow-wrap:break-word}
   #printBox img{max-width:100%}
 }
 /* --- Handy & kleine Bildschirme --- */
@@ -1895,7 +1901,12 @@ V.DEP.after = el => {
   el.querySelectorAll("[data-sdel]").forEach(a=>a.onclick=e=>{ e.preventDefault(); depScen.add.splice(+a.dataset.sdel,1); render(); });
   el.querySelector("#depKunde").onclick=()=>{ const nm=el.querySelector("#depKname").value.trim();
     const posP=el.querySelector(".panel"); const tbl=posP&&posP.querySelector(".scroll");
-    const wrap=document.createElement("div"); wrap.className="panel"; wrap.innerHTML=`<div class="ph"><h2>${depScen?"Positionen vorher / nachher":"Positionen"}</h2></div>`; if(tbl){ const b=document.createElement("div"); b.className="pb"; b.appendChild(tbl.cloneNode(true)); wrap.appendChild(b); }
+    const wrap=document.createElement("div"); wrap.className="panel"; wrap.innerHTML=`<div class="ph"><h2>${depScen?"Positionen vorher / nachher":"Positionen"}</h2></div>`; if(tbl){ const b=document.createElement("div"); b.className="pb"; const cl=tbl.cloneNode(true); const t=cl.querySelector("table");
+      if(t){ // feste Spaltenbreiten für A4: Bezeichnung breit, Beträge schmal
+        const W={"ISIN":13,"Bezeichnung":27,"Vorher €":10,"Betrag €":11,"Nachher €":10,"Erkannt als":24,"Aktienanteil":11,"Kosten p.a.":7};
+        t.classList.add("deptbl"); const ths=[...t.querySelectorAll("thead th")]; const ws=ths.map(th=>W[th.textContent.trim()]||0); const tot=ws.reduce((a,x)=>a+x,0)||1;
+        const cg=document.createElement("colgroup"); ws.forEach(w=>{ const c=document.createElement("col"); c.style.width=(w/tot*100).toFixed(1)+"%"; cg.appendChild(c); }); t.prepend(cg); }
+      b.appendChild(cl); wrap.appendChild(b); }
     const st=[D.etfs&&D.etfs.updated, D.fonds&&D.fonds.updated].filter(Boolean).map(x=>new Date(x)).sort((a,b)=>b-a)[0];
     printSheet(nm?`Depotauswertung – ${nm}`:"Depotauswertung", [wrap, el.querySelector("#depCmp"), ...[...el.querySelectorAll("#depRes .panel, #depRes ~ .grid .panel")]],
       {kunde:true, sub:depScen?"Bestandsauswertung mit Umschichtungsvariante":"Bestandsauswertung", datenstand:st?st.toLocaleDateString("de-AT"):undefined}); };
