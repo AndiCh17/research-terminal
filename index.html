@@ -1239,27 +1239,6 @@ let fondsKag="", fondsKat="", fondsOpen=null, fondsEtfOpen=null;
 /* Verwaltungsgebühr laut Fondsbericht: R-Tranche bevorzugt (Privatkunden), sonst erste angegebene */
 function fondsFee(f){ const g=f&&f.gebuehr; if(!g) return null; const k=["R","alle","RZ","S","I"].find(t=>g[t]!=null)||Object.keys(g)[0]; return k?{t:k, v:g[k], all:g}:null; }
 const feeTxt=fe=>fe?`${fmt(fe.v,2)} %${fe.t!=="alle"?` <span class="dim">(${esc(fe.t)})</span>`:""}`:"–";
-function fondsView(){
-  const F=(D.fonds&&D.fonds.fonds)||[], E=(D.etfs&&D.etfs.etfs)||[];
-  const HM=(D.holdings&&D.holdings.meta)||{};
-  const rows=F.filter(f=>(!fondsKag||f.kag===fondsKag)&&(!fondsKat||f.kat===fondsKat)).map(f=>{ const rep=HM["F:"+f.name]; const L=rep?etfLook("F:"+f.name):null; return {f,L,rep}; });
-  const nRep=rows.filter(r=>r.rep).length;
-  const kags=[...new Set(F.map(f=>f.kag))], kats=[...new Set(F.map(f=>f.kat))];
-  const top1=l=>{ const h=(l||[]).find(([k])=>k!=="ohne Angabe"); return h?`${h[0]} ${fmt(h[1],0)} %`:"–"; };
-  const modeBtns = `<div class="btns" id="emode" style="margin-bottom:8px">${[["perf","ETFs: Performance & Kosten"],["look","ETFs: Durchblick"],["fonds","Fonds: Raiffeisen KAG & KEPLER"]].map(([k,l])=>`<button data-m="${k}" class="${k===etfMode?"on":""}" style="padding:4px 12px;font-size:12px">${l}</button>`).join("")}</div>`;
-  return panel(`Fonds <span class="dim">· ${F.length} Fonds</span>`, modeBtns+`
-    <div class="fbar"><div class="btns" id="fk"><button data-k="" class="${fondsKag?"":"on"}">Alle Gesellschaften</button>${kags.map(k=>`<button data-k="${esc(k)}" class="${k===fondsKag?"on":""}">${esc(k)}</button>`).join("")}</div>
-      <div class="btns" id="fc"><button data-c="" class="${fondsKat?"":"on"}">Alle Arten</button>${kats.map(k=>`<button data-c="${esc(k)}" class="${k===fondsKat?"on":""}">${esc(k)}</button>`).join("")}</div></div>
-    <div class="scroll"><table><thead><tr><th class="l">Fonds</th><th class="l">Gesellschaft · Art</th><th>YTD</th><th>1 J.</th><th>3 J. p.a.</th><th title="Effektive Verwaltungsgebühr p.a. laut letztem Fondsbericht (R-Tranche); laufende Kosten insgesamt sind höher">Verw.-Geb.</th><th>Aktien</th><th title="Anleihenteil laut Fondsbericht: Rendite auf Verfall · modifizierte Duration">Anl. Rend. · Dur.</th><th class="l" title="Bestand laut Fondsbericht: HJB = Halbjahresbericht, RB = Rechenschaftsbericht, mit Stichtag">Bericht</th><th>KGV</th><th>Div.</th><th title="erwartetes Gewinnwachstum je Aktie">EPS-Wachst.</th><th class="l">Top-Sektor</th><th class="l">Top-Land</th><th></th></tr></thead><tbody>
-    ${rows.map(({f,L,rep},i)=>`<tr><td class="l nm" style="min-width:200px;max-width:270px;white-space:normal;line-height:1.3">${esc(f.name)}<br><span class="dim" style="font-size:11px" title="${esc(f.isins.join(" · "))}">${f.isins.length?esc(f.isins[0])+(f.isins.length>1?` +${f.isins.length-1}`:""):"ISIN noch nicht hinterlegt"}${f.region?" · "+esc(f.region):""}</span></td>
-      <td class="l dim" style="line-height:1.3;white-space:normal;min-width:105px;max-width:135px">${esc(f.kag.replace(/ Kapitalanlage-?Gesellschaft| Kapitalanlagegesellschaft/i,""))}<br><span style="font-size:11px">${esc(f.kat)}</span></td><td class="${cls(f.ytd)}">${f.px?pct(f.ytd,1):"–"}</td><td class="${cls(f.y1)}">${f.px?pct(f.y1,1):"–"}</td><td class="${cls(f.y3)}">${f.y3!=null?pct(f.y3,1):"–"}</td><td>${feeTxt(fondsFee(f))}</td><td>${rep?`${fmt(rep.aktien,0)} %`:'<span class="dim">–</span>'}</td><td style="white-space:nowrap">${(fb=>fb?`<span class="amb" title="${esc(fb.src)}${fb.stand?" per "+esc(fb.stand):""}">${fb.y!=null?fmt(fb.y,2)+" %":"–"}</span> · ${fmt(fb.d,1)}`:'<span class="dim">–</span>')(fundBond(f,rep))}</td>
-      <td class="l" style="white-space:nowrap">${rep?`<span class="up" title="Bestand aus der Vermögensaufstellung des ${esc(rep.quelle||"Berichts")}">● ${esc(rep.quelle==="Halbjahresbericht"?"HJB":"RB")}</span> <span class="dim">${esc(rep.stichtag||"")}</span>`:`<span class="dim" title="Für diesen Fonds ist noch kein Bericht hinterlegt">–</span>`}</td>
-      <td>${L?fmt(L.pe,1):"–"}</td><td>${L&&L.dy!=null?fmt(L.dy,2)+" %":"–"}</td><td class="${cls(L&&L.feg)}">${L?pct(L.feg,1):"–"}</td><td class="l dim" style="white-space:normal;max-width:120px;line-height:1.3">${L?top1(L.sek):"–"}</td><td class="l dim" style="white-space:normal;max-width:110px;line-height:1.3">${L?top1(L.land):"–"}</td>
-      <td style="white-space:nowrap">${f.hist1y?`<a href="#" data-cmp="F:${esc(f.name)}" title="Kursverlauf im Vergleich (CMP)">CMP</a> · `:""}<a href="#" data-kzv="F:${esc(f.name)}" title="In den Kennzahlenvergleich (KZV)">KZV</a>${rep||f.hist1y?` · <a href="#" data-fo="${i}" title="Einblick">${fondsOpen===f.name?"▾":"▸"} Einblick</a>`:""}</td></tr>
-      ${fondsOpen===f.name&&(rep||f.hist1y)?`<tr><td colspan="15" style="background:var(--panel2);text-align:left;white-space:normal;padding:14px"><div class="ins-wrap">${fondsInsight(f,rep)}</div></td></tr>`:""}`).join("")}
-    </tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:8px">Stammdaten der Publikumsfonds von Raiffeisen Capital Management (Raiffeisen KAG) und KEPLER-FONDS KAG. <b>● HJB/RB</b> (${nRep} Fonds): Positionen und Aktienquote aus der Vermögensaufstellung des letzten Halbjahres- bzw. Rechenschaftsberichts (öffentliche PDF der Raiffeisen KAG, wird wöchentlich auf neue Berichte geprüft) – exakt zum Stichtag, danach können sich die Gewichte durch Umschichtungen verschieben. <b>kein Bestand</b>: Für diesen Fonds ist noch kein Bericht automatisch abrufbar (u. a. KEPLER) – es werden bewusst keine Annahmen getroffen, Aktienquote und Kennzahlen bleiben leer. <b>Wertentwicklung</b> (${F.filter(f=>f.px).length} Fonds): Rücknahmepreise (NAV) über Yahoo Finance für die angegebene Tranche, ohne Wiederveranlagung von Ausschüttungen und ohne Ausgabeaufschlag. <b>Verw.-Geb.</b>: effektive Verwaltungsgebühr laut Fondsbericht (nur Raiffeisen KAG; KEPLER-Berichte enthalten sie nicht) – die laufenden Kosten laut KID sind höher. Keine Anlageempfehlung.</p>`);
-}
 /* Rendite/Duration eines Fonds: zuerst laut Produktblatt der KAG (KEPLER), sonst aus dem Bericht berechnet */
 function fundBond(f, rep){
   const ps=f&&f.ps, b=rep&&rep.bond;
@@ -1397,44 +1376,98 @@ function etfInsight(x){
     <button class="info" data-etfprint="${esc(x.isin)}" style="margin-top:8px;padding:4px 10px">🖨 Steckbrief / PDF</button> <button class="info" data-kzv="${esc(String(x.isin).startsWith("F:")?x.isin:"E:"+x.isin)}" style="margin-top:8px;padding:4px 10px">⊕ Kennzahlenvergleich</button>
     <p class="dim" style="font-size:11px;margin:8px 0 0">${basis}. KGV als gewichtetes harmonisches Mittel über die Titel mit Gewinn (entspricht Fondskurs ÷ anteiligem Gewinn); Titel mit Verlust sind separat ausgewiesen, Dividendenrendite und Wachstum gewichtet gemittelt. Sektoren und Länder beziehen sich auf den zugeordneten Teil.</p>`;
 }
+/* ETFs & Fonds gemeinsam: eine Ansicht Performance, eine Durchblick – mit gemeinsamen Filtern */
+const UF0={typ:"", kl:"", reg:"", anb:"", q:"", kost:"", aq:"", y1:"", look:false};
+let uf={...UF0}, uSort={k:"y1",d:-1}, uOpen=null;
+const ETF_ANB=n=>(/^(iShares|Xtrackers|Vanguard|SPDR|Amundi|Invesco|VanEck|HSBC|UBS|Lyxor|WisdomTree|Franklin|JPMorgan|L&G|Global X|First Trust|Fidelity|BNP|Deka|Ossiam)/i.exec(n||"")||[])[1]||"Sonstige";
+const etfClass=k=>/^Aktien|Branche|Dividende|Thema/.test(k||"")?"Aktien":/Anleihe|Renten|Bond/i.test(k||"")?"Anleihen":/Gold|Rohstoff/i.test(k||"")?"Rohstoffe":"Sonstige";
+const etfRegion=k=>{ k=k||""; return /USA/.test(k)?"USA":/Europa/.test(k)?"Europa":/Schwellen/.test(k)?"Schwellenländer":/Asien|Japan/.test(k)?"Asien/Pazifik":/Österreich/.test(k)?"Österreich":"Global"; };
+const fondsRegion=r=>{ r=r||""; return /^Global/.test(r)?"Global":/USA|USD/.test(r)?"USA":/Österreich/.test(r)?"Österreich":/Osteuropa/.test(r)?"Osteuropa":/Schwellen/.test(r)?"Schwellenländer":/Asien|Pazifik/.test(r)?"Asien/Pazifik":/Euro|D-A-CH/.test(r)?"Europa":"Sonstige"; };
+function uniRows(){
+  const HM=(D.holdings&&D.holdings.meta)||{}, f1=l=>{ const h=(l||[]).find(([k])=>k!=="ohne Angabe"); return h?`${h[0]} ${fmt(h[1],0)} %`:null; };
+  const pf=x=>({m1:x.m1, ytd:x.ytd, y1:x.y1, y3:x.y3, y5:x.y5, vola:x.vola, mdd:mddVal(x), px:x.px});
+  const lk=L=>L?{lpe:L.pe, lfpe:L.fpe, ldy:L.dy, lfeg:L.feg, leg:L.eg, lup:L.up, lcov:L.cover, lsek:f1(L.sek), lland:f1(L.land)}:{};
+  const E=((D.etfs&&D.etfs.etfs)||[]).map(x=>{ const L=etfLook(x.isin), kl=etfClass(x.kategorie);
+    return {typ:"ETF", id:x.isin, x, name:x.name, sub:`${x.isin}${x.ticker?" · "+x.ticker:""}${x.ertrag?" · "+x.ertrag:""}`, anb:ETF_ANB(x.name), kl, reg:etfRegion(x.kategorie), kat:x.kategorie,
+      kost:x.ter, aq:kl==="Aktien"?100:null, aum:x.aum, cmp:x.ticker, kzv:"E:"+x.isin, mf:x.meldefonds, hasL:!!L, quelle:(x.holdings&&x.holdings.quelle)||null, ...pf(x), ...lk(L)}; });
+  const F=((D.fonds&&D.fonds.fonds)||[]).map(f=>{ const rep=HM["F:"+f.name], L=rep&&rep.n?etfLook("F:"+f.name):null, fe=fondsFee(f), fb=fundBond(f,rep);
+    return {typ:"Fonds", id:"F:"+f.name, f, rep, name:f.name, sub:`${f.nav_isin||f.isins[0]||"ISIN noch nicht hinterlegt"}${f.isins.length>1?` +${f.isins.length-1}`:""}${f.nav_lab?" · "+f.nav_lab:""}`,
+      anb:/KEPLER/i.test(f.kag)?"KEPLER":/Raiffeisen/i.test(f.kag)?"Raiffeisen KAG":f.kag, kl:f.kat==="Misch"?"Mischfonds":f.kat, reg:fondsRegion(f.region), kat:`${f.kat}${f.region?" · "+f.region:""}`,
+      kost:fe?fe.v:(f.ps&&f.ps.gebuehr!=null?f.ps.gebuehr:null), aq:rep?rep.aktien:(f.aktien!=null?f.aktien:null), aum:null, cmp:f.hist1y?"F:"+f.name:null, kzv:"F:"+f.name, mf:null,
+      hasL:!!L, by:fb?fb.y:null, bd:fb?fb.d:null, fb, quelle:rep?`${rep.quelle==="Halbjahresbericht"?"HJB":"RB"} ${rep.stichtag||""}`:null, ...pf(f), ...lk(L)}; });
+  return [...E, ...F];
+}
+function uniFilter(all){
+  const q=uf.q.trim().toUpperCase();
+  return all.filter(r=>(!uf.typ||r.typ===uf.typ)&&(!uf.kl||r.kl===uf.kl)&&(!uf.reg||r.reg===uf.reg)&&(!uf.anb||r.anb===uf.anb)
+    &&(!q||(r.name+" "+r.sub+" "+(r.f?r.f.isins.join(" "):"")).toUpperCase().includes(q))
+    &&(uf.kost===""||(r.kost!=null&&r.kost<=+uf.kost))
+    &&(!uf.aq||(r.aq!=null&&(uf.aq==="hoch"?r.aq>=75:uf.aq==="mittel"?r.aq>=25&&r.aq<75:r.aq<25)))
+    &&(uf.y1===""||(r.y1!=null&&r.y1>=+uf.y1))&&(!uf.look||r.hasL||r.by!=null));
+}
 V.ETF = async () => {
-  const e = await lazy("etfs"); await lazy("holdings"); await lazy("universe"); if(!e || !e.etfs?.length) return panel("ETFs", noData("ETF-Daten"));
-  e.etfs.forEach(x=>{ const L=etfLook(x.isin); x.lpe=L?L.pe:null; x.lfpe=L?L.fpe:null; x.ldy=L?L.dy:null; x.lfeg=L?L.feg:null; x.leg=L?L.eg:null; x.lup=L?L.up:null; x.lcov=L?L.cover:null; const f1=l=>{ const h=(l||[]).find(([k])=>k!=="ohne Angabe"); return h?`${h[0]} ${fmt(h[1],0)} %`:null; }; x.lsek=L?f1(L.sek):null; x.lland=L?f1(L.land):null; });
-  const cats = [...new Set(e.etfs.map(x=>x.kategorie))];
-  let rows = e.etfs.filter(x=>!etfCat || x.kategorie===etfCat);
-  rows.sort((a,b)=>{ const x=a[etfSort.k], y=b[etfSort.k]; if(x==null) return 1; if(y==null) return -1; return (typeof x==="string"?x.localeCompare(y):x-y)*etfSort.d; });
-  const h=(k,l,c="")=>`<th class="${c}" data-k="${k}">${l}${etfSort.k===k?(etfSort.d>0?" ▲":" ▼"):""}</th>`;
-  if (etfMode==="fonds") { await lazy("fonds"); return fondsView(); }
-  const modeBtns = `<div class="btns" id="emode" style="margin-bottom:8px">${[["perf","ETFs: Performance & Kosten"],["look","ETFs: Durchblick"],["fonds","Fonds: Raiffeisen KAG & KEPLER"]].map(([k,l])=>`<button data-m="${k}" class="${k===etfMode?"on":""}" style="padding:4px 12px;font-size:12px">${l}</button>`).join("")}</div>`;
-  const ins = x => `<a href="#" data-top="${esc(x.isin)}">${etfTopOpen===x.isin?"▾ Einblick":"▸ Einblick"}</a> · `;
-  const catBtns = `<div class="btns" id="ec" style="margin-bottom:8px;flex-wrap:wrap"><button data-c="" class="${etfCat?"":"on"}">Alle</button>${cats.map(c=>`<button data-c="${esc(c)}" class="${c===etfCat?"on":""}">${esc(c)}</button>`).join("")}</div>`;
-  if (etfMode==="look") return panel(`ETFs <span class="dim">· ${e.etfs.length} Fonds</span>`, modeBtns + catBtns + `
-    <div class="scroll"><table id="et"><thead><tr>${h("name","ETF","l")}${h("kategorie","Kategorie","l")}${h("lpe","KGV")}${h("lfpe","KGV erw.")}${h("ldy","Div. Bestand")}${h("lfeg","erw. EPS-Wachst.")}${h("leg","Gewinn J/J")}${h("lup","Kursziel-Pot.")}${h("lsek","Größter Sektor","l")}${h("lland","Größtes Land","l")}${h("lcov","Abdeckung")}<th></th></tr></thead><tbody>
-    ${rows.map(x=>`<tr><td class="l nm" style="max-width:300px" title="${esc(x.isin)}">${esc(x.name)}<br><span class="dim" style="font-size:11px">${esc(x.isin)} · ${esc(x.ticker||"")}</span></td><td class="l dim">${esc(x.kategorie)}</td>
-      <td>${fmt(x.lpe,1)}</td><td>${fmt(x.lfpe,1)}</td><td>${x.ldy!=null?fmt(x.ldy,2)+" %":"–"}</td><td class="${cls(x.lfeg)}">${pct(x.lfeg,1)}</td><td class="${cls(x.leg)}">${pct(x.leg,1)}</td><td class="${cls(x.lup)}">${pct(x.lup,1)}</td><td class="l dim">${esc(x.lsek||"–")}</td><td class="l dim">${esc(x.lland||"–")}</td><td class="dim">${x.lcov!=null?fmt(x.lcov,0)+" %":"–"}</td>
-      <td style="white-space:nowrap">${ins(x)}<a href="#" data-cmp="${esc(x.ticker)}" title="in den Vergleichschart">⊕ CMP</a></td></tr>
-      ${etfTopOpen===x.isin?`<tr><td colspan="12" style="background:var(--panel2);text-align:left;white-space:normal;padding:12px"><div class="ins-wrap">${etfInsight(x)}</div></td></tr>`:""}`).join("")}
-    </tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:8px">Durchblick: Kennzahlen der Einzeltitel (Yahoo Finance), gewichtet mit ihrem Anteil im Fonds. Grundlage sind die täglichen Positionslisten von Xtrackers und SPDR; für Fonds anderer Anbieter auf denselben Index wird deren Liste verwendet, bei ähnlichen Indizes als Näherung, sonst die Indexmitglieder nach Marktkapitalisierung. „Abdeckung“ = Anteil des Fondsvermögens, der Titeln im Universum zugeordnet werden konnte. Anleihen-, Geldmarkt-, Faktor- und Themenfonds ohne Liste bleiben leer.</p>`,
-    `<small>Meldefonds geprüft am ${e.geprueft?new Date(e.geprueft).toLocaleDateString("de-AT"):"–"}</small>`);
-  return panel(`ETFs <span class="dim">· ${e.etfs.length} Fonds</span>`, modeBtns + `<div class="btns" id="ec" style="margin-bottom:8px;flex-wrap:wrap"><button data-c="" class="${etfCat?"":"on"}">Alle</button>${cats.map(c=>`<button data-c="${esc(c)}" class="${c===etfCat?"on":""}">${esc(c)}</button>`).join("")}</div>
-    <div class="scroll"><table id="et"><thead><tr>${h("name","ETF","l")}${h("kategorie","Kategorie","l")}<th class="l">Meldefonds AT</th>${h("ertrag","Ertrag","l")}${h("ter","TER %")}${h("aum","Volumen")}${h("px","Kurs")}${h("m1","1 M")}${h("ytd","YTD")}${h("y1","1 J")}${h("y3","3 J p.a.")}${h("y5","5 J p.a.")}${h("vola","Vola 1J")}${h("mddAll","Max. Drawdown")}<th></th></tr></thead><tbody>
-    ${rows.map(x=>`<tr><td class="l nm" style="max-width:300px" title="${esc(x.isin)}">${esc(x.name)}<br><span class="dim" style="font-size:11px">${esc(x.isin)} · ${esc(x.ticker||"")}</span></td><td class="l dim">${esc(x.kategorie)}</td>
-      <td class="l">${x.meldefonds===true?`<span class="sent positive" title="Steuerlicher Vertreter: ${esc(x.vertreter)} · ${esc(x.letzteMeldung||"")}">JA</span>`:x.meldefonds===false?`<span class="sent negative">NEIN</span>`:`<span class="sent neutral" title="Noch nicht bei der OeKB geprüft">OFFEN</span>`}</td><td class="l dim">${esc(x.ertrag||"")}</td>
-      <td>${fmt(x.ter,2)}</td><td>${big(x.aum)}</td><td>${fmt(x.px)} <span class="dim">${esc(x.cur||"")}</span></td><td class="${cls(x.m1)}">${pct(x.m1,1)}</td><td class="${cls(x.ytd)}">${pct(x.ytd,1)}</td><td class="${cls(x.y1)}">${pct(x.y1,1)}</td><td class="${cls(x.y3)}">${pct(x.y3,1)}</td><td class="${cls(x.y5)}">${pct(x.y5,1)}</td><td>${fmt(x.vola,1)}</td><td class="dn" title="${esc(mddInfo(x))}">${pct(mddVal(x),1,false)}${x.mddTo?`<br><span class="dim" style="font-size:10px">${new Date(x.mddTo).getFullYear()}</span>`:""}</td>
-      <td style="white-space:nowrap">${ins(x)}<a href="#" data-cmp="${esc(x.ticker)}" title="in den Vergleichschart">⊕ CMP</a></td></tr>
-      ${etfTopOpen===x.isin?`<tr><td colspan="15" style="background:var(--panel2);text-align:left;white-space:normal;padding:12px"><div class="ins-wrap">${etfInsight(x)}</div></td></tr>`:""}`).join("")}
-    </tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:8px">${esc(e.hinweis||"")} Kurse in Handelswährung (Xetra), Performance ohne Kosten der Bank. TER und Volumen laut Yahoo Finance, können vom Factsheet abweichen. Keine Anlageempfehlung.</p>`,
-    `<small>Meldefonds geprüft am ${e.geprueft?new Date(e.geprueft).toLocaleDateString("de-AT"):"–"}</small>`);
+  await Promise.all(["etfs","fonds","holdings","universe"].map(k=>lazy(k)));
+  if(!((D.etfs&&D.etfs.etfs)||[]).length && !((D.fonds&&D.fonds.fonds)||[]).length) return panel("ETFs & Fonds", noData("ETF- und Fondsdaten"));
+  if(etfMode!=="look") etfMode="perf";
+  const look=etfMode==="look", all=uniRows(), rows=uniFilter(all);
+  rows.sort((a,b)=>{ const x=a[uSort.k], y=b[uSort.k]; if(x==null&&y==null) return 0; if(x==null) return 1; if(y==null) return -1; return (typeof x==="string"?x.localeCompare(y,"de"):x-y)*uSort.d; });
+  const uniq=k=>[...new Set(all.filter(r=>!uf.typ||r.typ===uf.typ).map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"de"));
+  const usel=(id,v,opts)=>`<select id="${id}">${opts.map(([k,l])=>`<option value="${esc(k)}"${String(k)===String(v)?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
+  const bgrp=(id,v,opts)=>`<div class="btns" id="${id}">${opts.map(([k,l])=>`<button data-v="${esc(k)}" class="${k===v?"on":""}">${esc(l)}</button>`).join("")}</div>`;
+  const nf=Object.keys(UF0).filter(k=>uf[k]!==UF0[k]).length;
+  const modeBtns=`<div class="btns" id="emode" style="margin-bottom:10px">${[["perf","Performance & Kosten"],["look","Durchblick & Bestand"]].map(([k,l])=>`<button data-m="${k}" class="${k===etfMode?"on":""}" style="padding:5px 14px;font-size:12px">${l}</button>`).join("")}</div>`;
+  const filters=`<div class="fbar">${bgrp("utyp",uf.typ,[["","ETFs & Fonds"],["ETF","nur ETFs"],["Fonds","nur Fonds"]])}${bgrp("ukl",uf.kl,[["","alle Anlageklassen"],...uniq("kl").map(k=>[k,k])])}</div>
+    <div class="fbar">
+      <input id="uq" value="${esc(uf.q)}" placeholder="Name oder ISIN" style="min-width:180px">
+      <label>Region ${usel("ureg",uf.reg,[["","alle"],...uniq("reg").map(k=>[k,k])])}</label>
+      <label>Anbieter ${usel("uanb",uf.anb,[["","alle"],...uniq("anb").map(k=>[k,k])])}</label>
+      <label>Kosten p.a. bis ${usel("ukost",uf.kost,[["","egal"],["0.25","0,25 %"],["0.5","0,5 %"],["1","1 %"],["1.5","1,5 %"]])}</label>
+      <label>Aktienquote ${usel("uaq",uf.aq,[["","alle"],["hoch","ab 75 %"],["mittel","25–75 %"],["niedrig","unter 25 %"]])}</label>
+      <label>1 Jahr ab ${usel("uy1",uf.y1,[["","egal"],["0","0 %"],["5","5 %"],["10","10 %"],["20","20 %"]])}</label>
+      ${look?`<label style="cursor:pointer"><input type="checkbox" id="ulook"${uf.look?" checked":""}> nur mit Durchblick</label>`:""}
+      ${nf?`<button class="info" id="ureset">Filter zurücksetzen (${nf})</button>`:""}</div>`;
+  const h=(k,l,c="",t="")=>`<th class="${c}" data-k="${k}"${t?` title="${esc(t)}"`:""}>${l}${uSort.k===k?(uSort.d>0?" ▲":" ▼"):""}</th>`;
+  const P=v=>`<td class="${cls(v)}">${v!=null?pct(v,1):"–"}</td>`;
+  const nameTd=r=>`<td class="l nm" style="min-width:210px;max-width:300px;white-space:normal;line-height:1.3">${esc(r.name)}<br><span class="dim" style="font-size:11px">${esc(r.sub)}</span></td>
+    <td class="l" style="white-space:nowrap;line-height:1.3"><span class="chip" style="font-size:10.5px">${r.typ}</span><br><span class="dim" style="font-size:11px">${esc(r.anb)}</span></td>
+    <td class="l dim" style="white-space:normal;min-width:110px;max-width:160px;line-height:1.3">${esc(r.kat)}</td>`;
+  const act=r=>`<td style="white-space:nowrap">${r.cmp?`<a href="#" data-cmp="${esc(r.cmp)}" title="Kursverlauf im Vergleich (CMP)">CMP</a> · `:""}<a href="#" data-kzv="${esc(r.kzv)}" title="In den Kennzahlenvergleich (KZV)">KZV</a> · <a href="#" data-uo="${esc(r.id)}">${uOpen===r.id?"▾":"▸"} Einblick</a></td>`;
+  const insRow=(r,n)=>uOpen!==r.id?"":`<tr><td colspan="${n}" style="background:var(--panel2);text-align:left;white-space:normal;padding:14px"><div class="ins-wrap">${r.typ==="ETF"?etfInsight(r.x):(r.rep||r.f.hist1y?fondsInsight(r.f,r.rep):`<div class="dim">Für diesen Fonds liegen noch weder Kurse noch ein Bericht vor.</div>`)}</div></td></tr>`;
+  const mf=r=>r.typ!=="ETF"?"":r.mf===true?` <span class="sent positive" style="font-size:9.5px" title="Meldefonds AT">MF</span>`:r.mf===false?` <span class="sent negative" style="font-size:9.5px" title="kein Meldefonds AT">kein MF</span>`:"";
+  let head, body, n;
+  if(!look){ n=13;
+    head=`${h("name","Name","l")}${h("typ","Typ · Anbieter","l")}${h("kat","Kategorie","l")}${h("kost","Kosten p.a.","","ETFs: TER; Fonds: effektive Verwaltungsgebühr laut Bericht bzw. Produktblatt")}${h("aum","Volumen")}${h("m1","1 M")}${h("ytd","YTD")}${h("y1","1 J.")}${h("y3","3 J. p.a.")}${h("y5","5 J. p.a.")}${h("vola","Vola 1 J.")}${h("mdd","Max. Drawdown","","gesamte verfügbare Historie")}<th></th>`;
+    body=rows.map(r=>`<tr>${nameTd(r)}<td style="white-space:nowrap">${r.kost!=null?fmt(r.kost,2)+" %":"–"}${mf(r)}</td><td>${r.aum?big(r.aum):"–"}</td>${P(r.m1)}${P(r.ytd)}${P(r.y1)}${P(r.y3)}${P(r.y5)}<td>${r.vola!=null?fmt(r.vola,1)+" %":"–"}</td>
+      <td class="dn" title="${esc(mddInfo(r.x||r.f))}">${r.mdd!=null?pct(r.mdd,1,false):"–"}${(r.x||r.f).mddTo?`<br><span class="dim" style="font-size:10px">${new Date((r.x||r.f).mddTo).getFullYear()}</span>`:""}</td>${act(r)}</tr>${insRow(r,n)}`).join("");
+  } else { n=15;
+    head=`${h("name","Name","l")}${h("typ","Typ · Anbieter","l")}${h("kat","Kategorie","l")}${h("aq","Aktien­quote")}${h("lpe","KGV")}${h("lfpe","KGV erw.")}${h("ldy","Div.")}${h("lfeg","erw. EPS-Wachst.")}${h("lup","Kursziel-Pot.")}${h("lsek","Größter Sektor","l")}${h("lland","Größtes Land","l")}${h("by","Anl. Rend. · Dur.","","Anleihenteil: Rendite auf Verfall · modifizierte Duration")}${h("lcov","Abdeckung","","Anteil des Aktienteils, der Titeln im Universum zugeordnet werden konnte")}${h("quelle","Bestand","l")}<th></th>`;
+    body=rows.map(r=>`<tr>${nameTd(r)}<td>${r.aq!=null?fmt(r.aq,0)+" %":"–"}</td><td>${fmt(r.lpe,1)}</td><td>${fmt(r.lfpe,1)}</td><td>${r.ldy!=null?fmt(r.ldy,2)+" %":"–"}</td>${P(r.lfeg)}${P(r.lup)}
+      <td class="l dim" style="white-space:normal;max-width:130px;line-height:1.3">${esc(r.lsek||"–")}</td><td class="l dim" style="white-space:normal;max-width:120px;line-height:1.3">${esc(r.lland||"–")}</td>
+      <td style="white-space:nowrap">${r.fb?`<span class="amb" title="${esc(r.fb.src)}${r.fb.stand?" per "+esc(r.fb.stand):""}">${r.by!=null?fmt(r.by,2)+" %":"–"}</span> · ${fmt(r.bd,1)}`:'<span class="dim">–</span>'}</td>
+      <td class="dim">${r.lcov!=null?fmt(r.lcov,0)+" %":"–"}</td><td class="l dim" style="white-space:normal;max-width:150px;line-height:1.3;font-size:11px">${r.typ==="Fonds"?(r.quelle?`<span class="up">●</span> ${esc(r.quelle)}`:"kein Bericht"):esc(r.quelle||"–")}</td>${act(r)}</tr>${insRow(r,n)}`).join("");
+  }
+  const nE=rows.filter(r=>r.typ==="ETF").length, nF=rows.length-nE;
+  const note=look
+    ?`Durchblick: Kennzahlen der Einzeltitel (Yahoo Finance), gewichtet mit ihrem Anteil. <b>ETFs</b>: tägliche Positionslisten der Anbieter (Xtrackers, SPDR, iShares-Berichte), sonst Liste eines ETFs auf denselben Index bzw. Näherung. <b>Fonds</b>: Vermögensaufstellung des letzten Halbjahres- bzw. Rechenschaftsberichts (Stichtag in „Bestand“), ETFs im Fonds werden weiter zerlegt. Aktienquote bei Aktien-ETFs 100 %. Anleihenteil: Produktblatt der KAG (KEPLER) bzw. aus dem Bericht berechnet. Keine Anlageempfehlung.`
+    :`Performance ohne Kosten der Bank und ohne Ausgabeaufschlag. <b>ETFs</b>: Börsenkurse (Xetra) in Handelswährung, TER und Volumen laut Yahoo Finance; MF = Meldefonds Österreich. <b>Fonds</b>: Rücknahmepreise der thesaurierenden Tranche (Gesamtentwicklung), wo bei Yahoo verfügbar; Kosten = effektive Verwaltungsgebühr laut Bericht bzw. Produktblatt – die laufenden Kosten laut KID sind höher. Max. Drawdown über die gesamte verfügbare Historie (Maus über den Wert: Zeitraum). Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.`;
+  return panel(`ETFs &amp; Fonds <span class="dim">· ${rows.length} von ${all.length}</span>`, modeBtns+filters+`
+    <div class="scroll"><table id="ut"><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${n}" class="dim" style="text-align:center;padding:18px">Keine Treffer – Filter lockern.</td></tr>`}</tbody></table></div>
+    <p class="dim" style="font-size:11px;margin-top:8px">${note}</p>`, `<small>${nE} ETFs · ${nF} Fonds</small>`);
 };
 V.ETF.after = el => {
-  el.querySelectorAll("#fk button").forEach(b=>b.onclick=()=>{ fondsKag=b.dataset.k; render(); });
-  el.querySelectorAll("#fc button").forEach(b=>b.onclick=()=>{ fondsKat=b.dataset.c; render(); });
+  const rr=()=>{ const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); };
+  el.querySelectorAll("#emode button").forEach(b=>b.onclick=()=>{ etfMode=b.dataset.m; uSort=etfMode==="look"?{k:"aq",d:-1}:{k:"y1",d:-1}; render(); });
+  el.querySelectorAll("#utyp button").forEach(b=>b.onclick=()=>{ uf.typ=b.dataset.v; uf.anb=""; render(); });
+  el.querySelectorAll("#ukl button").forEach(b=>b.onclick=()=>{ uf.kl=b.dataset.v; render(); });
+  [["ureg","reg"],["uanb","anb"],["ukost","kost"],["uaq","aq"],["uy1","y1"]].forEach(([id,k])=>{ const s=el.querySelector("#"+id); if(s) s.onchange=()=>{ uf[k]=s.value; render(); }; });
+  const q=el.querySelector("#uq"); if(q){ q.onchange=()=>{ uf.q=q.value; render(); }; q.onkeydown=e=>{ if(e.key==="Enter") q.onchange(); }; }
+  const lk=el.querySelector("#ulook"); if(lk) lk.onchange=()=>{ uf.look=lk.checked; render(); };
+  const rs=el.querySelector("#ureset"); if(rs) rs.onclick=()=>{ uf={...UF0}; render(); };
+  el.querySelectorAll("#ut th[data-k]").forEach(th=>th.onclick=()=>{ const k=th.dataset.k; uSort={k, d: uSort.k===k?-uSort.d:(["name","typ","kat","lsek","lland","quelle"].includes(k)?1:-1)}; render(); });
+  el.querySelectorAll("[data-uo]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); uOpen = uOpen===a.dataset.uo?null:a.dataset.uo; rr(); });
   el.querySelectorAll(".fchart").forEach(c=>{ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===c.dataset.fn); if(f&&f.hist1y) lineChart(c, f.hist1y, {base:true, h:170, unit:"EUR"}); });
-  el.querySelectorAll("[data-fetf]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); fondsEtfOpen = fondsEtfOpen===a.dataset.fetf?null:a.dataset.fetf; const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); });
-  el.querySelectorAll("[data-fsub]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); fondsKag=""; fondsKat=""; fondsOpen=a.dataset.fsub; render(); setTimeout(()=>{ const r=[...document.querySelectorAll("[data-fo]")].find(x=>x.textContent.includes("▾")); if(r) r.scrollIntoView({block:"center"}); },60); });
-  el.querySelectorAll("[data-fo]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); const F=((D.fonds&&D.fonds.fonds)||[]).filter(f=>(!fondsKag||f.kag===fondsKag)&&(!fondsKat||f.kat===fondsKat)); const f=F[+a.dataset.fo]; fondsOpen = fondsOpen===f.name?null:f.name; render(); });
+  el.querySelectorAll("[data-fetf]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); fondsEtfOpen = fondsEtfOpen===a.dataset.fetf?null:a.dataset.fetf; rr(); });
+  el.querySelectorAll("[data-fsub]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); uf={...UF0}; uOpen="F:"+a.dataset.fsub; render(); setTimeout(()=>{ const r=[...document.querySelectorAll("[data-uo]")].find(x=>x.dataset.uo===uOpen); if(r) r.scrollIntoView({block:"center"}); },60); });
   el.querySelectorAll("[data-etfprint]").forEach(b=>b.onclick=()=>{ const id=b.dataset.etfprint; const x=((D.etfs&&D.etfs.etfs)||[]).find(e=>e.isin===id);
     if(!x){ printFundSheet(id); return; }
     const info=document.createElement("div"); info.className="panel"; info.innerHTML=`<div class="ph"><h2>Stammdaten & Wertentwicklung</h2></div><div class="pb"><div class="kv">
@@ -1443,10 +1476,6 @@ V.ETF.after = el => {
       <div><span>1 Jahr</span>${pct(x.y1,1)}</div><div><span>3 Jahre p.a.</span>${pct(x.y3,1)}</div><div><span>5 Jahre p.a.</span>${pct(x.y5,1)}</div><div><span>Vola 1 J.</span>${fmt(x.vola,1)} %</div><div><span>Max. Drawdown (gesamt)</span>${mddHtml(x,false)}</div></div></div>`;
     const ins=document.createElement("div"); ins.className="panel"; ins.innerHTML=`<div class="ph"><h2>Durchblick</h2></div><div class="pb">${etfInsight(x)}</div>`;
     printSheet(x.name, [info, ins]); });
-  el.querySelectorAll("#emode button").forEach(b=>b.onclick=()=>{ etfMode=b.dataset.m; render(); });
-  el.querySelectorAll("#ec button").forEach(b=>b.onclick=()=>{ etfCat=b.dataset.c; render(); });
-  el.querySelectorAll("[data-top]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); etfTopOpen = etfTopOpen===a.dataset.top ? null : a.dataset.top; render(); });
-  el.querySelectorAll("#et th[data-k]").forEach(th=>th.onclick=()=>{ const k=th.dataset.k; etfSort={k, d: etfSort.k===k?-etfSort.d:(["name","kategorie","ertrag"].includes(k)?1:-1)}; render(); });
   el.querySelectorAll("[data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); if(!cmpSel.includes(a.dataset.cmp)) cmpSel.push(a.dataset.cmp); try{localStorage.setItem("rt_cmp",JSON.stringify(cmpSel));}catch(e){} go("CMP"); });
 };
 
@@ -2385,10 +2414,10 @@ let isinMiss=null;
 async function isinGo(isin){
   await Promise.all(["etfs","fonds","holdings","universe"].map(k=>lazy(k)));
   const etf=((D.etfs&&D.etfs.etfs)||[]).find(e=>e.isin===isin);
-  if(etf){ etfMode="perf"; etfCat=""; etfTopOpen=isin; return go("ETF"); }
+  if(etf){ uf={...UF0}; uOpen=isin; return go("ETF"); }
   const HM=(D.holdings&&D.holdings.meta)||{};
   const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.isins.includes(isin)||((HM["F:"+x.name]||{}).tranchen||[]).includes(isin));
-  if(f){ etfMode="fonds"; fondsKag=""; fondsKat=""; fondsOpen=f.name; return go("ETF"); }
+  if(f){ uf={...UF0}; uOpen="F:"+f.name; return go("ETF"); }
   const r=((D.universe&&D.universe.rows)||[]).find(x=>x.i===isin);
   const sym=(r&&r.s)||((D.holdings&&D.holdings.isin)||{})[isin];
   if(sym) return go("DES", sym);
