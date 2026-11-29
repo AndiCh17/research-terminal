@@ -2398,17 +2398,17 @@ def extra_rows(syms: set[str], have: set[str], limit=None) -> list[dict]:
     fx = fx_to_eur({(i.get("currency") or "") for i in got.values()} | {"USD"})
     for sym, g in got.items():
         px = g.get("currentPrice") or g.get("regularMarketPrice")
-        dy = (g["dividendRate"] / px * 100) if g.get("dividendRate") and px else (
-            g["trailingAnnualDividendYield"] * 100 if g.get("trailingAnnualDividendYield") is not None else None)
+        fx_ = fix_fundamentals(g, px)
+        dy = fx_["dy"]
         pct_ = lambda v: rnd(v * 100, 1) if v is not None else None  # noqa: E731
         cache[sym] = {"upd": NOW.isoformat(), "row": {
             "s": sym, "n": g.get("longName") or g.get("shortName") or sym, "sec": sector_de(g.get("sector")), "c": g.get("country"),
             "cur": g.get("currency"), "mcap": rnd(to_eur(g.get("marketCap"), g.get("currency"), fx), 0) if g.get("marketCap") else None,
-            "pe": rnd(g.get("trailingPE"), 1), "fpe": rnd(g.get("forwardPE"), 1), "dy": rnd(dy, 2), "roe": pct_(g.get("returnOnEquity")),
+            "pe": rnd(fx_["tpe"], 1), "fpe": rnd(fx_["fpe"], 1), "dy": rnd(dy, 2), "roe": pct_(g.get("returnOnEquity")),
             "eg": pct_(g.get("earningsGrowth", g.get("earningsQuarterlyGrowth"))),
-            "feg": rnd((g["forwardEps"] / g["trailingEps"] - 1) * 100, 1) if g.get("forwardEps") and g.get("trailingEps") and g["trailingEps"] > 0 else None,
-            "up": rnd((g["targetMeanPrice"] / px - 1) * 100, 1) if g.get("targetMeanPrice") and px else None,
-            "ni": rnd(to_eur(g.get("netIncomeToCommon"), g.get("currency"), fx), 0) if g.get("netIncomeToCommon") is not None else None, "x": 1}}
+            "feg": rnd(fx_["feg"] * 100, 1) if fx_["feg"] is not None else None,
+            "up": rnd(fx_["up"] * 100, 1) if fx_["up"] is not None else None,
+            "ni": ni_eur(g.get("netIncomeToCommon"), fx_["ni_cur"], fx), "x": 1}}
     save(DATA / "fund_extra3.json", cache, quiet=True)
     log(f"  Zusatztitel für Fonds: {len(syms - have)} außerhalb des Universums, {len(got)} neu geladen, {fail} ohne Daten, {sum(1 for s in syms - have if s in cache)} verfügbar")
     return [cache[s]["row"] for s in sorted(syms - have) if s in cache]
@@ -3267,6 +3267,88 @@ def build_marktupdate() -> list[dict]:
 
 # ----------------------------------------------------------------- Ticker-Details
 CUR_FIX = {"GBp": ("GBP", 100), "ZAc": ("ZAR", 100), "ILA": ("ILS", 100)}
+_FXC: dict[str, float] = {"EUR": 1.0}
+
+
+def cur_factor(frm: str | None, to: str | None) -> float | None:
+    """Umrechnungsfaktor von Währung `frm` (z. B. Bilanzwährung EGP) in `to` (Kurswährung, z. B. USD oder GBp)."""
+    if not frm or not to or frm == to:
+        return 1.0
+    fb, fd = CUR_FIX.get(frm, (frm, 1))
+    tb, td = CUR_FIX.get(to, (to, 1))
+    miss = {c for c in (fb, tb) if c not in _FXC}
+    if miss:
+        try:  # mehrere Paare gemeinsam laden (Einzelabfrage liefert ein anderes Format)
+            _FXC.update(fx_to_eur(miss | {"USD", "GBP"}))
+        except Exception:
+            pass
+    if fb not in _FXC or tb not in _FXC:
+        return None
+    return (_FXC[tb] / _FXC[fb]) * td / fd
+
+
+def ni_eur(v, cur, fx):
+    """Gewinn (in Bilanzwährung) in EUR; fehlende Kurse werden nachgeladen."""
+    if v is None or not cur:
+        return None
+    base = CUR_FIX.get(cur, (cur, 1))[0]
+    if base not in fx and base not in _FXC:
+        cur_factor(base, "EUR")
+    r = to_eur(v, cur, {**_FXC, **fx})
+    return rnd(r, 0) if r is not None else None
+
+
+def fix_fundamentals(g: dict, price: float | None) -> dict:
+    """Yahoo mischt bei Auslandsnotierungen (GDR/ADR, z. B. CBKD.IL in USD, Bilanz in EGP) Kurs- und Bilanzwährung:
+    Gewinn je Aktie (erw.), Kursziele, Dividende und Gewinn kommen teils in der Bilanzwährung. Hier umrechnen und
+    unplausible Werte verwerfen, statt falsche Kennzahlen (z. B. Kursziel +6.000 %, KGV 0,1) anzuzeigen."""
+    cur, fcur = g.get("currency"), g.get("financialCurrency")
+    k = cur_factor(fcur, cur) if fcur and cur and CUR_FIX.get(fcur, (fcur,))[0] != CUR_FIX.get(cur, (cur,))[0] else 1.0
+    out = {"k": k, "mixed": k not in (1.0, None)}
+    tpe, fpe, teps, feps = g.get("trailingPE"), g.get("forwardPE"), g.get("trailingEps"), g.get("forwardEps")
+    ok_pe = lambda v: v is not None and 0.5 < v < 400  # noqa: E731
+    # erwartetes KGV: Yahoo-Wert, wenn zum ttm-KGV plausibel; sonst aus umgerechnetem Gewinn je Aktie
+    cand = []
+    if ok_pe(fpe):
+        cand.append(fpe)
+    if feps and price and k:
+        cand.append(price / (feps * k))
+    out["fpe"] = next((c for c in cand if ok_pe(c) and (not ok_pe(tpe) or 0.15 < c / tpe < 6)), None)
+    out["feps"] = feps * k if (feps and k and out["mixed"]) else feps
+    out["tpe"] = tpe if ok_pe(tpe) else None
+    tg = g.get("targetMeanPrice")
+    up = None
+    for t in ([tg, tg * k] if (tg and k and out["mixed"]) else [tg]):
+        if t and price and -0.9 < t / price - 1 < 3:
+            up = t / price - 1
+            out["tgt"], out["tgt_hi"], out["tgt_lo"] = t, (g.get("targetHighPrice") or 0) * (t / tg) or None, (g.get("targetLowPrice") or 0) * (t / tg) or None
+            break
+    out["up"] = up
+    dy = None
+    dr, dyY = g.get("dividendRate"), g.get("dividendYield")
+    if dyY is not None:  # Yahoo-Dividendenrendite (neuere Versionen in %, ältere als Anteil)
+        own = dr / price * 100 if (dr and price and not out["mixed"]) else None
+        v = dyY * 100 if (own is not None and abs(own - dyY * 100) < abs(own - dyY)) else dyY
+        if 0 <= v < 25:
+            dy = v
+    if dy is None:
+        for d in ([dr * k, dr] if (dr and k and out["mixed"]) else [dr]):
+            if d and price and 0 < d / price * 100 < 25:
+                dy = d / price * 100
+                break
+    out["dy"] = dy
+    feg = None
+    if feps and teps and teps > 0:
+        for f_ in ([feps, out["feps"]] if out["mixed"] else [feps]):
+            r = f_ / teps - 1 if f_ else None
+            if r is not None and -0.9 < r < 3:
+                feg = r
+                break
+    out["feg"] = feg
+    ni = g.get("netIncomeToCommon")
+    out["ni_cur"] = fcur or cur  # Gewinn in Bilanzwährung
+    out["ni"] = ni
+    return out
 
 
 def build_ticker(sym: str, edgar: "Edgar", closes_1y: pd.Series | None, sent: "Sentiment", google=True):
@@ -3299,25 +3381,23 @@ def build_ticker(sym: str, edgar: "Edgar", closes_1y: pd.Series | None, sent: "S
 
     price = float(hist1.iloc[-1]) if hist1 is not None and len(hist1) else g("currentPrice", "regularMarketPrice")
     prev = float(hist1.iloc[-2]) if hist1 is not None and len(hist1) > 1 else g("previousClose")
-    dy = None
-    if g("dividendRate") and price:
-        dy = g("dividendRate") / price * 100
-    elif g("trailingAnnualDividendYield") is not None:
-        dy = g("trailingAnnualDividendYield") * 100
+    fx_ = fix_fundamentals(info, price)
+    dy = fx_["dy"]
     stats = {
         "Marktkap.": g("marketCap"), "Unternehmenswert": g("enterpriseValue"),
-        "KGV (ttm)": g("trailingPE"), "KGV (erw.)": g("forwardPE"), "KBV": g("priceToBook"),
+        "KGV (ttm)": fx_["tpe"], "KGV (erw.)": fx_["fpe"], "KBV": g("priceToBook") if fx_["k"] == 1.0 else None,
         "KUV": g("priceToSalesTrailing12Months"), "EV/EBITDA": g("enterpriseToEbitda"),
         "PEG": g("trailingPegRatio", "pegRatio"),
         "Div.-Rendite %": rnd(dy, 2), "Ausschüttungsquote": g("payoutRatio"),
-        "Beta": g("beta"), "EPS (ttm)": g("trailingEps"), "EPS (erw.)": g("forwardEps"),
+        "Beta": g("beta"), "EPS (ttm)": g("trailingEps"), "EPS (erw.)": fx_["feps"],
         "Bruttomarge": g("grossMargins"), "Op. Marge": g("operatingMargins"), "Nettomarge": g("profitMargins"),
         "EK-Rendite": g("returnOnEquity"), "Verschuldung/EK": g("debtToEquity"),
         "52W Hoch": g("fiftyTwoWeekHigh"), "52W Tief": g("fiftyTwoWeekLow"),
         "Ø Volumen": g("averageVolume"), "Aktien ausst.": g("sharesOutstanding"),
     }
     analyst = {"rating": g("recommendationKey"), "n": g("numberOfAnalystOpinions"),
-               "target": g("targetMeanPrice"), "high": g("targetHighPrice"), "low": g("targetLowPrice")}
+               "target": fx_.get("tgt"), "high": fx_.get("tgt_hi"), "low": fx_.get("tgt_lo"),
+               "hinweis": "Bilanzwährung %s ≠ Kurswährung %s – Kennzahlen umgerechnet bzw. unplausible verworfen" % (info.get("financialCurrency"), info.get("currency")) if fx_["mixed"] else None}
     actions = safe(lambda: analyst_actions(t), [], f"Analystenmeinungen {sym}")
     name = g("longName", "shortName") or sym
     news = safe(lambda: yahoo_news(t, sym, CFG.get("news_per_ticker", 8)), [], f"Yahoo-News {sym}")
@@ -3343,14 +3423,14 @@ def build_ticker(sym: str, edgar: "Edgar", closes_1y: pd.Series | None, sent: "S
         "news": news, "sentiment": agg, "updated": NOW.isoformat(),
     }
     prof = {"n": name, "sec": detail["sector"], "ind": g("industry"), "c": g("country"), "cur": g("currency"),
-            "mcap": g("marketCap"), "pe": g("trailingPE"), "fpe": g("forwardPE"), "pb": g("priceToBook"),
+            "mcap": g("marketCap"), "pe": fx_["tpe"], "fpe": fx_["fpe"], "pb": g("priceToBook") if fx_["k"] == 1.0 else None,
             "dy": rnd(dy, 2), "roe": g("returnOnEquity"), "pm": g("profitMargins"), "beta": g("beta"),
             "er": iso_date(earn), "exd": iso_date(g("exDividendDate")), "divd": iso_date(g("dividendDate")),
-            "rating": g("recommendationKey"), "tgt": g("targetMeanPrice"),
-            "ni": g("netIncomeToCommon"), "eg": g("earningsGrowth", "earningsQuarterlyGrowth"), "rg": g("revenueGrowth"),
-            "feg": (g("forwardEps") / g("trailingEps") - 1) if (g("forwardEps") and g("trailingEps") and g("trailingEps") > 0) else None,
+            "rating": g("recommendationKey"), "tgt": fx_.get("tgt"),
+            "ni": g("netIncomeToCommon"), "nicur": fx_["ni_cur"], "eg": g("earningsGrowth", "earningsQuarterlyGrowth"), "rg": g("revenueGrowth"),
+            "feg": fx_["feg"],
             "rmean": g("recommendationMean"), "nan": g("numberOfAnalystOpinions"),
-            "up": (g("targetMeanPrice") / price - 1) if (g("targetMeanPrice") and price) else None,
+            "up": fx_["up"],
             "sent": agg["score"], "f": file_safe(sym), "upd": NOW.isoformat()}
     return detail, prof
 
@@ -3557,6 +3637,18 @@ def main():
         prev = float(c.iloc[-2]) if len(c) > 1 else None
         if f.get("mcap"):
             f["mcapEUR"] = rnd(to_eur(f["mcap"], f.get("cur"), fx), 0)
+        # Plausibilität (auch für ältere, noch nicht neu geladene Profile): unmögliche Werte verwerfen
+        f = dict(f)
+        if f.get("fpe") is not None and not (0.5 < f["fpe"] < 400):
+            f["fpe"] = None
+        if f.get("pe") is not None and not (0.5 < f["pe"] < 400):
+            f["pe"] = None
+        if f.get("tgt") and px and not (-0.9 < f["tgt"] / px - 1 < 3):
+            f["tgt"] = None
+        if f.get("dy") is not None and not (0 <= f["dy"] < 25):
+            f["dy"] = None
+        if f.get("feg") is not None and not (-0.9 < f["feg"] < 3):
+            f["feg"] = None
         det = (TICK / f"{f.get('f') or file_safe(s)}.json").exists()
         if det:
             meta_map[s] = f.get("f") or file_safe(s)
@@ -3569,7 +3661,7 @@ def main():
             "hi": rf.get("hi"), "mcap": f.get("mcapEUR"), "pe": rnd(f.get("pe"), 1), "fpe": rnd(f.get("fpe"), 1),
             "pb": rnd(f.get("pb"), 2), "dy": f.get("dy"), "roe": rnd((f.get("roe") or 0) * 100, 1) if f.get("roe") is not None else None,
             "beta": rnd(f.get("beta"), 2), "sent": f.get("sent"), "rating": f.get("rating"),
-            "ind": f.get("ind"), "ni": rnd(to_eur(f.get("ni"), f.get("cur"), fx), 0) if f.get("ni") is not None else None,
+            "ind": f.get("ind"), "ni": ni_eur(f.get("ni"), f.get("nicur") or f.get("cur"), fx),
             "eg": rnd((f.get("eg") or 0) * 100, 1) if f.get("eg") is not None else None,
             "rg": rnd((f.get("rg") or 0) * 100, 1) if f.get("rg") is not None else None,
             "feg": rnd((f.get("feg") or 0) * 100, 1) if f.get("feg") is not None else None,
