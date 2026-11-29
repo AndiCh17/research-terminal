@@ -1758,7 +1758,7 @@ def build_holdings(uni_rows: list[dict], fund: dict):
     xrows = safe(lambda: extra_rows(extra, {r["s"] for r in uni_rows}), [], "Zusatztitel") or []
     log(f"  ISIN-Zuordnung Aktien: {len(isin_map)}")
     save(DATA / "holdings.json", {"updated": NOW.isoformat(), "bySymbol": by_sym, "top": tops, "meta": meta, "isin": isin_map,
-                                  "extra": xrows, "v": 8, "berichte": sum(1 for k in meta if k.startswith("F:"))})
+                                  "extra": xrows, "v": 9, "berichte": sum(1 for k in meta if k.startswith("F:"))})
 
 
 # ----------------------------------------------------------------- Fondsberichte & Factsheets (echte Bestände)
@@ -1832,8 +1832,15 @@ def parse_fund_report(pdf: bytes) -> dict:
             code, rest = rest[-1], rest[:-1]
         elif len(rest) > 1 and re.fullmatch(r"[A-Z0-9][A-Z0-9\./\-]{0,7}", rest[-1]):
             tick, rest = rest[-1], rest[:-1]
+        toks = mm["nums"].split()
+        px = None
+        if len(toks) >= 2:  # vorletzte Zahl = Kurs (letzte = Kurswert)
+            try:
+                px = float(toks[-2].replace(",", "")) if en else float(toks[-2].replace(".", "").replace(",", "."))
+            except ValueError:
+                px = None
         items.append({"isin": mm["isin"], "name": " ".join(rest), "tick": tick, "code": code, "cur": mm["cur"],
-                      "w": float(mm["pct"] if en else mm["pct"].replace(",", ".")), "grp": g})
+                      "w": float(mm["pct"] if en else mm["pct"].replace(",", ".")), "grp": g, "px": px})
     return {"stichtag": m.group(1) if m else en, "items": items, "tranchen": tranchen, "gebuehr": parse_fees(txt), "tlab": tranche_labels(txt)}
 
 
@@ -1903,6 +1910,18 @@ def find_report(isins: list[str], since: str | None) -> tuple[str, str, str] | N
 
 _KEP_END = re.compile(r"\s(-?\d{1,3},\d{2})([A-Z]{2}[A-Z0-9]{9}[0-9])$")
 _KEP_NEW = re.compile(r"^([A-Z]{2}[A-Z0-9]{9}[0-9])\s+(.+?)\s+[\d\.,\s\-]+?\s(-?\d{1,3},\d{2})$")
+def _kep_px(seg: str) -> float | None:
+    """Kurs = vorletzte Zahl vor dem Anteil (letzte = Kurswert); Kupon „0,0100 %" am Anfang wird übersprungen."""
+    seg = re.sub(r"^\s*\d+,\d+\s*%", "", seg)
+    nums = re.findall(r"(?<![\w/\-])\d{1,3}(?:\.\d{3})*(?:,\d+)?(?![\w/\-])", seg)
+    if len(nums) < 2:
+        return None
+    try:
+        return float(nums[-2].replace(".", "").replace(",", "."))
+    except ValueError:
+        return None
+
+
 def parse_kepler_text(txt: str) -> dict:
     """Vermögensaufstellung eines KEPLER-Berichts (Prozent und ISIN stehen am Zeilenende)."""
     m = re.search(r"Vermögensaufstellung zum (\d\d)\s?\.(\d\d)\s?\.\s?(\d{4})", txt)
@@ -1951,7 +1970,7 @@ def parse_kepler_text(txt: str) -> dict:
             name = re.split(r"\s{2,}\d|\s+\d[\d\.]*\s", pre)[0]
             name = re.sub(r"\s+(DL|EO|SF|LS|NK|DK|SK|YN|HD|CD|AD|O\.N\.|-,|,\d)[^A-Za-z]*$", "", name).strip()
             items.append({"isin": me.group(2), "name": re.sub(r"\s{2,}", " ", name), "tick": "", "code": "", "cur": "",
-                          "w": float(me.group(1).replace(",", ".")), "grp": grp})
+                          "w": float(me.group(1).replace(",", ".")), "grp": grp, "px": _kep_px(pre[len(name):] if pre.startswith(name) else pre)})
             buf = ""
         else:
             buf = cand if len(cand) < 200 else ""
@@ -1973,7 +1992,7 @@ def parse_kepler_text(txt: str) -> dict:
             if mn and isin_ok(mn.group(1)):
                 name = re.split(r"\s+\d[\d\.]*\s", mn.group(2) + " ")[0].strip()
                 items.append({"isin": mn.group(1), "name": name, "tick": "", "code": "", "cur": "",
-                              "w": float(mn.group(3).replace(",", ".")), "grp": grp})
+                              "w": float(mn.group(3).replace(",", ".")), "grp": grp, "px": _kep_px(st[:mn.start(3)][len(mn.group(1)) + 1 + len(name):])})
     return {"stichtag": f"{dd}.{mm_}.{yy}", "items": items, "tranchen": tranchen}
 
 
@@ -2104,10 +2123,11 @@ def load_fund_reports() -> dict:
 
     def one(f):
         old = cache.get(f["name"]) or {}
-        if old.get("url", "").startswith("https://dl.avl") and ("gebuehr" not in old or "tlab" not in old):  # Gebühren/Tranchen nachtragen (einmalig)
+        if old.get("url", "").startswith("https://dl.avl") and old.get("pv") != 2:  # Gebühren/Tranchen/Kurse nachtragen (einmalig)
             try:
                 rp_ = parse_fund_report(HTTP.get(old["url"], timeout=90).content)
-                old = {**old, "gebuehr": rp_.get("gebuehr") or {}, "tlab": rp_.get("tlab") or {}}
+                if rp_.get("items"):
+                    old = {**old, "items": rp_["items"], "gebuehr": rp_.get("gebuehr") or {}, "tlab": rp_.get("tlab") or {}, "pv": 2}
             except Exception:
                 pass
         if old.get("checked") and (NOW - datetime.fromisoformat(old["checked"])).days < 6 and old.get("items") is not None:
@@ -2124,7 +2144,7 @@ def load_fund_reports() -> dict:
         if not rep["items"]:
             return f["name"], {**old, "checked": NOW.isoformat()}
         return f["name"], {"url": url, "typ": REPORT_TYP[typ], "d": d, "stichtag": rep["stichtag"] or f"{d[6:]}.{d[4:6]}.{d[:4]}",
-                           "items": rep["items"], "tranchen": rep["tranchen"], "gebuehr": rep.get("gebuehr") or {}, "tlab": rep.get("tlab") or {},
+                           "items": rep["items"], "tranchen": rep["tranchen"], "gebuehr": rep.get("gebuehr") or {}, "tlab": rep.get("tlab") or {}, "pv": 2,
                            "checked": NOW.isoformat()}
 
     with ThreadPoolExecutor(6) as ex:
@@ -2140,7 +2160,7 @@ def load_fund_reports() -> dict:
     for p_ in sorted((ROOT / "manual" / "berichte").glob("*.pdf")) if (ROOT / "manual" / "berichte").exists() else []:
         srcs.append((None, "file:" + p_.name))
     for fname, u in srcs:
-        if u in pcache and pcache[u].get("items") and "tlab" not in pcache[u]:
+        if u in pcache and pcache[u].get("items") and pcache[u].get("pv") != 2:
             del pcache[u]  # einmalig neu lesen, um die Tranchen-Bezeichnungen zu ergänzen
         if u not in pcache:
             try:
@@ -2162,7 +2182,7 @@ def load_fund_reports() -> dict:
                         continue  # später erneut versuchen
                     raw = resp.content
                 rp = parse_any_report(raw)
-                pcache[u] = {k: rp.get(k) for k in ("stichtag", "items", "tranchen", "typ", "gebuehr", "tlab")}
+                pcache[u] = {**{k: rp.get(k) for k in ("stichtag", "items", "tranchen", "typ", "gebuehr", "tlab")}, "pv": 2}
             except Exception as ex:
                 log(f"  Bericht {u.rsplit('/', 1)[-1]}: nicht lesbar ({ex})")
                 if "Timeout" in type(ex).__name__ or "Connection" in type(ex).__name__:
@@ -2495,6 +2515,62 @@ def etf_name(n: str) -> str:
     return " ".join(out).replace("(dist)", "(Dist)").replace("(acc)", "(Acc)").replace("Wisdomtree", "WisdomTree")
 
 
+def bond_stats(its: list[dict], stichtag: str | None) -> dict | None:
+    """Anleihenteil eines Fonds laut Bericht: Rendite auf Verfall und mod. Duration je Anleihe (Kurs zum Stichtag,
+    Kupon und Fälligkeit aus der Bezeichnung), daraus gewichtete Durchschnitte und Laufzeitenprofil."""
+    bonds = [it for it in its if pos_kind(it) == "anleihe"]
+    if not bonds:
+        return None
+    try:
+        today = datetime.strptime(stichtag, "%d.%m.%Y") if stichtag else datetime(NOW.year, NOW.month, NOW.day)
+    except ValueError:
+        today = datetime(NOW.year, NOW.month, NOW.day)
+    tot = sum(b["w"] for b in bonds) or 1
+    rows, wy, wd, wk, wr, wsum, dsum = [], 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+    ladder = {"< 1 J.": 0.0, "1–3 J.": 0.0, "3–5 J.": 0.0, "5–7 J.": 0.0, "7–10 J.": 0.0, "10–20 J.": 0.0, "> 20 J.": 0.0}
+    var = re.compile(r"variabel|floating|FRN|float", re.I)
+    for b in bonds:
+        cpn, mat = parse_bond_ticker(" " + (b.get("name") or "") + " " + (b.get("tick") or "") + " ")
+        approx = False
+        if not mat:  # KEPLER: „2,7500 % OESTERREICH 24/34 MTN" -> Kupon, Fälligkeitsjahr (Tag unbekannt: Jahresmitte)
+            mk = re.match(r"^\s*(\d+,\d+)\s*%\s+.*?\b(\d{2})\s?[/-]\s?(\d{2})\b", b.get("name") or "")
+            if mk:
+                yy = int(mk.group(3))
+                cpn, mat, approx = float(mk.group(1).replace(",", ".")), f"{2000 + yy if yy < 70 else 1900 + yy}-06-30", True
+        flo = bool(var.search(b.get("grp") or "") or var.search(b.get("name") or ""))
+        y = d = rl = None
+        if mat:
+            try:
+                md = datetime.strptime(mat, "%Y-%m-%d")
+            except ValueError:
+                md = None
+            if md and md > today:
+                rl = (md - today).days / 365.25
+                if flo:
+                    d = 0.25
+                elif cpn is not None and b.get("px") and 20 < b["px"] < 250:
+                    y, d = bond_yield(b["px"], cpn, md, today)
+        if rl is not None:
+            k = "< 1 J." if rl < 1 else "1–3 J." if rl < 3 else "3–5 J." if rl < 5 else "5–7 J." if rl < 7 else "7–10 J." if rl < 10 else "10–20 J." if rl < 20 else "> 20 J."
+            ladder[k] += b["w"]
+        if d is not None:
+            wd += d * b["w"]
+            dsum += b["w"]
+        if y is not None and -5 < y < 40:
+            wy += y * b["w"]
+            wk += (cpn or 0) * b["w"]
+            wr += (rl or 0) * b["w"]
+            wsum += b["w"]
+        rows.append([(b["name"] + (" " + b["tick"] if b.get("tick") and "/" in b["tick"] else ""))[:60], rnd(b["w"], 2), cpn, mat, rnd(b.get("px"), 2), y, d, b.get("cur"), "var" if flo else ("~" if approx else "")])
+    if not dsum:
+        return {"n": len(bonds), "w": rnd(tot, 1), "cov": 0, "ladder": [[k, rnd(v, 1)] for k, v in ladder.items() if v]}
+    return {"n": len(bonds), "w": rnd(tot, 1), "y": rnd(wy / wsum, 2) if wsum else None, "d": rnd(wd / dsum, 2),
+            "kupon": rnd(wk / wsum, 2) if wsum else None, "rlz": rnd(wr / wsum, 1) if wsum else None,
+            "cov": rnd(dsum / tot * 100, 0), "covy": rnd(wsum / tot * 100, 0), "stichtag": stichtag,
+            "ladder": [[k, rnd(v / tot * 100, 1)] for k, v in ladder.items() if v],
+            "top": sorted(rows, key=lambda r: -(r[1] or 0))[:30]}
+
+
 def npos_f(its: list[dict]) -> int:
     return sum(1 for it in its if pos_kind(it) == "fonds")
 
@@ -2678,9 +2754,32 @@ def add_report_holdings(cfg: dict, keys: dict, first: dict, by_sym: dict, tops: 
                      "pos": allpos, "cur": [[c, rnd(w, 1)] for c, w in sorted(curs.items(), key=lambda x: -x[1])[:6]], "npos": npos,
                      "wsum": rnd(sum(agg.values()), 1), "wall": rnd(art["aktie"], 1), "aktien": rnd(art["aktie"], 1),
                      "anleihen": rnd(art["anleihe"], 1), "fonds": rnd(max(art["fonds"], 0), 1), "tranchen": r.get("tranchen") or [],
-                     "tlab": r.get("tlab") or {}, "durch": {k_: rnd(v_, 1) for k_, v_ in durch.get(name, {}).items()} or None}
+                     "tlab": r.get("tlab") or {}, "bond": bond_stats(its, r.get("stichtag")), "durch": {k_: rnd(v_, 1) for k_, v_ in durch.get(name, {}).items()} or None}
         nf += 1
-    log(f"  Fondsbestände aus Berichten: {nf} Fonds")
+    # Dachfonds: Anleihenteil inkl. Subfonds (Rendite/Duration der Subfonds, gewichtet mit deren Anleihenanteil)
+    for name, r in reps.items():
+        m_ = meta.get("F:" + name)
+        if not m_:
+            continue
+        own = m_.get("bond") or {}
+        parts = []  # (Gewicht am Fonds in %, Rendite, Duration)
+        if own.get("d") is not None:
+            parts.append((own["w"] * own.get("cov", 100) / 100, own.get("y"), own["d"]))
+        via = 0.0
+        for it in r.get("items") or []:
+            sub = by_isin.get(it["isin"]) if pos_kind(it) == "fonds" else None
+            sb = sub and sub != name and (meta.get("F:" + sub) or {}).get("bond")
+            if sb and sb.get("d") is not None:
+                w_ = it["w"] * (sb.get("w") or 0) / 100 * (sb.get("cov", 100) / 100)
+                parts.append((w_, sb.get("y"), sb["d"]))
+                via += w_
+        if via > 0.5 and parts:
+            wd = sum(w for w, _, _ in parts)
+            wy = [(w, y) for w, y, _ in parts if y is not None]
+            m_["bond"] = {**own, "d": rnd(sum(w * d for w, _, d in parts) / wd, 2),
+                          "y": rnd(sum(w * y for w, y in wy) / sum(w for w, _ in wy), 2) if wy else own.get("y"),
+                          "wall": rnd(wd, 1), "via": rnd(via, 1), "n": own.get("n", 0)}
+    log(f"  Fondsbestände aus Berichten: {nf} Fonds, Anleihenkennzahlen für {sum(1 for k, v in meta.items() if k.startswith('F:') and (v.get('bond') or {}).get('d') is not None)}")
 
 
 # ----------------------------------------------------------------- iShares (DE): Halbjahres-/Jahresberichte
@@ -3431,7 +3530,7 @@ def main():
         safe(build_long_history, None, "Langfrist-Historie")
     _h = load(DATA / "holdings.json") or {}
     _need = {e["isin"] for e in json.loads((ROOT / "manual" / "etfs.json").read_text(encoding="utf-8")).get("etfs", []) if e.get("holdings")}
-    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 8 or not _need <= set(_h.get("meta", {})):
+    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 9 or not _need <= set(_h.get("meta", {})):
         safe(lambda: build_holdings(uni_list, fund), None, "ETF-Positionen")
         safe(build_funds, None, "Fonds (Gebühren aus neuen Berichten)")
 
