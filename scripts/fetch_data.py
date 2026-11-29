@@ -1820,6 +1820,7 @@ def build_holdings(uni_rows: list[dict], fund: dict):
                 continue
             for sym, w in fh:
                 by_sym.setdefault(sym, []).append([e["isin"], rnd(w, 3)])
+            OV[e["isin"]] = [(sym, w, sym) for sym, w in fh]
             names = {r["s"]: (fund.get(r["s"]) or {}).get("n") or r.get("n") or r["s"] for r in uni_rows}
             tops[e["isin"]] = [[names.get(sym, sym), rnd(w, 2)] for sym, w in fh[:10]]
             meta[e["isin"]] = {"art": "liste", "quelle": src.get("quelle") or "Index-Näherung aus dem Universum", "naeherung": True,
@@ -1874,6 +1875,14 @@ def build_holdings(uni_rows: list[dict], fund: dict):
             rows = [(s_, w) for s_, w in agg.items()]
         for sym, w in agg.items():
             by_sym.setdefault(sym, []).append([e["isin"], rnd(w, 3)])
+        if sub:
+            OV[e["isin"]] = [(s_, w, s_) for s_, w in agg.items()]
+        else:
+            _ov = []
+            for (n, w), fr in zip(rows, full):
+                k = name_key(n)
+                _ov.append((n, w, isin_map.get((fr.get("isin") or "").strip().upper()) or keys.get(k)))
+            OV[e["isin"]] = _ov
         meta[e["isin"]] = {"art": "liste", "quelle": src.get("quelle") or "Positionsliste des Anbieters",
                            "naeherung": bool(src.get("isin") or src.get("ticker")), "n": len(rows), "hit": hit,
                            "wsum": rnd(sum(agg.values()), 1), "wall": rnd(sum(w for _, w in rows), 1)}
@@ -1886,7 +1895,7 @@ def build_holdings(uni_rows: list[dict], fund: dict):
     xrows = safe(lambda: extra_rows(extra, {r["s"] for r in uni_rows}), [], "Zusatztitel") or []
     log(f"  ISIN-Zuordnung Aktien: {len(isin_map)}")
     save(DATA / "holdings.json", {"updated": NOW.isoformat(), "bySymbol": by_sym, "top": tops, "meta": meta, "isin": isin_map,
-                                  "extra": xrows, "v": 9, "berichte": sum(1 for k in meta if k.startswith("F:"))})
+                                  "extra": xrows, "ov": safe(ov_maps, {}, "Überschneidungs-Bestände") or {}, "v": 9, "berichte": sum(1 for k in meta if k.startswith("F:"))})
 
 
 # ----------------------------------------------------------------- Fondsberichte & Factsheets (echte Bestände)
@@ -2699,6 +2708,33 @@ def bond_stats(its: list[dict], stichtag: str | None) -> dict | None:
             "top": sorted(rows, key=lambda r: -(r[1] or 0))[:30]}
 
 
+# Vollständige Aktienbestände je Fonds/ETF für die Überschneidungsrechnung – auch Titel, die keinem Symbol im Universum
+# zugeordnet werden konnten (Schlüssel dann über den Namen). Halter -> [(Name, Gewicht in %, Symbol oder None)]
+OV: dict[str, list] = {}
+
+
+def ov_maps() -> dict[str, dict[str, float]]:
+    """Halter -> {Schlüssel: Gewicht}; Schlüssel = Symbol, sonst über den Namen auf ein bekanntes Symbol gemappt, sonst „N:Name“."""
+    k2 = lambda n: " ".join((name_key(n) or "").split()[:2])  # noqa: E731
+    alias: dict[str, str] = {}
+    for lst in OV.values():
+        for n, _, s in lst:
+            if s and k2(n):
+                alias.setdefault(k2(n), s)
+    out = {}
+    for h, lst in OV.items():
+        m: dict[str, float] = {}
+        for n, w, s in lst:
+            if not w or w <= 0:
+                continue
+            k = s or alias.get(k2(n)) or ("N:" + k2(n) if k2(n) else None)
+            if k:
+                m[k] = m.get(k, 0) + w
+        if m:
+            out[h] = {k: rnd(v, 3) for k, v in m.items() if v >= 0.01}
+    return out
+
+
 def npos_f(its: list[dict]) -> int:
     return sum(1 for it in its if pos_kind(it) == "fonds")
 
@@ -2718,10 +2754,11 @@ def add_factsheets(cfg: dict, keys: dict, by_sym: dict, tops: dict, meta: dict, 
             continue
         if not top:
             continue
-        hit, got = 0, set()
+        hit, got, fs_ov = 0, set(), []
         for n, w in top:
             k = name_key(n)
             sym = keys.get(k) or search_symbol(n, symc)
+            fs_ov.append((n, w, sym))
             if sym and sym not in got:
                 by_sym.setdefault(sym, []).append([e["isin"], w])
                 hit += 1
@@ -2736,6 +2773,7 @@ def add_factsheets(cfg: dict, keys: dict, by_sym: dict, tops: dict, meta: dict, 
             for s_, w in rest:
                 by_sym.setdefault(s_, []).append([e["isin"], rnd(w, 3)])
         tops[e["isin"]] = [[nice_name(n), w] for n, w in top]
+        OV[e["isin"]] = fs_ov + [(s_, w, s_) for s_, w in rest]
         meta[e["isin"]] = {"art": "factsheet", "quelle": "Factsheet des Anbieters", "stichtag": stand, "n": len(top), "hit": hit,
                            "wsum": rnd(ts, 1), "wall": 100.0 if not rest else rnd(ts + sum(w for _, w in rest), 1), "url": src["factsheet"],
                            "rest": len(rest)}
@@ -2848,6 +2886,7 @@ def add_report_holdings(cfg: dict, keys: dict, first: dict, by_sym: dict, tops: 
                 extra.add(s)
         for s, w in agg.items():
             by_sym.setdefault(s, []).append([key, rnd(w, 3)])
+        OV[key] = [(n, w, s or None) for n, w, s in pos.values()]
         grp: dict[str, list] = {}
         for k_, (n, w, s) in pos.items():
             nk = " ".join((name_key(n) or "").split()[:2])
@@ -3144,12 +3183,12 @@ def vg_report(src: dict, cache: dict) -> dict | None:
 def ish_report(src: dict, cache: dict) -> dict | None:
     key = src.get("slug") or (f"{src.get('plc') or 'invag'}:" + src.get("fonds", ""))
     old = cache.get(key) or {}
-    if old.get("rv") == 3 and old.get("checked") and (NOW - datetime.fromisoformat(old["checked"])).days < 6 and old.get("items"):
+    if old.get("rv") == 4 and old.get("checked") and (NOW - datetime.fromisoformat(old["checked"])).days < 6 and old.get("items"):
         return old
     if old.get("miss") and (NOW - datetime.fromisoformat(old["checked"])).days < 6:
         return None  # Teilfonds in diesem Umbrella zuletzt nicht gefunden
     best = old if old.get("items") else None
-    seen = set(old.get("seen") or [])
+    seen = set(old.get("seen") or []) if old.get("rv") == 4 else set()  # v4: fehlgeschlagene Downloads wurden früher dauerhaft übersprungen
     n_dated = 0
     for url in ish_candidates(src):
         try:
@@ -3161,6 +3200,7 @@ def ish_report(src: dict, cache: dict) -> dict | None:
             rep = parse_irl_report(ish_pages(url), src["fonds"]) if src.get("plc") else parse_ish_report(ish_pages(url), src.get("fonds"))
         except Exception as ex:
             log(f"  iShares-Bericht {url.rsplit('/', 1)[-1]}: {ex}")
+            seen.discard(url)  # beim nächsten Lauf erneut versuchen
             continue
         if "-report-en-" in url and not rep.get("items"):
             n_dated += 1  # lesbar, Teilfonds aber nicht enthalten
@@ -3177,11 +3217,11 @@ def ish_report(src: dict, cache: dict) -> dict | None:
                 break
     if best:
         best["checked"] = NOW.isoformat()
-        best["rv"] = 3  # datierte Umbrella-Berichte berücksichtigt
+        best["rv"] = 4  # datierte Umbrella-Berichte berücksichtigt
         best["seen"] = sorted(seen)
         cache[key] = best
     else:
-        cache[key] = {"rv": 3, "miss": True, "checked": NOW.isoformat(), "seen": sorted(seen)}
+        cache[key] = {"rv": 4, "miss": True, "checked": NOW.isoformat(), "seen": sorted(seen)}
     return best
 
 
@@ -3217,10 +3257,20 @@ def add_ish_reports(cfg: dict, keys: dict, first: dict, by_sym: dict, tops: dict
         if src.get("rest") and fsm.get("art") == "factsheet":
             # aktuelle Top 10 aus dem Factsheet behalten, nur den Rest aus dem (älteren) Bericht
             keep = {s_: w for s_, lst in by_sym.items() for i, w in lst if i == e["isin"] and w is not None}
-            restw = {s_: w for s_, w in agg.items() if s_ not in keep}
-            rt = sum(restw.values()) or 1
+            k2 = lambda n: " ".join((name_key(n) or "").split()[:2])  # noqa: E731
+            topk = {k2(n) for n, _, _ in OV.get(e["isin"], [])[:10]}
+            restit = [it for it in rep["items"] if symmap.get(it["isin"]) not in keep and k2(it["name"]) not in topk]
+            rt = sum(it["w"] for it in restit) or 1  # alle Rest-Titel (auch nicht zugeordnete) -> keine Umverteilung auf die zugeordneten
             target = max(0.0, 100 - fsm.get("wsum", sum(keep.values())))
+            restw = {}
+            for it in restit:
+                s_ = symmap.get(it["isin"])
+                if s_:
+                    restw[s_] = restw.get(s_, 0) + it["w"]
             agg = {**keep, **{s_: w / rt * target for s_, w in restw.items()}}
+            OV[e["isin"]] = OV.get(e["isin"], [])[:10] + [(it["name"], it["w"] / rt * target, symmap.get(it["isin"])) for it in restit]
+        else:
+            OV[e["isin"]] = [(it["name"], it["w"], symmap.get(it["isin"])) for it in rep["items"]]
         # bisherige Näherung für diesen ETF ersetzen
         for s_ in list(by_sym):
             by_sym[s_] = [x for x in by_sym[s_] if x[0] != e["isin"]]
@@ -3231,6 +3281,7 @@ def add_ish_reports(cfg: dict, keys: dict, first: dict, by_sym: dict, tops: dict
         wall = sum(i["w"] for i in rep["items"])
         if keep:
             meta[e["isin"]] = {**fsm, "art": "factsheet+bericht", "rest": len(agg) - len(keep), "rest_stichtag": rep["stichtag"],
+                               "n": len(keep) + len(restit), "quelle": f"Factsheet (Top 10) + {rep['typ']} iShares",
                                "rest_url": rep["url"], "wall": rnd(sum(agg.values()), 1), "hit": len(agg)}
             log(f"  iShares-Bericht {e.get('ticker') or e.get('name') or e['isin']}: Top 10 laut Factsheet, Rest {len(agg) - len(keep)} Titel laut Bericht per {rep['stichtag']}")
             continue

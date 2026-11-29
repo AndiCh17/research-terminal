@@ -2347,10 +2347,28 @@ function kzvItem(key){
       top3:tops.slice(0,3).map(([n,w])=>`${n} ${fmt(w,1)} %`).join(", "), quelle:rep?`${rep.quelle} ${rep.stichtag}`:"kein Bestand verfügbar", items:L?L.items.map(([r,w])=>[r,w*(rep.aktien||100)/100]):[]}; }
   return {key, name:key, miss:true};
 }
-function kzvOverlap(a,b){ // Anteil, der in beiden steckt (Summe der kleineren Gewichte, bezogen auf den Aktienteil)
-  const ma=new Map(a.items.map(([r,w])=>[r.s,w])), W=x=>x.items.reduce((s,[,w])=>s+w,0)||1, wa=W(a), wb=W(b); let ov=0; const common=[];
-  b.items.forEach(([r,w])=>{ if(ma.has(r.s)){ const m=Math.min(ma.get(r.s)/wa, w/wb); ov+=m; common.push([r.n,m]); } });
-  return {ov:ov*100, common:common.sort((x,y)=>y[1]-x[1]).slice(0,5)};
+/* Überschneidung: vollständige Aktienbestände beider Seiten (holdings.ov, auch Titel außerhalb des Universums, Zuordnung über
+   ISIN/Symbol bzw. Namen), Gewichte bezogen auf den jeweiligen Aktienteil; Summe der jeweils kleineren Gewichte gemeinsamer Titel */
+let _ovNames=null;
+function ovName(k){
+  if(k.startsWith("N:")) return k.slice(2).toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+  if(!_ovNames){ _ovNames=new Map(); ((D.universe&&D.universe.rows)||[]).forEach(r=>_ovNames.set(r.s,r.n)); ((D.holdings&&D.holdings.extra)||[]).forEach(r=>{ if(!_ovNames.has(r.s)) _ovNames.set(r.s,r.n); }); }
+  return _ovNames.get(k)||k;
+}
+function ovMap(x){
+  const OVM=(D.holdings&&D.holdings.ov)||{}, [t,...r]=x.key.split(":"), id=r.join(":");
+  if(t==="A") return {[id]:100};
+  const h=t==="E"?id:t==="F"?"F:"+id:null; return h&&OVM[h]?OVM[h]:null;
+}
+function kzvOverlap(a,b){
+  const ma=ovMap(a), mb=ovMap(b);
+  if(ma&&mb){ const S=m=>Object.values(m).reduce((s,w)=>s+w,0)||1, wa=S(ma), wb=S(mb); let ov=0, inA=0, inB=0; const common=[];
+    Object.entries(mb).forEach(([k,w])=>{ if(ma[k]!=null){ const x=ma[k]/wa, y=w/wb, m=Math.min(x,y); ov+=m; inA+=x; inB+=y; common.push([ovName(k),m,x,y]); } });
+    return {ov:ov*100, inA:inA*100, inB:inB*100, n:common.length, na:Object.keys(ma).length, nb:Object.keys(mb).length, exact:true, common:common.sort((x,y)=>y[1]-x[1]).slice(0,8)}; }
+  // Rückfall: nur dem Universum zugeordnete Titel (Näherung)
+  const m2=new Map(a.items.map(([r,w])=>[r.s,w])), W=x=>x.items.reduce((s,[,w])=>s+w,0)||1, wa=W(a), wb=W(b); let ov=0; const common=[];
+  b.items.forEach(([r,w])=>{ if(m2.has(r.s)){ const m=Math.min(m2.get(r.s)/wa, w/wb); ov+=m; common.push([r.n,m]); } });
+  return {ov:ov*100, exact:false, common:common.sort((x,y)=>y[1]-x[1]).slice(0,5)};
 }
 V.KZV = async () => {
   await Promise.all(["universe","etfs","fonds","holdings"].map(k=>lazy(k)));
@@ -2375,9 +2393,11 @@ V.KZV = async () => {
   let ovHtml = "";
   if (port.length>=2) {
     const pairs=[]; for(let i=0;i<port.length;i++) for(let j=i+1;j<port.length;j++) pairs.push([port[i],port[j],kzvOverlap(port[i],port[j])]);
-    ovHtml = panel("Überschneidung der Aktienpositionen", `<div class="scroll"><table><thead><tr><th class="l">Paar</th><th>Überschneidung</th><th class="l">Größte gemeinsame Titel</th></tr></thead><tbody>
-      ${pairs.map(([a,b,o])=>`<tr><td class="l nm" style="max-width:340px;white-space:normal">${esc(a.name)} ↔ ${esc(b.name)}</td><td>${fmt(o.ov,0)} %</td><td class="l dim" style="white-space:normal">${o.common.map(([n,w])=>`${esc(n)} ${fmt(w*100,1)} %`).join(", ")||"–"}</td></tr>`).join("")}
-      </tbody></table></div><p class="dim" style="font-size:11px;margin-top:6px">Überschneidung = Summe der jeweils kleineren Gewichte gemeinsamer Titel, bezogen auf den Aktienteil, der Titeln zugeordnet werden konnte. Fonds laut Berichtsstichtag.</p>`);
+    ovHtml = panel("Überschneidung der Aktienpositionen", `<div class="scroll"><table><thead><tr><th class="l">Paar</th><th title="Summe der jeweils kleineren Gewichte gemeinsamer Titel">Überschneidung</th><th title="Anteil des ersten, der in Titeln steckt, die auch der zweite hält – und umgekehrt">Anteil in gemeinsamen Titeln</th><th>gemeinsame Titel</th><th class="l">Größte gemeinsame Titel</th></tr></thead><tbody>
+      ${pairs.map(([a,b,o])=>`<tr><td class="l nm" style="max-width:300px;white-space:normal">${esc(a.name)} ↔ ${esc(b.name)}</td><td><b>${fmt(o.ov,0)} %</b>${o.exact?"":` <span class="dim" title="Ohne vollständige Bestandsliste – nur dem Aktien-Universum zugeordnete Titel">≈</span>`}</td>
+        <td style="white-space:nowrap">${o.exact?`${fmt(o.inA,0)} % / ${fmt(o.inB,0)} %`:"–"}</td><td>${o.exact?`${o.n} <span class="dim">von ${o.na} / ${o.nb}</span>`:"–"}</td>
+        <td class="l dim" style="white-space:normal">${o.common.map(([n,w])=>`${esc(n)} ${fmt(w*100,1)} %`).join(", ")||"–"}</td></tr>`).join("")}
+      </tbody></table></div><p class="dim" style="font-size:11px;margin-top:6px"><b>Überschneidung</b> = Summe der jeweils kleineren Gewichte aller gemeinsamen Titel, bezogen auf den Aktienteil – der Teil des Vermögens, der in beiden gleich investiert ist. <b>Anteil in gemeinsamen Titeln</b>: wie viel vom ersten bzw. zweiten in Titeln steckt, die auch der andere hält (unabhängig von der Gewichtung). Grundlage sind die vollständigen Bestandslisten (Anbieterlisten, Halbjahres-/Rechenschaftsberichte; bei iShares-ETFs Top 10 laut Factsheet plus Rest laut Bericht), auch Titel außerhalb des Aktien-Universums – Zuordnung über ISIN bzw. Firmenname. Unterschiedliche Stichtage der Bestände möglich. „≈“: nur Näherung über die zugeordneten Titel.</p>`);
   }
   const add = `<div class="fbar" style="position:relative"><input id="kzvAdd" placeholder="Aktie, ETF oder Fonds hinzufügen – Name, Ticker oder ISIN (max. 6)" style="flex:1;min-width:220px"><div class="sugg" id="kzvSug" style="top:32px"></div>
     ${its.length?`<button class="info" id="kzvPdf" style="padding:5px 12px">🖨 PDF / Drucken</button><button class="info" id="kzvClr" style="padding:5px 12px">Leeren</button>`:""}</div>`;
