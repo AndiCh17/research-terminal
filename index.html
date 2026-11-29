@@ -1799,7 +1799,12 @@ function depCatalog(){
   if(_depCat) return _depCat;
   const out=[], seen=new Set(), add=(isin,n,t)=>{ isin=String(isin||"").toUpperCase(); if(!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin)||seen.has(isin)) return; seen.add(isin); out.push({isin,n:String(n||isin).replace(/\s+/g," ").trim(),t}); };
   ((D.etfs&&D.etfs.etfs)||[]).forEach(e=>add(e.isin,e.name,"ETF"));
-  ((D.fonds&&D.fonds.fonds)||[]).forEach(f=>(f.isins||[]).forEach((i,k)=>add(i,f.name+(f.isins.length>1?` (${k+1}/${f.isins.length})`:""),"Fonds · "+f.kag)));
+  // Fonds: nur Privatkunden-Tranchen – Raiffeisen (R) ausschüttend/thesaurierend, KEPLER (A)/(T); ohne Tranchenangabe im Bericht nur die erste ISIN
+  const HMc=(D.holdings&&D.holdings.meta)||{};
+  ((D.fonds&&D.fonds.fonds)||[]).forEach(f=>{ const tl=(HMc["F:"+f.name]||{}).tlab||{}; const isins=f.isins||[];
+    const retail=Object.entries(tl).filter(([i,l])=>/^(R (A|T)|A|T)$/.test(l)).sort((a,b)=>a[1].localeCompare(b[1]));
+    if(retail.length) retail.forEach(([i,l])=>add(i, `${f.name} ${l.split(" ").map(x=>`(${x})`).join(" ")}`, "Fonds · "+f.kag));
+    else if(isins.length) add(isins[0], f.name, "Fonds · "+f.kag); });
   ((D.zertifikate&&D.zertifikate.rows)||[]).forEach(z=>add(z.isin,z.n,"Zertifikat · "+(z.typ||"")));
   ((D.anleihen&&D.anleihen.rows)||[]).forEach(a=>add(a.isin,a.name||a.emittent,(a.wohnbau?"Wohnbauanleihe":"Anleihe")+(a.kupon!=null?` · ${fmt(a.kupon,2)} %`:"")+(a.faellig?` bis ${String(a.faellig).slice(0,4)}`:"")));
   ((D.bonds&&D.bonds.rows)||[]).forEach(b=>add(b.isin,b.name,"Staatsanleihe AT"+(b.kupon!=null?` · ${fmt(b.kupon,2)} %`:"")));

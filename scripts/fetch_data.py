@@ -1834,7 +1834,24 @@ def parse_fund_report(pdf: bytes) -> dict:
             tick, rest = rest[-1], rest[:-1]
         items.append({"isin": mm["isin"], "name": " ".join(rest), "tick": tick, "code": code, "cur": mm["cur"],
                       "w": float(mm["pct"] if en else mm["pct"].replace(",", ".")), "grp": g})
-    return {"stichtag": m.group(1) if m else en, "items": items, "tranchen": tranchen, "gebuehr": parse_fees(txt)}
+    return {"stichtag": m.group(1) if m else en, "items": items, "tranchen": tranchen, "gebuehr": parse_fees(txt), "tlab": tranche_labels(txt)}
+
+
+_TR_RAI = re.compile(r"^([A-Z]{2}[A-Z0-9]{9}\d)\s+.+?\((I|R|RZ|RD|S|SZ)\)\s+(A1?|T1?|VTA|VTI|VT)\b", re.M)
+_TR_KEP = re.compile(r"(Ausschüttungs|Vollthesaurierungs|Thesaurierungs)anteil\s*((?:IT)(?:\s+(?:\d|VV))?)?\s+([A-Z]{2}[A-Z0-9]{9}\d)")
+
+
+def tranche_labels(txt: str) -> dict:
+    """ISIN -> Tranche, z. B. Raiffeisen „R A", „RZ T", „I VTA"; KEPLER „A", „T", „IT 1 T"."""
+    out = {}
+    for isin, cls, typ in _TR_RAI.findall(txt):
+        if isin_ok(isin):
+            out.setdefault(isin, f"{cls} {typ}")
+    for art, inst, isin in _TR_KEP.findall(txt):
+        if isin_ok(isin):
+            t = {"Ausschüttungs": "A", "Thesaurierungs": "T", "Vollthesaurierungs": "VT"}[art]
+            out.setdefault(isin, (re.sub(r"\s+", " ", inst).strip() + " " + t).strip())
+    return out
 
 
 def parse_fees(txt: str) -> dict:
@@ -1967,6 +1984,7 @@ def parse_any_report(pdf: bytes) -> dict:
     txt = "\n".join((p.extract_text() or "") for p in r.pages)
     if "KEPLER-FONDS" in txt[:6000]:
         rep = parse_kepler_text(txt)
+        rep["tlab"] = tranche_labels(txt)
         if rep.get("items"):
             rep["typ"] = "Halbjahresbericht" if "Halbjahresbericht" in txt[:3000] else "Rechenschaftsbericht"
             return rep
@@ -2086,9 +2104,10 @@ def load_fund_reports() -> dict:
 
     def one(f):
         old = cache.get(f["name"]) or {}
-        if old.get("url", "").startswith("https://dl.avl") and "gebuehr" not in old:  # Gebühren nachtragen (einmalig)
+        if old.get("url", "").startswith("https://dl.avl") and ("gebuehr" not in old or "tlab" not in old):  # Gebühren/Tranchen nachtragen (einmalig)
             try:
-                old = {**old, "gebuehr": parse_fund_report(HTTP.get(old["url"], timeout=90).content).get("gebuehr") or {}}
+                rp_ = parse_fund_report(HTTP.get(old["url"], timeout=90).content)
+                old = {**old, "gebuehr": rp_.get("gebuehr") or {}, "tlab": rp_.get("tlab") or {}}
             except Exception:
                 pass
         if old.get("checked") and (NOW - datetime.fromisoformat(old["checked"])).days < 6 and old.get("items") is not None:
@@ -2105,7 +2124,7 @@ def load_fund_reports() -> dict:
         if not rep["items"]:
             return f["name"], {**old, "checked": NOW.isoformat()}
         return f["name"], {"url": url, "typ": REPORT_TYP[typ], "d": d, "stichtag": rep["stichtag"] or f"{d[6:]}.{d[4:6]}.{d[:4]}",
-                           "items": rep["items"], "tranchen": rep["tranchen"], "gebuehr": rep.get("gebuehr") or {},
+                           "items": rep["items"], "tranchen": rep["tranchen"], "gebuehr": rep.get("gebuehr") or {}, "tlab": rep.get("tlab") or {},
                            "checked": NOW.isoformat()}
 
     with ThreadPoolExecutor(6) as ex:
@@ -2121,6 +2140,8 @@ def load_fund_reports() -> dict:
     for p_ in sorted((ROOT / "manual" / "berichte").glob("*.pdf")) if (ROOT / "manual" / "berichte").exists() else []:
         srcs.append((None, "file:" + p_.name))
     for fname, u in srcs:
+        if u in pcache and pcache[u].get("items") and "tlab" not in pcache[u]:
+            del pcache[u]  # einmalig neu lesen, um die Tranchen-Bezeichnungen zu ergänzen
         if u not in pcache:
             try:
                 if u.startswith("file:"):
@@ -2141,7 +2162,7 @@ def load_fund_reports() -> dict:
                         continue  # später erneut versuchen
                     raw = resp.content
                 rp = parse_any_report(raw)
-                pcache[u] = {k: rp.get(k) for k in ("stichtag", "items", "tranchen", "typ", "gebuehr")}
+                pcache[u] = {k: rp.get(k) for k in ("stichtag", "items", "tranchen", "typ", "gebuehr", "tlab")}
             except Exception as ex:
                 log(f"  Bericht {u.rsplit('/', 1)[-1]}: nicht lesbar ({ex})")
                 if "Timeout" in type(ex).__name__ or "Connection" in type(ex).__name__:
@@ -2163,7 +2184,7 @@ def load_fund_reports() -> dict:
             f = next(x for x in fonds if x["name"] == fname)
             cache[fname] = {"url": best["url"], "typ": best.get("typ") or "Bericht", "stichtag": best["stichtag"], "items": best["items"],
                             "tranchen": sorted(set((best.get("tranchen") or []) + (f.get("isins") or []))),
-                            "gebuehr": best.get("gebuehr") or {}, "checked": NOW.isoformat()}
+                            "gebuehr": best.get("gebuehr") or {}, "tlab": best.get("tlab") or {}, "checked": NOW.isoformat()}
     save(DATA / "report_pdfs.json", pcache, quiet=True)
     save(DATA / "fund_reports.json", cache, quiet=True)
     n = sum(1 for v in cache.values() if v.get("items"))
@@ -2657,7 +2678,7 @@ def add_report_holdings(cfg: dict, keys: dict, first: dict, by_sym: dict, tops: 
                      "pos": allpos, "cur": [[c, rnd(w, 1)] for c, w in sorted(curs.items(), key=lambda x: -x[1])[:6]], "npos": npos,
                      "wsum": rnd(sum(agg.values()), 1), "wall": rnd(art["aktie"], 1), "aktien": rnd(art["aktie"], 1),
                      "anleihen": rnd(art["anleihe"], 1), "fonds": rnd(max(art["fonds"], 0), 1), "tranchen": r.get("tranchen") or [],
-                     "durch": {k_: rnd(v_, 1) for k_, v_ in durch.get(name, {}).items()} or None}
+                     "tlab": r.get("tlab") or {}, "durch": {k_: rnd(v_, 1) for k_, v_ in durch.get(name, {}).items()} or None}
         nf += 1
     log(f"  Fondsbestände aus Berichten: {nf} Fonds")
 
