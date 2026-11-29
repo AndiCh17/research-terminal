@@ -1175,14 +1175,21 @@ const THEMES = {
 };
 let braReg = "Alle", braOpen = null;
 let braTab = "sek";
+let braSort = {k:"n", d:-1}, regSort = {k:null, d:-1};
+/* sortierbarer Spaltenkopf; null-Werte (und negatives Gesamt-KGV) ans Ende */
+const sortVal=(a,k)=>{ const v=a[k]; return k==="pa"&&v===-1?null:v; };
+const bySort=(st,get)=> (x,y)=>{ const a=sortVal(get(x),st.k), b=sortVal(get(y),st.k); if(a==null&&b==null) return 0; if(a==null) return 1; if(b==null) return -1; return (a-b)*st.d; };
+const sth=(st,k,l,t="",id="")=>`<th data-sk="${k}"${id?` data-st="${id}"`:""} style="cursor:pointer"${t?` title="${t}"`:""}>${l}${st.k===k?(st.d>0?" ▲":" ▼"):""}</th>`;
 const inReg = (r, reg) => reg==="Alle" || regionOf(r.c)===reg || (reg==="Europa" && regionOf(r.c)==="Österreich");
 function braRegionen(u){
   enrichUni(u);
   const regs=["USA","Europa","Österreich","Schwellenländer","Alle"];
   const A = list => { const pe=median(list.map(r=>r.pe>0&&r.pe<200?r.pe:null));
     return {pa:aggPE(list), loss:lossN(list), n:list.length, ni:list.reduce((s,r)=>s+(r.ni||0),0), eg:median(list.map(r=>r.eg)), feg:median(list.map(r=>r.feg)), rg:median(list.map(r=>r.rg)), pe, fpe:median(list.map(r=>r.fpe>0&&r.fpe<200?r.fpe:null)), dy:median(list.map(r=>r.dy)), up:median(list.map(r=>r.up)), ytd:median(list.map(r=>r.ytd)), y1:median(list.map(r=>r.y1))}; };
-  const data = regs.map(g=>[g, A(u.rows.filter(r=>inReg(r,g)))]);
-  const tbl1 = `<div class="scroll"><table><thead><tr><th class="l">Region</th><th>Titel</th><th>Gewinn € (Summe)</th><th>Gewinn J/J</th><th>erw. EPS-Wachst.</th><th>Umsatz J/J</th><th title="Median der Einzeltitel mit Gewinn">KGV Median</th><th title="Summe Börsenwert ÷ Summe Gewinn der Titel mit Gewinn">KGV gesamt</th><th>mit Verlust</th><th>KGV erw.</th><th>Div.-Rendite</th><th>Kursziel-Pot.</th><th>YTD</th><th>1 J</th></tr></thead><tbody>
+  let data = regs.map(g=>[g, A(u.rows.filter(r=>inReg(r,g)))]);
+  if(regSort.k){ const tot=data.pop(); data.sort(bySort(regSort,x=>x[1])); data.push(tot); }
+  const R=(k,l,t)=>sth(regSort,k,l,t,"reg");
+  const tbl1 = `<div class="scroll"><table><thead><tr><th class="l">Region</th>${R("n","Titel")}${R("ni","Gewinn € (Summe)")}${R("eg","Gewinn J/J")}${R("feg","erw. EPS-Wachst.")}${R("rg","Umsatz J/J")}${R("pe","KGV Median","Median der Einzeltitel mit Gewinn")}${R("pa","KGV gesamt","Summe Börsenwert ÷ Summe Gewinn der Titel mit Gewinn")}${R("loss","mit Verlust")}${R("fpe","KGV erw.")}${R("dy","Div.-Rendite")}${R("up","Kursziel-Pot.")}${R("ytd","YTD")}${R("y1","1 J")}</tr></thead><tbody>
     ${data.map(([g,a])=>`<tr style="${g==="Alle"?"border-top:2px solid var(--line)":""}"><td class="l"${g==="Alle"?' style="color:var(--amber)"':""}>${g==="Alle"?"Gesamtes Universum":g}</td><td>${fmt(a.n,0)}</td><td>${big(a.ni)}</td><td class="${cls(a.eg)}">${pct(a.eg,1)}</td><td class="${cls(a.feg)}">${pct(a.feg,1)}</td><td class="${cls(a.rg)}">${pct(a.rg,1)}</td><td>${fmt(a.pe,1)}</td><td>${peTxt(a.pa)}</td><td>${lossTxt(a.loss,a.n)}</td><td>${fmt(a.fpe,1)}</td><td>${a.dy!=null?fmt(a.dy,2)+" %":"–"}</td><td class="${cls(a.up)}">${pct(a.up,1)}</td><td class="${cls(a.ytd)}">${pct(a.ytd,1)}</td><td class="${cls(a.y1)}">${pct(a.y1,1)}</td></tr>`).join("")}
   </tbody></table></div>`;
   // Matrix Sektor × Region: aktuelles KGV, eingefärbt nach Abstand zum eigenen langfristigen Schnitt
@@ -1192,7 +1199,7 @@ function braRegionen(u){
   const tbl2 = `<div class="scroll"><table><thead><tr><th class="l" style="width:220px">Sektor</th>${R4.map(g=>`<th>${g}</th>`).join("")}</tr></thead><tbody>
     ${secs.map(sec=>`<tr><td class="l">${esc(sec)}</td>${R4.map(g=>cell(u.rows.filter(r=>r.sec===sec&&inReg(r,g)))).join("")}</tr>`).join("")}
   </tbody></table></div>`;
-  return `${panel("Regionen im Vergleich", tbl1+`<p class="dim" style="font-size:11px;margin-top:8px">Mediane je Region; „KGV gesamt“ = Summe Börsenwert ÷ Summe Gewinn der Titel mit Gewinn (große Firmen zählen mehr). „mit Verlust“ = Titel mit negativem Jahresgewinn – sie haben kein KGV und fehlen im Median. Europa einschließlich Österreich.</p>`)}
+  return `${panel("Regionen im Vergleich", tbl1+`<p class="dim" style="font-size:11px;margin-top:8px">Spaltenkopf anklicken = nach dieser Kennzahl sortieren (erneut klicken = umkehren). Mediane je Region; „KGV gesamt“ = Summe Börsenwert ÷ Summe Gewinn der Titel mit Gewinn (große Firmen zählen mehr). „mit Verlust“ = Titel mit negativem Jahresgewinn – sie haben kein KGV und fehlen im Median. Europa einschließlich Österreich.</p>`)}
     <div style="margin-top:10px">${panel("KGV nach Sektor und Region", tbl2+`<p class="dim" style="font-size:11px;margin-top:8px">Aktuelles Median-KGV je Feld, in Klammern die Zahl der Titel und davon mit Verlust (Maus über das Feld: Gesamt-KGV). Mindestens 3 Titel je Feld.</p>`)}</div>`;
 }
 V.BRA = async () => {
@@ -1204,30 +1211,22 @@ V.BRA = async () => {
   const agg = list => ({pa:aggPE(list), loss:lossN(list), n:list.length, pe:median(list.map(r=>r.pe>0&&r.pe<200?r.pe:null)), fpe:median(list.map(r=>r.fpe>0&&r.fpe<200?r.fpe:null)), dy:median(list.map(r=>r.dy)), eg:median(list.map(r=>r.eg)), feg:median(list.map(r=>r.feg)), up:median(list.map(r=>r.up)), ytd:median(list.map(r=>r.ytd)), ni:list.reduce((s,r)=>s+(r.ni||0),0)});
   const line = (name, a, attrs="", indent=false) => `<tr ${attrs}><td class="l${indent?" dim":""}" style="${indent?"padding-left:22px":""}">${indent?"":"▸ "}${esc(name)}</td><td>${a.n}</td><td>${big(a.ni)}</td><td class="${cls(a.eg)}">${pct(a.eg,1)}</td><td class="${cls(a.feg)}">${pct(a.feg,1)}</td><td>${fmt(a.pe,1)}</td><td>${peTxt(a.pa)}</td><td>${lossTxt(a.loss,a.n)}</td><td>${fmt(a.fpe,1)}</td><td>${a.dy!=null?fmt(a.dy,2)+" %":"–"}</td><td class="${cls(a.up)}">${pct(a.up,1)}</td><td class="${cls(a.ytd)}">${pct(a.ytd,1)}</td></tr>`;
   let body = "";
-  Object.entries(by).sort((a,b)=>b[1].length-a[1].length).forEach(([sec,list])=>{
-    body += line(sec, agg(list), `class="click" data-sec="${esc(sec)}" style="${braOpen===sec?"background:var(--hl)":""}"`);
+  Object.entries(by).map(([sec,list])=>[sec,list,agg(list)]).sort(bySort(braSort,x=>x[2])).forEach(([sec,list,a])=>{
+    body += line(sec, a, `class="click" data-sec="${esc(sec)}" style="${braOpen===sec?"background:var(--hl)":""}"`);
     if (braOpen===sec) { const bi={}; list.forEach(r=>{ if(r.ind) (bi[r.ind]=bi[r.ind]||[]).push(r); });
-      Object.entries(bi).sort((a,b)=>b[1].length-a[1].length).forEach(([ind,l])=>{ body += line(ind, agg(l), `class="click" data-ind="${esc(ind)}"`, true); }); }
+      Object.entries(bi).map(([ind,l])=>[ind,agg(l)]).sort(bySort(braSort,x=>x[1])).forEach(([ind,a2])=>{ body += line(ind, a2, `class="click" data-ind="${esc(ind)}"`, true); }); }
   });
-  // Themenkörbe quer über die Sektoren
-  const themes = Object.entries(THEMES).map(([name,t])=>[name, rows.filter(t.test)]).filter(([,l])=>l.length);
-  if (themes.length) {
-    body += `<tr><td colspan="13" class="l" style="padding-top:14px;color:var(--amber);font-size:10.5px;font-weight:650;letter-spacing:.6px;text-transform:uppercase">Themen (sektorübergreifend)</td></tr>`;
-    themes.forEach(([name,list])=>{
-      body += line(name, agg(list), `class="click" data-theme="${esc(name)}" style="${braOpen===name?"background:var(--hl)":""}"`);
-      if (braOpen===name) [...list].sort((a,b)=>(b.mcap||0)-(a.mcap||0)).forEach(r=>{ body += line(`${r.n} · ${r.ind||r.sec||""}`, agg([r]), `class="click" data-sym="${esc(r.s)}"`, true); });
-    });
-  }
-  const regs = ["Alle","USA","Europa","Österreich","Schwellenländer"];
+  const regs = ["Alle","USA","Europa","Österreich","Schwellenländer"], B=(k,l,t)=>sth(braSort,k,l,t,"bra");
   return tabs + panel("Branchenvergleich", `<div class="btns" id="br" style="margin-bottom:8px">${regs.map(r=>`<button data-r="${r}" class="${r===braReg?"on":""}">${r}</button>`).join("")}</div>
-    <div class="scroll"><table id="bt"><thead><tr><th class="l">Sektor / Branche</th><th>Titel</th><th>Gewinn € (Summe)</th><th>Gewinnwachst. J/J</th><th>erw. EPS-Wachst.</th><th title="Median der Einzeltitel mit Gewinn">KGV Median</th><th title="Summe Börsenwert ÷ Summe Gewinn der Titel mit Gewinn">KGV gesamt</th><th>mit Verlust</th><th>KGV erw.</th><th>Div.-Rendite</th><th>Kursziel-Pot.</th><th>YTD</th></tr></thead><tbody>${body}</tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:8px">Mediane je Sektor bzw. Branche (Median-KGV nur Titel mit Gewinn, KGV bis 200). „KGV gesamt“ = Summe Börsenwert ÷ Summe Gewinn der Titel mit Gewinn – entspricht dem KGV eines Index-ETFs auf den Sektor. „mit Verlust“ = Anzahl Titel mit negativem Jahresgewinn. Sektor anklicken = Branchen aufklappen, Branche anklicken = alle Titel im Screener. <b>Erneuerbare Energien</b> stecken nicht im Sektor Energie (der umfasst Öl &amp; Gas), sondern verteilt in Versorger, Technologie (Solar) und Industrie (Wind- und Netztechnik) – deshalb gibt es sie unten als eigenen Themenkorb. Die Kennzahlen füllen sich mit jedem Nachtlauf.</p>`, `<small>${fmt(rows.length,0)} Titel</small>`);
+    <div class="scroll"><table id="bt"><thead><tr><th class="l">Sektor / Branche</th>${B("n","Titel")}${B("ni","Gewinn € (Summe)")}${B("eg","Gewinnwachst. J/J")}${B("feg","erw. EPS-Wachst.")}${B("pe","KGV Median","Median der Einzeltitel mit Gewinn")}${B("pa","KGV gesamt","Summe Börsenwert ÷ Summe Gewinn der Titel mit Gewinn")}${B("loss","mit Verlust")}${B("fpe","KGV erw.")}${B("dy","Div.-Rendite")}${B("up","Kursziel-Pot.")}${B("ytd","YTD")}</tr></thead><tbody>${body}</tbody></table></div>
+    <p class="dim" style="font-size:11px;margin-top:8px">Mediane je Sektor bzw. Branche (Median-KGV nur Titel mit Gewinn, KGV bis 200). „KGV gesamt“ = Summe Börsenwert ÷ Summe Gewinn der Titel mit Gewinn – entspricht dem KGV eines Index-ETFs auf den Sektor. „mit Verlust“ = Anzahl Titel mit negativem Jahresgewinn. Spaltenkopf anklicken = Sektoren (und aufgeklappte Branchen) nach dieser Kennzahl sortieren, erneut klicken = umkehren. Sektor anklicken = Branchen aufklappen, Branche anklicken = alle Titel im Screener. Die Kennzahlen füllen sich mit jedem Nachtlauf.</p>`, `<small>${fmt(rows.length,0)} Titel</small>`);
 };
 V.BRA.after = el => {
   el.querySelectorAll("#braT button").forEach(b=>b.onclick=()=>{ braTab=b.dataset.t; render(); });
   el.querySelectorAll("#br button").forEach(b=>b.onclick=()=>{ braReg=b.dataset.r; render(); });
   el.querySelectorAll("[data-sec]").forEach(tr=>tr.onclick=()=>{ braOpen = braOpen===tr.dataset.sec ? null : tr.dataset.sec; render(); });
-  el.querySelectorAll("[data-theme]").forEach(tr=>tr.onclick=()=>{ braOpen = braOpen===tr.dataset.theme ? null : tr.dataset.theme; render(); });
+  el.querySelectorAll("th[data-sk]").forEach(th=>th.onclick=()=>{ const st=th.dataset.st==="reg"?regSort:braSort, k=th.dataset.sk;
+    if(st.k===k) st.d=-st.d; else { st.k=k; st.d=["pe","pa","fpe","loss"].includes(k)?1:-1; } render(); });
   el.querySelectorAll("[data-ind]").forEach(tr=>tr.onclick=()=>{ scr = {...SCR0, ind: tr.dataset.ind, sort:"mcap"}; go("SCR"); });
 };
 
