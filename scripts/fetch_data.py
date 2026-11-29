@@ -1075,7 +1075,7 @@ RZ_LABELS = ["Basiswert", "Kapitalschutzbetrag", "Partizipationsfaktor", "Cap", 
              "Wertpapier-Typ (Eusipa-Nr.)", "Land / Region Basiswert", "Geeignete Markterwartung", "Währung Produkt", "Rückzahlungsart",
              "Max. Rendite p.a.", "Max. Rendite p.a. bis zum nächsten Bewertungstag", "Emissionspreis", "Max. Rendite Restlaufzeit (%)",
              "Max. Rendite bis zum nächsten Bewertungstag", "Discount (%)", "Nachhaltigkeitspräferenz", "Abstand zum Basispreis",
-             "Abstand zum nächsten Auszahlungslevel"]
+             "Abstand zum nächsten Auszahlungslevel", "Bonusrendite p.a.", "Bonusrendite Restlaufzeit", "Höchstbetrag", "Bonus-Zertifikat Typ"]
 
 
 def _html_lines(page: str) -> list[str]:
@@ -1156,28 +1156,50 @@ def build_certificates():
     left = 300 if MODE == "nightly" else 25
     for isin in sorted(rows, key=lambda x: det.get(x, {}).get("_d", "")):
         d = det.get(isin) or {}
-        if d.get("_d") and (NOW - datetime.fromisoformat(d["_d"])).days < 7:  # Renditen ändern sich mit dem Kurs: wöchentlich auffrischen
+        stale_bonus = "Bonus" in (rows[isin].get("typ") or "") and d and d.get("_v") != 2  # neue Felder (Bonusrendite) nachladen
+        if d.get("_d") and (NOW - datetime.fromisoformat(d["_d"])).days < 7 and not stale_bonus:  # Renditen ändern sich mit dem Kurs: wöchentlich auffrischen
             continue
         if left <= 0:
             break
         left -= 1
         try:
-            det[isin] = {**rz_detail(isin), "_d": NOW.isoformat()}
+            det[isin] = {**rz_detail(isin), "_d": NOW.isoformat(), "_v": 2}
         except Exception as ex:
             log(f"  Zertifikat {isin}: {ex}")
         time.sleep(0.6)
     num = lambda v: float(re.sub(r"[^\d,\-]", "", v).replace(",", ".")) if v and re.search(r"\d", v) else None  # noqa: E731
+    def bonus_calc(r, d):
+        """Bonus-Zertifikat ohne Cap (z. B. „Bonus&Wachstum“): Bonusrendite aus Bonusbetrag (% vom Nominale), Briefkurs und Restlaufzeit –
+        Mindestrendite, solange die Barriere hält (darüber unbegrenzte Teilnahme)."""
+        bb, px = d.get("Bonusbetrag") or "", r.get("brief")
+        m = re.match(r"(\d[\d\.]*,\d+)\s*%$", bb.strip())
+        rt = re.match(r"(\d\d)\.(\d\d)\.(\d{4})$", d.get("Rückzahlungstermin") or r.get("faellig") or "")
+        if not (m and px and rt) or (d.get("Barriere verletzt") or "").lower().startswith("ja"):
+            return None, None
+        t = (datetime(int(rt[3]), int(rt[2]), int(rt[1]), tzinfo=NOW.tzinfo) - NOW).days / 365.25
+        if t < 0.05:
+            return None, None
+        g = float(m[1].replace(".", "").replace(",", ".")) / px
+        return rnd((g ** (1 / t) - 1) * 100, 2), rnd((g - 1) * 100, 2)
+
     out = []
     for isin, r in rows.items():
         d = det.get(isin) or {}
         kl = d.get("Produkt-Klassifikation", "")
+        first_num = lambda *ks: next((num(d.get(k)) for k in ks if num(d.get(k)) is not None), None)  # noqa: E731  („-“ = leer)
+        maxp = first_num("Max. Rendite p.a.", "Max. Rendite p.a. bis zum nächsten Bewertungstag", "Bonusrendite p.a.")
+        maxr = first_num("Max. Rendite Restlaufzeit (%)", "Max. Rendite bis zum nächsten Bewertungstag", "Bonusrendite Restlaufzeit")
+        bonus_min = False
+        if maxp is None and "Bonus" in (r.get("typ") or "") and "ohne Cap" in (d.get("Bonus-Zertifikat Typ") or "ohne Cap"):
+            bp, br = bonus_calc(r, d)
+            if bp is not None:
+                maxp, maxr, bonus_min = bp, br, True
         out.append({**r, "basis": d.get("Basiswert"), "land": d.get("Land / Region Basiswert"), "klasse": kl,
                     "schutz": num(d.get("Kapitalschutzbetrag")), "kupon": num(d.get("Fixer Zinssatz jährlich")),
                     "barriere": d.get("Barriere"), "abst": num(d.get("Abstand zur Barriere")), "verletzt": d.get("Barriere verletzt"),
                     "cap": d.get("Cap"), "beob": d.get("Beobachtung Barriere"), "rueck": d.get("Rückzahlungsart"),
                     "eusipa": d.get("Wertpapier-Typ (Eusipa-Nr.)"), "markt": d.get("Geeignete Markterwartung"),
-                    "maxp": num(d.get("Max. Rendite p.a.") or d.get("Max. Rendite p.a. bis zum nächsten Bewertungstag")),
-                    "maxr": num(d.get("Max. Rendite Restlaufzeit (%)") or d.get("Max. Rendite bis zum nächsten Bewertungstag")),
+                    "maxp": maxp, "maxr": maxr, "bonusmin": bonus_min,
                     "maxnext": bool(d.get("Max. Rendite bis zum nächsten Bewertungstag") and not d.get("Max. Rendite Restlaufzeit (%)")),
                     "disc": num(d.get("Discount (%)")), "pai": bool(d.get("Nachhaltigkeitspräferenz")),
                     "dstand": (d.get("_d") or "")[:10] or None,
