@@ -1793,6 +1793,21 @@ function depCompare(A,B){
     ${row("Titel in mehreren Positionen",A.multi,B.multi,v=>v==null?"–":fmt(v,0),false)}
   </tbody></table>`;
 }
+/* Alle hinterlegten Wertpapiere für die Umschichtung (Auswahlliste): ETFs, Fonds, Zertifikate, Bank-/Wohnbau- und Staatsanleihen, Aktien */
+let _depCat=null;
+function depCatalog(){
+  if(_depCat) return _depCat;
+  const out=[], seen=new Set(), add=(isin,n,t)=>{ isin=String(isin||"").toUpperCase(); if(!/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin)||seen.has(isin)) return; seen.add(isin); out.push({isin,n:String(n||isin).replace(/\s+/g," ").trim(),t}); };
+  ((D.etfs&&D.etfs.etfs)||[]).forEach(e=>add(e.isin,e.name,"ETF"));
+  ((D.fonds&&D.fonds.fonds)||[]).forEach(f=>(f.isins||[]).forEach((i,k)=>add(i,f.name+(f.isins.length>1?` (${k+1}/${f.isins.length})`:""),"Fonds · "+f.kag)));
+  ((D.zertifikate&&D.zertifikate.rows)||[]).forEach(z=>add(z.isin,z.n,"Zertifikat · "+(z.typ||"")));
+  ((D.anleihen&&D.anleihen.rows)||[]).forEach(a=>add(a.isin,a.name||a.emittent,(a.wohnbau?"Wohnbauanleihe":"Anleihe")+(a.kupon!=null?` · ${fmt(a.kupon,2)} %`:"")+(a.faellig?` bis ${String(a.faellig).slice(0,4)}`:"")));
+  ((D.bonds&&D.bonds.rows)||[]).forEach(b=>add(b.isin,b.name,"Staatsanleihe AT"+(b.kupon!=null?` · ${fmt(b.kupon,2)} %`:"")));
+  const urow=new Map(((D.universe&&D.universe.rows)||[]).map(r=>[r.s,r]));
+  Object.entries((D.holdings&&D.holdings.isin)||{}).forEach(([i,sym])=>{ const r=urow.get(sym); if(r) add(i,`${r.n||sym} (${sym})`,"Aktie"); });
+  return (_depCat=out);
+}
+const depCatLabel=c=>`${c.n} · ${c.t} · ${c.isin}`;
 V.DEP = async () => {
   await Promise.all(["etfs","holdings","universe","fonds","zertifikate","anleihen","bonds"].map(k=>lazy(k)));
   const A=depAnalyse();
@@ -1803,11 +1818,11 @@ V.DEP = async () => {
       <td><input data-f="amt" data-i="${i}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right"></td>${depScen?`<td><input data-sa="${i}" type="number" step="0.01" value="${depScen.amt[i]!=null?depScen.amt[i]:(r.amt||"")}" style="width:110px;text-align:right;border-color:var(--amber)"></td>`:""}
       <td class="l">${R.typ==="unbekannt"?katOpts(r):`<span class="chip" style="color:${R.typ==="Aktie"?"var(--blue)":R.typ==="ETF"?"var(--amber)":R.typ==="Zertifikat"?"var(--violet,#b48cff)":R.typ==="Anleihe"?"var(--cyan,#4fd1c5)":"var(--up)"}">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${R.typ==="Zuordnung"?" "+katOpts(r):""}`}</td>
       <td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}${R.bericht?` <span title="laut Fondsbericht per ${esc(R.bericht)}">· Bestand ${esc(R.bericht)}</span>`:R.misch?' <span class="dim" title="Kein Bericht – Aufteilung Aktien/Anleihen unbekannt">· kein Bestand</span>':R.ohne?' <span class="dim" title="Kein Bericht – Einzeltitel unbekannt">· ohne Durchblick</span>':""}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-del="${i}" style="color:var(--dn)">✕</a></td></tr>`; }).join("")}
-    ${depScen?depScen.add.map((r,j)=>{ const R=depResolve(r); return `<tr style="background:rgba(255,159,26,.06)"><td class="l"><input data-sf="isin" data-j="${j}" value="${esc(r.isin)}" placeholder="ISIN" style="width:130px;font-family:var(--mono)"></td>
-      <td class="l"><input data-sf="name" data-j="${j}" value="${esc(r.name)}" placeholder="neue Position" style="width:220px"></td><td class="dim">–</td>
+    ${depScen?depScen.add.map((r,j)=>{ const R=depResolve(r); return `<tr style="background:rgba(255,159,26,.06)"><td class="l"><input data-sf="isin" data-j="${j}" list="depAll" value="${esc(r.isin)}" placeholder="ISIN" style="width:130px;font-family:var(--mono)"></td>
+      <td class="l"><input data-sf="name" data-j="${j}" list="depAll" value="${esc(r.name)}" placeholder="Wertpapier suchen (Name, ISIN, Typ) …" style="width:300px"></td><td class="dim">–</td>
       <td><input data-sf="amt" data-j="${j}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right;border-color:var(--amber)"></td>
       <td class="l">${R.typ==="unbekannt"?`<span class="dim">ISIN eingeben</span>`:`<span class="chip">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>`}</td><td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-sdel="${j}" style="color:var(--dn)">✕</a></td></tr>`; }).join(""):""}
-    ${depScen?(()=>{ const a=depRows.reduce((x,r)=>x+(r.amt||0),0), b=depScenRows().reduce((x,r)=>x+(r.amt||0),0); return `<tr><td class="l" colspan="2"><b>Summe</b>${Math.abs(b-a)>0.5?` <span class="dim">· ${b>a?"Zufluss":"Entnahme"} ${fmt(Math.abs(b-a),0)} €</span>`:` <span class="dim">· reine Umschichtung</span>`}</td><td><b>${fmt(a,0)}</b></td><td><b>${fmt(b,0)}</b></td><td colspan="4"><button class="info noprint" id="scenAdd" style="padding:3px 10px;font-size:12px">+ neue Position im Szenario</button></td></tr>`; })():""}
+    ${depScen?(()=>{ const a=depRows.reduce((x,r)=>x+(r.amt||0),0), b=depScenRows().reduce((x,r)=>x+(r.amt||0),0); return `<tr><td class="l" colspan="2"><b>Summe</b>${Math.abs(b-a)>0.5?` <span class="dim">· ${b>a?"Zufluss":"Entnahme"} ${fmt(Math.abs(b-a),0)} €</span>`:` <span class="dim">· reine Umschichtung</span>`}</td><td><b>${fmt(a,0)}</b></td><td><b>${fmt(b,0)}</b></td><td colspan="4"><button class="info noprint" id="scenAdd" style="padding:3px 10px;font-size:12px">+ neue Position im Szenario</button> <span class="dim noprint" style="font-size:11px">${fmt(depCatalog().length,0)} hinterlegte Wertpapiere zur Auswahl</span><datalist id="depAll">${depCatalog().map(c=>`<option value="${esc(depCatLabel(c))}">`).join("")}</datalist></td></tr>`; })():""}
     </tbody></table></div>` : `<div class="dim" style="padding:10px 0">Noch keine Positionen. Screenshot (z. B. mit Win+Umschalt+S) aufnehmen und hier mit <b>Strg+V</b> einfügen – oder eine Excel-Liste kopieren und ebenfalls Strg+V drücken.</div>`;
   const B = depScen ? depAnalyse(depScenRows()) : null;
   const res = A ? (B ? `<div style="margin-top:10px" id="depCmp">${panel("Vorher / Nachher – Umschichtungssimulation", depCompare(A,B))}</div>` : "") + `<div class="grid g3" style="margin-top:10px" id="depRes">
@@ -1858,7 +1873,12 @@ V.DEP.after = el => {
   el.querySelector("#depScen").onclick=()=>{ depScen = depScen ? null : {amt:{}, add:[]}; render(); };
   const sa=el.querySelector("#scenAdd"); if(sa) sa.onclick=()=>{ depScen.add.push({isin:"",name:"",amt:0,kat:""}); render(); };
   el.querySelectorAll("input[data-sa]").forEach(inp=>inp.onchange=()=>{ depScen.amt[+inp.dataset.sa]=+inp.value||0; render(); });
-  el.querySelectorAll("input[data-sf]").forEach(inp=>inp.onchange=()=>{ const r=depScen.add[+inp.dataset.j], f=inp.dataset.sf; r[f]= f==="amt" ? (+inp.value||0) : f==="isin" ? inp.value.trim().toUpperCase() : inp.value; render(); });
+  el.querySelectorAll("input[data-sf]").forEach(inp=>inp.onchange=()=>{ const r=depScen.add[+inp.dataset.j], f=inp.dataset.sf;
+    const m=f!=="amt"&&/·\s*([A-Z]{2}[A-Z0-9]{9}\d)\s*$/.exec(inp.value); // Auswahl aus der Liste: ISIN und Name übernehmen
+    if(m){ const c=depCatalog().find(x=>x.isin===m[1]); r.isin=m[1]; r.name=c?c.n:r.name; }
+    else if(f==="isin"){ r.isin=inp.value.trim().toUpperCase(); const c=depCatalog().find(x=>x.isin===r.isin); if(c&&!r.name) r.name=c.n; }
+    else r[f]= f==="amt" ? (+inp.value||0) : inp.value;
+    render(); setTimeout(()=>{ const nx=document.querySelector(`input[data-sf="amt"][data-j="${inp.dataset.j}"]`); if(m&&nx) nx.focus(); },0); });
   el.querySelectorAll("[data-sdel]").forEach(a=>a.onclick=e=>{ e.preventDefault(); depScen.add.splice(+a.dataset.sdel,1); render(); });
   el.querySelector("#depKunde").onclick=()=>{ const nm=el.querySelector("#depKname").value.trim();
     const posP=el.querySelector(".panel"); const tbl=posP&&posP.querySelector(".scroll");
