@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <title>Research Terminal</title>
 <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
@@ -242,20 +242,21 @@ tr.click:hover td{background:var(--hl)}
   .cmd{min-width:0}
   .cmd input{min-width:0;width:100%}
   /* Menügruppen als Leiste am unteren Rand, Untermenü als Blatt darüber */
-  .nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:rgba(17,21,28,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:rgba(17,21,28,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:7px 6px max(8px, calc(env(safe-area-inset-bottom) - 6px))}
   .ng{position:static}
-  .ngb{flex-direction:column;gap:2px;width:100%;padding:6px 2px;font-size:10.5px;font-weight:550;border-radius:10px}
-  .ngb svg{width:21px;height:21px}
+  .ngb{flex-direction:column;justify-content:center;gap:4px;width:100%;min-height:52px;padding:6px 2px;font-size:11.5px;font-weight:550;border-radius:12px}
+  .ngb svg{width:25px;height:25px}
   .ngb span{display:block!important}
   .ngb.on{color:var(--amber2)}
   .ngb.on::after{display:none}
-  .ddm{position:fixed;left:8px;right:8px;top:auto;bottom:calc(66px + env(safe-area-inset-bottom));min-width:0;border-radius:16px;padding:8px;max-height:65vh;overflow:auto}
+  .ddm{position:fixed;left:8px;right:8px;top:auto;bottom:calc(76px + env(safe-area-inset-bottom));min-width:0;border-radius:16px;padding:8px;max-height:65vh;overflow:auto}
   .ddm button{padding:12px;font-size:15px}
   .ddm kbd{display:none}
   body.menu-open::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:45}
   body.menu-open header{z-index:60}
-  main{padding:10px 8px calc(84px + env(safe-area-inset-bottom))}
-  footer{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  main{padding:10px 8px calc(92px + env(safe-area-inset-bottom))}
+  footer{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+  header{padding-top:env(safe-area-inset-top)}
   .grid{gap:8px}
   .pb{padding:8px 9px}
   .ph{flex-wrap:wrap;padding:8px 10px}
