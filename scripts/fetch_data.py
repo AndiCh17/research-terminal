@@ -1383,7 +1383,17 @@ def perf_fields(c: pd.Series | None, w: pd.Series | None) -> dict:
                 base = w.iloc[:1]
             if len(base):
                 row[key] = rnd(((pxw / float(base.iloc[-1])) ** (1 / yrs) - 1) * 100, 1)
-        row["hist5y"] = series_pairs(w)
+        row["hist5y"] = series_pairs(w[w.index >= w.index[-1] - pd.DateOffset(years=5)])
+        # Max. Drawdown über die gesamte verfügbare Historie (Wochenkurse) – mit Zeitraum und Erholung
+        pk = w.cummax()
+        dd = w / pk - 1
+        if len(dd) and float(dd.min()) < 0:
+            t_lo = dd.idxmin()
+            t_hi = w[:t_lo].idxmax()
+            after = w[t_lo:]
+            rec = after[after >= float(w[t_hi])]
+            row.update(mddAll=rnd(float(dd.min()) * 100, 1), mddFrom=iso_date(t_hi), mddTo=iso_date(t_lo),
+                       mddRec=iso_date(rec.index[0]) if len(rec) else None, mddSince=iso_date(w.index[0]))
     return row
 
 
@@ -1512,7 +1522,7 @@ def build_funds():
     syms = safe(lambda: fund_symbols(fonds), {}, "Fonds-Symbole") or {}
     tick = sorted({v["sym"] for v in syms.values() if v.get("sym")})
     d1 = history_block(tick, period="1y") if tick else {}
-    w5 = history_block(tick, period="5y", interval="1wk") if tick else {}
+    w5 = history_block(tick, period="max", interval="1wk") if tick else {}  # gesamte Historie (Drawdown), Chart auf 5 J. gekürzt
     reps = load(DATA / "fund_reports.json", {}) or {}
     sheets = safe(lambda: kepler_sheets(fonds, reps), {}, "KEPLER-Produktblätter") or {}
     n_px = n_fee = 0
@@ -1542,7 +1552,7 @@ def build_etfs():
     resolve_etf_tickers(etfs)
     tick = [e["ticker"] for e in etfs if e.get("ticker")]
     d1 = history_block(tick, period="1y")
-    w5 = history_block(tick, period="5y", interval="1wk")
+    w5 = history_block(tick, period="max", interval="1wk")  # gesamte Historie (Drawdown), Chart auf 5 J. gekürzt
     old = {e["isin"]: e for e in (load(DATA / "etfs.json", {}) or {}).get("etfs", [])}
     out = []
     for e in etfs:
