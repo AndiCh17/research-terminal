@@ -1427,6 +1427,81 @@ def fund_symbols(fonds: list[dict]) -> dict[str, dict]:
     return cache
 
 
+KEP_SHEET = "https://services.kepler.at/public/services/download/productSheet/{isin}"
+
+
+def parse_kepler_sheet(pdf: bytes) -> dict:
+    """KEPLER-Produktblatt: Fondskennzahlen (Duration, Restlaufzeit, Rendite im Portfolio, Volatilität, Drawdown, Sharpe),
+    Kurzporträt (Volumen, Verwaltungsgebühr), Top-5-Positionen – jeweils mit Stichtag."""
+    import subprocess
+    import tempfile
+    txt = ""
+    try:  # pdftotext hält die Zeilen zusammen (pypdf zerlegt dieses Layout in Einzelzeichen)
+        with tempfile.NamedTemporaryFile(suffix=".pdf") as tf:
+            tf.write(pdf)
+            tf.flush()
+            txt = subprocess.run(["pdftotext", "-layout", tf.name, "-"], capture_output=True, timeout=60, text=True).stdout
+    except Exception:
+        txt = ""
+    if not txt.strip():
+        import pypdf
+        txt = "\n".join((p.extract_text(extraction_mode="layout") or "") for p in pypdf.PdfReader(io.BytesIO(pdf)).pages)
+    t = re.sub(r"[ \t]+", " ", txt)
+    num = lambda x: float(x.replace(".", "").replace(",", "."))  # noqa: E731
+
+    def grab(rx):
+        m = re.search(rx, t, re.I)
+        return num(m.group(1)) if m else None
+    out = {"duration": grab(r"Duration\s+(-?\d+,\d+)\s*Jahre"), "rlz": grab(r"Durchschnittliche Restlaufzeit\s+(\d+,\d+)\s*Jahre"),
+           "rendite": grab(r"Rendite\s*1?\)?\s*im Portfolio\s+(-?\d+,\d+)\s*%"), "vola5": grab(r"Volatilität \(5 Jahre p\.a\.\)\s+(\d+,\d+)\s*%"),
+           "mdd5": grab(r"Maximum Drawdown \(5 Jahre\)\s+(\d+,\d+)\s*%"), "mddall": grab(r"Maximum Drawdown \(seit Auflage\)\s+(\d+,\d+)\s*%"),
+           "sharpe5": grab(r"Sharpe-Ratio \(5 Jahre\)\s+(-?\d+,\d+)"), "volumen": grab(r"Fondsvolumen \(in Mio\. EUR\)\s+([\d\.]+,\d+)"),
+           "gebuehr": grab(r"Verwaltungsgebühr\s+(\d+,\d+)\s*%"), "aga": grab(r"Ausgabeaufschlag \(AGA\)\s+(\d+,\d+)\s*%")}
+    m = re.search(r"FONDSKENNZAHLEN\s+(\d\d\.\d\d\.\d{4})", t)
+    out["stand"] = m.group(1) if m else None
+    m = re.search(r"TOP 5 POSITIONEN\s+(\d\d\.\d\d\.\d{4})(.*?)(?:FONDSPREISE|LETZTE AUSSCHÜTTUNG|$)", t, re.S)
+    if m:
+        out["top5"] = [[n.strip(), num(w)] for n, w in re.findall(r"\n\s*([^\n]*?[A-Za-z][^\n]*?)\s+(\d{1,2},\d{2})\s*%", m.group(2))][:5]
+        out["top5_stand"] = m.group(1)
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def kepler_sheets(fonds: list[dict], reps: dict | None = None) -> dict:
+    """Produktblätter aller KEPLER-Fonds (öffentlicher Download der KAG), wöchentlich aktualisiert."""
+    cache = load(DATA / "kepler_sheets.json") or {}
+    reps = reps or {}
+    left = 60 if MODE == "nightly" else 8
+    for f in sorted(fonds, key=lambda f_: (cache.get(f_["name"]) or {}).get("checked", "")):
+        if f.get("kag") != "KEPLER-FONDS KAG" or not f.get("isins"):
+            continue
+        c = cache.get(f["name"]) or {}
+        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).days < 7:
+            continue
+        if left <= 0:
+            break
+        got = None
+        tl = (reps.get(f["name"]) or {}).get("tlab") or {}
+        order = sorted(f["isins"], key=lambda i: 0 if tl.get(i) in ("T", "A") else 1 if not tl.get(i) else 2)  # Privatkunden-Tranche zuerst
+        for isin in order[:4]:
+            left -= 1
+            try:
+                r = HTTP.get(KEP_SHEET.format(isin=isin), timeout=60)
+            except Exception as ex:
+                log(f"  Produktblatt {f['name']}: {ex}")
+                continue
+            if r.status_code == 200 and r.content.startswith(b"%PDF"):
+                try:
+                    got = {**parse_kepler_sheet(r.content), "url": KEP_SHEET.format(isin=isin)}
+                except Exception as ex:
+                    log(f"  Produktblatt {f['name']}: nicht lesbar ({ex})")
+                break
+            time.sleep(0.3)
+        cache[f["name"]] = {**(got or {k: v for k, v in c.items() if k != "checked"}), "checked": NOW.isoformat()}
+    save(DATA / "kepler_sheets.json", cache, quiet=True)
+    log(f"  KEPLER-Produktblätter: {sum(1 for v in cache.values() if v.get('stand'))} Fonds, davon mit Duration {sum(1 for v in cache.values() if v.get('duration') is not None)}")
+    return cache
+
+
 def build_funds():
     """Fondskatalog mit NAV-Performance (Yahoo „0P…") und Verwaltungsgebühr aus dem letzten Bericht anreichern."""
     fk = ROOT / "manual" / "fonds.json"
@@ -1439,8 +1514,12 @@ def build_funds():
     d1 = history_block(tick, period="1y") if tick else {}
     w5 = history_block(tick, period="5y", interval="1wk") if tick else {}
     reps = load(DATA / "fund_reports.json", {}) or {}
+    sheets = safe(lambda: kepler_sheets(fonds, reps), {}, "KEPLER-Produktblätter") or {}
     n_px = n_fee = 0
     for f in fonds:
+        ps = sheets.get(f["name"])
+        if ps and ps.get("stand"):
+            f["ps"] = {k: v for k, v in ps.items() if k != "checked"}
         y = syms.get(f["name"]) or {}
         if y.get("sym"):
             perf = perf_fields(d1.get(y["sym"]), w5.get(y["sym"]))
