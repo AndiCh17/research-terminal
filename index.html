@@ -1829,6 +1829,18 @@ function depDrawdown(R){ // größter Rückgang vom Hoch zum Tief im gewählten 
   const rec=s.findIndex((d,i)=>i>b&&d[1]>=s[a][1]);
   return {dd:mdd*100, from:s[a][0], to:s[b][0], rec:rec>0?s[rec][0]:null, short:s[0][0]>t0+30*864e5?s[0][0]:null};
 }
+function depYieldTxt(R){ // Rendite statt Kursverlauf: Zertifikate (laut Emittent) und Anleihen
+  const P=v=>v==null?"–":fmt(v,2)+" %", d=x=>x?(/^\d{4}-/.test(x)?new Date(x).toLocaleDateString("de-AT"):x):"–";
+  if(R.typ==="Zertifikat"){ const z=R.zert||{}, mn=zertMin(z), parts=[];
+    if(z.maxp!=null||z.maxr!=null) parts.push(`<b>max. Rendite ${P(z.maxp)} p.a.</b>${z.maxr!=null?` (gesamt ${P(z.maxr)}${z.maxnext?" bis zum nächsten Bewertungstag":""})`:""}`);
+    parts.push(mn!=null?`min. Rendite ≈ ${P(mn)} p.a. (Kapitalschutz ${fmt(z.schutz,0)} %)`:`min. Rendite: – (kein Kapitalschutz${z.abst!=null?`, Abstand Barriere ${fmt(z.abst,1)} %`:""})`);
+    if(z.kupon!=null) parts.push(`Kupon ${P(z.kupon)}`); parts.push(`fällig ${d(z.faellig)}`); if(z.brief!=null) parts.push(`Kurs ${fmt(z.brief,2)} %`);
+    return parts.join(" · ")+`<br><span class="dim" style="font-size:10.5px">Renditen laut Emittent zum Briefkurs${z.dstand?` (Stand ${new Date(z.dstand).toLocaleDateString("de-AT")})`:""}; für Zertifikate gibt es im Terminal keinen Kursverlauf.</span>`; }
+  const b=R.bond||{}, y=b.faellig?yrsTo(b.faellig):null;
+  const ren=b.rendite!=null?`<b>Rendite ${P(b.rendite)}</b>${b.kurs!=null?` (Kurs ${fmt(b.kurs,2)})`:""}`:b.kupon!=null&&!b.variabel?`<b>Rendite ≈ ${P(b.kupon)}</b> <span class="dim">(bei Kauf zu 100 = Kupon)</span>`:"Rendite: –";
+  return [ren, b.kupon!=null?`Kupon ${fmt(b.kupon,3)} %${b.variabel?" (variabel)":""}`:null, `fällig ${/nur Jahr/.test(b.quelle||"")&&b.faellig?String(b.faellig).slice(0,4):d(b.faellig)}`, y!=null?`Restlaufzeit ${fmt(Math.max(0,y),1)} J.`:null, b.emittent?esc(b.emittent):null].filter(Boolean).join(" · ")
+    + `<br><span class="dim" style="font-size:10.5px">Für Anleihen gibt es im Terminal keinen Kursverlauf.</span>`;
+}
 function depPerfItems(){
   const items=[]; const seen=new Set();
   const push=(r,tag)=>{ if(!(r.amt>0)) return; const R=depResolve(r); const key=(r.isin||"")+"|"+R.label; if(seen.has(key)) return; seen.add(key); items.push({r,R,tag}); };
@@ -1841,13 +1853,13 @@ function depPerfPanel(){
   const P=v=>v==null?"–":`<span class="${cls(v)}">${pct(v,1)}</span>`;
   const rows=items.map((it,i)=>{ const p=depPerf(it.R);
     return `<tr><td class="l"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:${DEP_COL[i%DEP_COL.length]};margin-right:6px"></i>${esc(it.R.typ==="unbekannt"?(it.r.name||it.r.isin):it.R.label)}${it.tag?` <span class="chip" style="color:var(--amber)">neu</span>`:""}<br><span class="dim" style="font-size:11px">${esc(it.r.isin||"")} · ${esc(it.R.typ)}</span></td>
-      <td>${p?P(p.ytd):"–"}</td><td>${p?P(p.y1):"–"}</td><td>${p?P(p.y3):"–"}</td><td>${p?P(p.y5):"–"}</td><td>${p&&p.vola!=null?fmt(p.vola,1)+" %":"–"}</td><td class="ddc">${(m=>!m?"–":m.dd===0?"0,0 %":`<span class="dn">${pct(m.dd,1,false)}</span><br><span class="dim" style="font-size:10.5px">${new Date(m.from).toLocaleDateString("de-AT")} – ${new Date(m.to).toLocaleDateString("de-AT")}${m.rec?` · aufgeholt ${new Date(m.rec).toLocaleDateString("de-AT")}`:" · noch nicht aufgeholt"}${m.short?` · Daten ab ${new Date(m.short).toLocaleDateString("de-AT")}`:""}</span>`)(depDrawdown(it.R))}</td></tr>`; }).join("");
+      ${(it.R.typ==="Zertifikat"||it.R.typ==="Anleihe")?`<td colspan="6" class="ddc" style="text-align:left">${depYieldTxt(it.R)}</td></tr>`:`<td>${p?P(p.ytd):"–"}</td><td>${p?P(p.y1):"–"}</td><td>${p?P(p.y3):"–"}</td><td>${p?P(p.y5):"–"}</td><td>${p&&p.vola!=null?fmt(p.vola,1)+" %":"–"}</td><td class="ddc">${(m=>!m?"–":m.dd===0?"0,0 %":`<span class="dn">${pct(m.dd,1,false)}</span><br><span class="dim" style="font-size:10.5px">${new Date(m.from).toLocaleDateString("de-AT")} – ${new Date(m.to).toLocaleDateString("de-AT")}${m.rec?` · aufgeholt ${new Date(m.rec).toLocaleDateString("de-AT")}`:" · noch nicht aufgeholt"}${m.short?` · Daten ab ${new Date(m.short).toLocaleDateString("de-AT")}`:""}</span>`)(depDrawdown(it.R))}</td></tr>`}`; }).join("");
   const noHist=items.filter(it=>!depPerf(it.R)).map(it=>it.R.typ);
   return `<div style="margin-top:10px" id="depPerf">${panel("Wertentwicklung der Positionen", `
     <div class="btns noprint" id="dhr" style="margin-bottom:8px">${["1J","3J","5J"].map(r=>`<button data-r="${r}" class="${r===depHistRange?"on":""}">${r}</button>`).join("")}</div>
     <div id="depHistChart"></div>
     <div class="scroll"><table class="perftbl" style="margin-top:8px"><colgroup><col style="width:30%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:25%"></colgroup><thead><tr><th class="l">Position</th><th>lfd. Jahr</th><th>1 Jahr</th><th>3 J. p.a.</th><th>5 J. p.a.</th><th>Vola 1 J.</th><th>Max. Drawdown ${depHistRange}</th></tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="dim" style="font-size:11px;margin-top:6px">Kursverlauf je Position, Start = 100 (${depHistRange}). Max. Drawdown: größter Rückgang vom Hoch zum Tief im gewählten Zeitraum (1 J. tägliche, 3/5 J. wöchentliche Kurse), mit Zeitraum und Datum, an dem das alte Hoch wieder erreicht wurde. Fonds: Rücknahmepreis der angegebenen Tranche ohne Ausschüttungen und Ausgabeaufschlag; ETFs: Börsenkurs; Aktien nur, wenn der Kursverlauf geladen ist.${noHist.length?` Ohne Kursverlauf: ${[...new Set(noHist)].join(", ")} (Zertifikate und Anleihen haben keine Kursreihe im Terminal).`:""} Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</div>`)}</div>`;
+    <div class="dim" style="font-size:11px;margin-top:6px">Kursverlauf je Position, Start = 100 (${depHistRange}). Max. Drawdown: größter Rückgang vom Hoch zum Tief im gewählten Zeitraum (1 J. tägliche, 3/5 J. wöchentliche Kurse), mit Zeitraum und Datum, an dem das alte Hoch wieder erreicht wurde. Fonds: Rücknahmepreis der angegebenen Tranche ohne Ausschüttungen und Ausgabeaufschlag; ETFs: Börsenkurs; Aktien nur, wenn der Kursverlauf geladen ist.${(n=>n.length?` Ohne Kursverlauf: ${[...new Set(n)].join(", ")}.`:"")(noHist.filter(t=>t!=="Zertifikat"&&t!=="Anleihe"))} Zertifikate und Anleihen: Rendite statt Kursverlauf. Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</div>`)}</div>`;
 }
 /* Detailansicht einer Depotposition (aufklappbar) */
 function depDetail(R, r){
