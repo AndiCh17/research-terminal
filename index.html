@@ -687,7 +687,7 @@ V.DES = async () => {
       <span class="chip">${esc(t.exchange||"")}</span><span class="chip">${esc(t.sector||"–")}</span><span class="chip">${esc(t.country||"")}</span>${(()=>{ const ui=isinOf(t.symbol||state.sym); return ui?`<span class="chip" title="ISIN">${esc(ui)}</span>`:""; })()}
       <span class="dim" style="margin-left:auto;font-size:11px">Stand ${dt(t.updated)}</span><button class="info" id="steckbrief" style="padding:4px 10px">🖨 Steckbrief / PDF</button> <button class="info" data-kzv="A:${esc(t.symbol||state.sym)}" style="padding:4px 10px">⊕ Kennzahlenvergleich</button></div>
     <div class="grid g32">
-      ${panel("Kursverlauf", `<div id="pxChart"></div>`, `<div class="btns" id="dr">${["1M","3M","6M","1J","3J","5J"].map(r=>`<button data-r="${r}" class="${r===desRange?"on":""}">${r}</button>`).join("")}</div>`)}
+      ${panel("Kursverlauf", `<div id="pxChart"></div>`, `<div class="btns" id="dr">${RANGES.map(r=>`<button data-r="${r}" class="${r===desRange?"on":""}">${r}</button>`).join("")}</div>`)}
       ${panel("Analysten & Stimmung", `<div class="kv" style="grid-template-columns:1fr">
           <div><span>Konsens</span><b class="amb">${esc(ratingDe[an.rating]||an.rating||"–")}</b></div>
           <div><span>Anzahl Analysten</span>${fmt(an.n,0)}</div>
@@ -736,7 +736,7 @@ V.DES.after = el => {
     printSheet(`${t.name||state.sym} (${state.sym})`, [el.querySelector(".dhead"), panelByTitle(el,/Kursverlauf/), panelByTitle(el,/Analysten & Stimmung/), panelByTitle(el,/Kennzahlen/), panelByTitle(el,/Analystenmeinungen/), panelByTitle(el,/Branchenvergleich/), panelByTitle(el,/Unternehmen/)]); };
   el.querySelectorAll("[data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); if(!cmpSel.includes(a.dataset.cmp)) cmpSel.push(a.dataset.cmp); try{localStorage.setItem("rt_cmp",JSON.stringify(cmpSel));}catch(e){} go("CMP"); });
   const t=D.tick[state.sym]; if(!t) return;
-  const draw=()=>{ const m={"1M":1,"3M":3,"6M":6,"1J":12,"3J":36,"5J":60}[desRange]; const src = m>12 ? t.history5y : t.history1y;
+  const draw=()=>{ const m=RMO[desRange]; const src = m>60 ? longOr(t.historyMax, t.history5y) : m>12 ? t.history5y : t.history1y;
     const cut=new Date(); cut.setMonth(cut.getMonth()-m); lineChart(el.querySelector("#pxChart"), (src||[]).filter(d=>new Date(d[0])>=cut), {base:true, h:290, unit:t.currency}); };
   draw();
   el.querySelectorAll("#dr button").forEach(b=>b.onclick=()=>{desRange=b.dataset.r; el.querySelectorAll("#dr button").forEach(x=>x.classList.toggle("on",x===b)); draw();});
@@ -759,7 +759,7 @@ V.GP = async () => {
       <span class="p">${fmt(r.price, r.price<10?4:2)}</span><span class="${cls(r.chgPct)}">${fmt(r.chg, r.price<10?4:2)} (${pct(r.chgPct)})</span>
       <span class="dim" style="margin-left:auto;font-size:11px">Stand ${r.date?new Date(r.date).toLocaleDateString("de-AT"):"–"}</span></div>
     <div class="grid g32">
-      ${panel("Kursverlauf", h ? `<div id="gpChart"></div>` : noData("Kursverläufe"), `<div class="btns" id="gr">${["1M","3M","6M","1J","3J","5J"].map(x=>`<button data-r="${x}" class="${x===gpRange?"on":""}">${x}</button>`).join("")}</div>`)}
+      ${panel("Kursverlauf", h ? `<div id="gpChart"></div>` : noData("Kursverläufe"), `<div class="btns" id="gr">${RANGES.map(x=>`<button data-r="${x}" class="${x===gpRange?"on":""}">${x}</button>`).join("")}</div>`)}
       ${panel("Kennzahlen", `<div class="kv" style="grid-template-columns:1fr">
         <div><span>Veränderung heute</span><span class="${cls(r.chgPct)}">${pct(r.chgPct)}</span></div>
         <div><span>Seit Jahresbeginn</span><span class="${cls(r.ytd)}">${pct(r.ytd,1)}</span></div>
@@ -773,8 +773,8 @@ V.GP = async () => {
 V.GP.after = el => {
   const s = D.history && D.history.series && D.history.series[gpSym], c = el.querySelector("#gpChart");
   if (!s || !c) return;
-  const draw = () => { const mo={"1M":1,"3M":3,"6M":6,"1J":12,"3J":36,"5J":60}[gpRange]; const cut=new Date(); cut.setMonth(cut.getMonth()-mo);
-    lineChart(c, (mo>12?s.w:s.d).filter(d=>new Date(d[0])>=cut), {base:true, h:330}); };
+  const draw = () => { const mo=RMO[gpRange]; const cut=new Date(); cut.setMonth(cut.getMonth()-mo);
+    lineChart(c, (mo>60?longOr(s.m,s.w):mo>12?s.w:s.d).filter(d=>new Date(d[0])>=cut), {base:true, h:330}); };
   draw();
   el.querySelectorAll("#gr button").forEach(b=>b.onclick=()=>{ gpRange=b.dataset.r; el.querySelectorAll("#gr button").forEach(x=>x.classList.toggle("on",x===b)); draw(); });
 };
@@ -1006,20 +1006,23 @@ function fxSeries(cur, weekly){
   if (cur==="JPY") { const a=pick("EURUSD=X"), b=pick("USDJPY=X"); if(!a||!b) return null; const m=new Map(b.map(d=>[d[0],d[1]])); return a.filter(d=>m.has(d[0])).map(d=>[d[0], d[1]*m.get(d[0])]); }
   return null;
 }
-async function cmpData(sym, weekly){
+const RMO={"1M":1,"3M":3,"6M":6,"1J":12,"3J":36,"5J":60,"10J":120,"Max":1200};
+const RANGES=["1M","3M","6M","1J","3J","5J","10J","Max"];
+const longOr=(lng,w5)=>lng&&lng.length?lng:w5;  // lange Reihe (Monatsende + letzte 5 J. wöchentlich), sonst 5 Jahre
+async function cmpData(sym, weekly, long=false){
   const h = D.history && D.history.series;
-  if (h && h[sym]) return {name: h[sym].name, cur: IDX_CUR[sym] || (sym.endsWith("=X")?null:"USD"), data: weekly ? h[sym].w : h[sym].d};
-  if (sym.startsWith("F:")) { if(!D.fonds) await lazy("fonds"); const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===sym.slice(2)); return f&&f.hist1y ? {name:`${f.name} (NAV ${f.nav_isin||""})`, cur:"EUR", data: weekly ? f.hist5y : f.hist1y} : null; }
+  if (h && h[sym]) return {name: h[sym].name, cur: IDX_CUR[sym] || (sym.endsWith("=X")?null:"USD"), data: long ? longOr(h[sym].m, h[sym].w) : weekly ? h[sym].w : h[sym].d};
+  if (sym.startsWith("F:")) { if(!D.fonds) await lazy("fonds"); const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===sym.slice(2)); return f&&f.hist1y ? {name:`${f.name} (NAV ${f.nav_isin||""})`, cur:"EUR", data: long ? longOr(f.histMax, f.hist5y) : weekly ? f.hist5y : f.hist1y} : null; }
   const et = D.etfs && D.etfs.etfs && D.etfs.etfs.find(x=>x.ticker===sym);
-  if (et) return {name: et.name, cur: et.cur || "EUR", data: weekly ? et.hist5y : et.hist1y};
-  try { const t = await loadTicker(sym); return {name: `${t.symbol} ${t.name}`, cur: t.currency, data: weekly ? t.history5y : t.history1y}; } catch(e) { return null; }
+  if (et) return {name: et.name, cur: et.cur || "EUR", data: long ? longOr(et.histMax, et.hist5y) : weekly ? et.hist5y : et.hist1y};
+  try { const t = await loadTicker(sym); return {name: `${t.symbol} ${t.name}`, cur: t.currency, data: long ? longOr(t.historyMax, t.history5y) : weekly ? t.history5y : t.history1y}; } catch(e) { return null; }
 }
 V.CMP = async () => {
   await lazy("history"); await lazy("universe"); await lazy("etfs"); await lazy("fonds");
   return panel("Vergleich", `<div class="fbar" style="position:relative">
       <input id="cmpAdd" placeholder="Titel, Index, Rohstoff, ETF oder Fonds (z. B. MSFT, DAX, Gold, Raiffeisen)" style="flex:1;min-width:200px">
       <div class="sugg" id="cmpSug" style="top:32px"></div>
-      <div class="btns" id="cr">${["1M","3M","6M","1J","3J","5J"].map(x=>`<button data-r="${x}" class="${x===cmpRange?"on":""}">${x}</button>`).join("")}</div>
+      <div class="btns" id="cr">${RANGES.map(x=>`<button data-r="${x}" class="${x===cmpRange?"on":""}">${x}</button>`).join("")}</div>
       <label><input type="checkbox" id="cmpEur"${cmpEur?" checked":""}> in EUR umgerechnet</label></div>
     <div class="fbar" id="cmpChips">${cmpSel.map((s,i)=>`<span class="chip" style="border-color:${PAL[i%PAL.length]};color:var(--txt)">${esc(s.startsWith("F:")?(s.length>34?s.slice(2,34)+"…":s.slice(2)):s)} <a href="#" data-rm="${esc(s)}" style="color:var(--dn);margin-left:4px">✕</a></span>`).join("")}</div>
     <div id="cmpChart"></div><div id="cmpNote" class="dim" style="font-size:11px;margin-top:8px"></div>`,
@@ -1045,14 +1048,18 @@ V.CMP.after = async el => {
     sg.querySelectorAll("[data-v]").forEach(d=>d.onmousedown=ev=>{ ev.preventDefault(); if(!cmpSel.includes(d.dataset.v) && cmpSel.length<8) cmpSel.push(d.dataset.v); save(); render(); });
   };
   inp.onblur = () => setTimeout(()=>sg.style.display="none",150);
-  const mo = {"1M":1,"3M":3,"6M":6,"1J":12,"3J":36,"5J":60}[cmpRange], weekly = mo>12;
-  const cut = new Date(); cut.setMonth(cut.getMonth()-mo);
-  const notes = [], ser = [];
-  for (const [i,s] of cmpSel.entries()) {
-    const d = await cmpData(s, weekly); if(!d || !d.data) { notes.push(`${s}: keine Daten`); continue; }
+  const mo = RMO[cmpRange], weekly = mo>12, long = mo>60;
+  let cut = new Date(); cut.setMonth(cut.getMonth()-mo);
+  const notes = [], ser = [], raw = [];
+  for (const [i,s] of cmpSel.entries()) { const d = await cmpData(s, weekly, long); if(!d || !d.data) { notes.push(`${s}: keine Daten`); continue; } raw.push([i,s,d]); }
+  if (long && raw.length>1) {  // gemeinsamer Start: ab dem jüngsten Reihenbeginn, damit alle bei 100 starten
+    const st = Math.max(...raw.map(([,,d])=>{ const f=d.data.find(p=>p[1]!=null); return f?+new Date(f[0]):0; }));
+    if (st > +cut) { cut = new Date(st); notes.push(`Gemeinsamer Start ${cut.toLocaleDateString("de-AT")} (kürzeste verfügbare Historie).`); }
+  }
+  for (const [i,s,d] of raw) {
     let pts = d.data.filter(p=>p[1]!=null && new Date(p[0])>=cut).map(p=>[new Date(p[0]).getTime(), p[1]]);
     if (cmpEur && d.cur && d.cur!=="EUR") {
-      const fx = fxSeries(d.cur, weekly);
+      const fx = fxSeries(d.cur, weekly||long);
       if (fx) { const fm = fx.map(p=>[new Date(p[0]).getTime(), p[1]]); let j=0;
         pts = pts.map(p=>{ while(j<fm.length-1 && fm[j+1][0]<=p[0]) j++; return [p[0], p[1]/fm[j][1]]; }); }
       else notes.push(`${s}: Währung ${d.cur} nicht umgerechnet`);
@@ -1940,11 +1947,11 @@ function depCompare(A,B){
   </tbody></table>`;
 }
 /* --- Wertentwicklung der einzelnen Positionen (Kursverlauf + Kennzahlen) --- */
-let depHistRange = "1J";
+let depHistRange = "1J"; const depLong=()=>depHistRange==="10J"||depHistRange==="Max";
 function depSeries(R){
-  if(R.typ==="ETF"){ const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.isin===R.proxy); return e&&(depHistRange==="1J"&&e.hist1y&&e.hist1y.length>10?e.hist1y:e.hist5y||e.hist1y); }
-  if(R.typ==="Fonds"){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===R.label); return f&&(depHistRange==="1J"&&f.hist1y&&f.hist1y.length>10?f.hist1y:f.hist5y||f.hist1y); }
-  if(R.typ==="Aktie"){ const t=D.tick&&D.tick[R.sym]; return t&&(depHistRange==="1J"?t.history1y:t.history5y||t.history1y); }
+  if(R.typ==="ETF"){ const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.isin===R.proxy); return e&&(depHistRange==="1J"&&e.hist1y&&e.hist1y.length>10?e.hist1y:depLong()?longOr(e.histMax,e.hist5y):e.hist5y||e.hist1y); }
+  if(R.typ==="Fonds"){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===R.label); return f&&(depHistRange==="1J"&&f.hist1y&&f.hist1y.length>10?f.hist1y:depLong()?longOr(f.histMax,f.hist5y):f.hist5y||f.hist1y); }
+  if(R.typ==="Aktie"){ const t=D.tick&&D.tick[R.sym]; return t&&(depHistRange==="1J"?t.history1y:depLong()?longOr(t.historyMax,t.history5y):t.history5y||t.history1y); }
   return null;
 }
 function depPerf(R){ // Kennzahlen je Position (soweit vorhanden)
@@ -1957,7 +1964,7 @@ function depPerf(R){ // Kennzahlen je Position (soweit vorhanden)
 }
 const DEP_COL=["#ff9f1a","#4da3ff","#3ddc84","#b48cff","#4fd1c5","#ff6b6b","#f6c945","#9aa4b2","#ff8fd8","#7bd389"];
 function depDrawdown(R){ // größter Rückgang vom Hoch zum Tief im gewählten Zeitraum, mit Datum und Erholung
-  const yrs={"1J":1,"3J":3,"5J":5}[depHistRange], t0=Date.now()-yrs*365.25*864e5;
+  const yrs={"1J":1,"3J":3,"5J":5,"10J":10,"Max":100}[depHistRange], t0=Date.now()-yrs*365.25*864e5;
   const s=(depSeries(R)||[]).map(d=>[+new Date(d[0]),d[1]]).filter(d=>d[0]>=t0-7*864e5&&d[1]>0); if(s.length<5) return null;
   let pk=0, mdd=0, a=0, b=0; s.forEach((d,i)=>{ if(d[1]>s[pk][1]) pk=i; const dd=d[1]/s[pk][1]-1; if(dd<mdd){ mdd=dd; a=pk; b=i; } });
   if(!mdd) return {dd:0};
@@ -1992,7 +1999,7 @@ function depPerfPanel(){
       ${(it.R.typ==="Zertifikat"||it.R.typ==="Anleihe")?`<td colspan="6" class="ddc" style="text-align:left">${depYieldTxt(it.R)}</td></tr>`:`<td>${p?P(p.ytd):"–"}</td><td>${p?P(p.y1):"–"}</td><td>${p?P(p.y3):"–"}</td><td>${p?P(p.y5):"–"}</td><td>${p&&p.vola!=null?fmt(p.vola,1)+" %":"–"}</td><td class="ddc">${p&&mddVal(p)!=null?mddHtml(p):"–"}</td></tr>`}`; }).join("");
   const noHist=items.filter(it=>!depPerf(it.R)).map(it=>it.R.typ);
   return `<div style="margin-top:10px" id="depPerf">${panel("Wertentwicklung der Positionen", `
-    <div class="btns noprint" id="dhr" style="margin-bottom:8px">${["1J","3J","5J"].map(r=>`<button data-r="${r}" class="${r===depHistRange?"on":""}">${r}</button>`).join("")}</div>
+    <div class="btns noprint" id="dhr" style="margin-bottom:8px">${["1J","3J","5J","10J","Max"].map(r=>`<button data-r="${r}" class="${r===depHistRange?"on":""}">${r}</button>`).join("")}</div>
     <div id="depHistChart"></div>
     <div class="scroll"><table class="perftbl" style="margin-top:8px"><colgroup><col style="width:30%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:25%"></colgroup><thead><tr><th class="l">Position</th><th>lfd. Jahr</th><th>1 Jahr</th><th>3 J. p.a.</th><th>5 J. p.a.</th><th>Vola 1 J.</th><th>Max. Drawdown (gesamt)</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="dim" style="font-size:11px;margin-top:6px">Kursverlauf je Position, Start = 100 (${depHistRange}). Max. Drawdown: größter Rückgang vom Hoch zum Tief über die gesamte verfügbare Kurshistorie (Wochenkurse), mit Zeitraum, Erholung und Datenbeginn. Fonds: Rücknahmepreis der thesaurierenden Tranche (Gesamtentwicklung inkl. Erträge), wo bei Yahoo verfügbar, ohne Ausgabeaufschlag; ETFs: Börsenkurs; Aktien nur, wenn der Kursverlauf geladen ist.${(n=>n.length?` Ohne Kursverlauf: ${[...new Set(n)].join(", ")}.`:"")(noHist.filter(t=>t!=="Zertifikat"&&t!=="Anleihe"))} Zertifikate und Anleihen: Rendite statt Kursverlauf. Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</div>`)}</div>`;
@@ -2093,7 +2100,7 @@ V.DEP = async () => {
     ${posTbl}`) + res;
 };
 V.DEP.after = el => {
-  { const hc=el.querySelector("#depHistChart"); if(hc){ const yrs={"1J":1,"3J":3,"5J":5}[depHistRange], t0=Date.now()-yrs*365.25*864e5;
+  { const hc=el.querySelector("#depHistChart"); if(hc){ const yrs={"1J":1,"3J":3,"5J":5,"10J":10,"Max":100}[depHistRange], t0=Date.now()-yrs*365.25*864e5;
       const ser=depPerfItems().map((it,i)=>{ const s=(depSeries(it.R)||[]).map(d=>[+new Date(d[0]),d[1]]).filter(d=>d[0]>=t0-7*864e5&&d[1]>0); if(s.length<3) return null;
         return {name:(it.R.label||it.r.name).slice(0,40), color:DEP_COL[i%DEP_COL.length], data:s.map(d=>[d[0], d[1]/s[0][1]*100])}; }).filter(Boolean);
       multiChart(hc, ser, {h:260, ref:100}); }

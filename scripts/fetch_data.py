@@ -264,6 +264,19 @@ def quote_row(sym, name, closes: pd.Series | None, extra=None):
     return row
 
 
+def long_pairs(w: pd.Series | None, n=4) -> list:
+    """Gesamte Historie für lange Charts: letzte 5 Jahre wöchentlich, davor Monatsende – nur wenn es mehr als 5 Jahre gibt."""
+    if w is None or not len(w.dropna()):
+        return []
+    w = w.dropna()
+    cut = w.index[-1] - pd.DateOffset(years=5)
+    if w.index[0] > cut - pd.DateOffset(days=60):
+        return []
+    old = w[w.index < cut]
+    old = old.groupby([old.index.year, old.index.month]).tail(1)
+    return series_pairs(pd.concat([old, w[w.index >= cut]]), n)
+
+
 def series_pairs(s: pd.Series | None, n=4):
     if s is None:
         return []
@@ -1408,6 +1421,7 @@ def perf_fields(c: pd.Series | None, w: pd.Series | None) -> dict:
             if len(base):
                 row[key] = rnd(((pxw / float(base.iloc[-1])) ** (1 / yrs) - 1) * 100, 1)
         row["hist5y"] = series_pairs(w[w.index >= w.index[-1] - pd.DateOffset(years=5)])
+        row["histMax"] = long_pairs(w)
         # Max. Drawdown über die gesamte verfügbare Historie (Wochenkurse) – mit Zeitraum und Erholung
         pk = w.cummax()
         dd = w / pk - 1
@@ -3499,7 +3513,8 @@ def build_ticker(sym: str, edgar: "Edgar", closes_1y: pd.Series | None, sent: "S
     info = t.info or {}
     if not info or (info.get("regularMarketPrice") is None and info.get("currentPrice") is None and not info.get("longName")):
         raise ValueError("keine Daten bei Yahoo")
-    hist5 = safe(lambda: t.history(period="5y", interval="1wk", auto_adjust=False)["Close"].dropna(), None, f"5y {sym}")
+    histw = safe(lambda: t.history(period="max", interval="1wk", auto_adjust=False)["Close"].dropna(), None, f"max {sym}")
+    hist5 = histw[histw.index >= histw.index[-1] - pd.DateOffset(years=5)] if histw is not None and len(histw) else histw
     hist1 = closes_1y if closes_1y is not None and len(closes_1y) > 5 else \
         safe(lambda: t.history(period="1y", auto_adjust=False)["Close"].dropna(), None, f"1y {sym}")
 
@@ -3560,7 +3575,7 @@ def build_ticker(sym: str, edgar: "Edgar", closes_1y: pd.Series | None, sent: "S
         "stats": stats, "analyst": analyst, "actions": actions,
         "dates": {"earnings": iso_date(earn), "exDividend": iso_date(g("exDividendDate")),
                   "dividendPay": iso_date(g("dividendDate"))},
-        "history1y": series_pairs(hist1), "history5y": series_pairs(hist5),
+        "history1y": series_pairs(hist1), "history5y": series_pairs(hist5), "historyMax": long_pairs(histw),
         "financials": fin, "quarterly": quarterly, "surprises": surprises,
         "news": news, "sentiment": agg, "updated": NOW.isoformat(),
     }
@@ -3738,7 +3753,8 @@ def main():
     # --- Indizes, Märkte, Watchlist
     log("Kurse Indizes/Märkte/Watchlist …")
     closes = history_block(list(idx) + list(mkt) + wl, period="1y")
-    w5 = history_block(list(idx) + list(mkt), period="5y", interval="1wk")
+    wmax = history_block(list(idx) + list(mkt), period="max", interval="1wk")
+    w5 = {k: v[v.index >= v.index[-1] - pd.DateOffset(years=5)] for k, v in wmax.items() if v is not None and len(v)}
     details = {}
     for s in wl:
         log("Watchlist:", s)
@@ -3758,7 +3774,7 @@ def main():
     }
     save(DATA / "market.json", market)
     save(DATA / "history.json", {"updated": NOW.isoformat(), "series": {
-        s: {"name": n, "d": series_pairs(closes.get(s)), "w": series_pairs(w5.get(s))}
+        s: {"name": n, "d": series_pairs(closes.get(s)), "w": series_pairs(w5.get(s)), "m": long_pairs(wmax.get(s))}
         for s, n in {**idx, **mkt}.items()}})
 
     # --- Kurse des gesamten Universums
