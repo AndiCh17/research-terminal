@@ -801,6 +801,8 @@ def build_universe_list(old: list[dict]) -> list[dict]:
         add(with_fallback(lambda: xtrackers_universe(src, set(found), have_isin), src["name"]))
     add([{"s": s, "n": None, "sec": None, "c": None, "src": ["ATX"]} for s in uc.get("extra", [])])
     add([{"s": s, "n": None, "sec": None, "c": None, "src": ["Watchlist"]} for s in CFG.get("watchlist", [])])
+    # Aktien aus Themen-ETFs ohne frei abrufbare Positionsliste (Top-Positionen laut Yahoo, aus dem letzten Lauf)
+    add([{"s": s, "n": None, "sec": None, "c": None, "src": ["Themen-ETF"]} for s in (load(DATA / "holdings.json") or {}).get("uni_add", [])])
     if len(found) < 100 and old:  # noqa: SIM102
         log("Indexlisten lieferten zu wenig Titel – vorherige Liste wird weiterverwendet")
         add(old)
@@ -1849,6 +1851,23 @@ def build_holdings(uni_rows: list[dict], fund: dict):
                                "n": len(fh), "hit": len(fh), "wsum": 100.0, "wall": 100.0}
             log(f"  Index-Näherung {e.get('ticker')}: {len(fh)} Titel")
             continue
+        if src.get("yahoo"):
+            # Anbieterliste nicht frei abrufbar: größte Positionen laut Yahoo Finance (wöchentlich aktualisiert)
+            th = safe(lambda: yf.Ticker(e["ticker"]).funds_data.top_holdings, None, f"Yahoo-Positionen {e.get('ticker')}")
+            if th is None or th.empty:
+                continue
+            top = [(str(sym), str(r.get("Name") or sym), float(r.get("Holding Percent") or 0) * 100) for sym, r in th.iterrows()]
+            top = [t for t in top if t[2] > 0]
+            for sym, n, w in top:
+                by_sym.setdefault(sym, []).append([e["isin"], rnd(w, 3)])
+                _EXTRA.add(sym)
+                _YH_SYMS.add(sym)
+            tops[e["isin"]] = [[n, rnd(w, 2)] for _, n, w in top]
+            OV[e["isin"]] = [(n, w, sym) for sym, n, w in top]
+            meta[e["isin"]] = {"art": "top10", "quelle": src.get("quelle") or "Top-Positionen laut Yahoo Finance", "n": len(top), "hit": len(top),
+                               "wsum": rnd(sum(w for *_, w in top), 1), "wall": 100.0, "stichtag": NOW.strftime("%d.%m.%Y")}
+            log(f"  Yahoo-Positionen {e.get('ticker')}: Top {len(top)} ({sum(w for *_, w in top):.1f} %)")
+            continue
         if not src.get("anbieter"):
             continue
         full = safe(lambda: read_holdings_full(e), [], f"Positionen {e.get('ticker') or e['isin']}")
@@ -1917,7 +1936,7 @@ def build_holdings(uni_rows: list[dict], fund: dict):
     xrows = safe(lambda: extra_rows(extra, {r["s"] for r in uni_rows}), [], "Zusatztitel") or []
     log(f"  ISIN-Zuordnung Aktien: {len(isin_map)}")
     save(DATA / "holdings.json", {"updated": NOW.isoformat(), "bySymbol": by_sym, "top": tops, "meta": meta, "isin": isin_map,
-                                  "extra": xrows, "ov": safe(ov_maps, {}, "Überschneidungs-Bestände") or {}, "v": 10, "berichte": sum(1 for k in meta if k.startswith("F:"))})
+                                  "extra": xrows, "ov": safe(ov_maps, {}, "Überschneidungs-Bestände") or {}, "uni_add": sorted(_YH_SYMS), "v": 10, "berichte": sum(1 for k in meta if k.startswith("F:"))})
 
 
 # ----------------------------------------------------------------- Fondsberichte & Factsheets (echte Bestände)
@@ -2733,6 +2752,7 @@ def bond_stats(its: list[dict], stichtag: str | None) -> dict | None:
 # Vollständige Aktienbestände je Fonds/ETF für die Überschneidungsrechnung – auch Titel, die keinem Symbol im Universum
 # zugeordnet werden konnten (Schlüssel dann über den Namen). Halter -> [(Name, Gewicht in %, Symbol oder None)]
 OV: dict[str, list] = {}
+_YH_SYMS: set[str] = set()  # Titel aus Yahoo-Top-Positionen (z. B. Themen-ETFs) – kommen beim nächsten Lauf ins Aktien-Universum
 
 
 def ov_maps() -> dict[str, dict[str, float]]:

@@ -513,6 +513,20 @@
    }
   },
   {
+   "isin": "IE0007Y8Y157",
+   "ticker": "QUTM.DE",
+   "name": "VanEck Quantum Computing UCITS ETF",
+   "kategorie": "Thema",
+   "meldefonds": null,
+   "vertreter": null,
+   "ertrag": "thesaurierend",
+   "letzteMeldung": null,
+   "holdings": {
+    "yahoo": true,
+    "quelle": "Top 10 laut Yahoo Finance (MarketVector Global Quantum Leaders, rund 30 Titel)"
+   }
+  },
+  {
    "isin": "IE00BYPLS672",
    "ticker": "USPY.DE",
    "name": "L&G ISE Cyber Security UCITS ETF",
