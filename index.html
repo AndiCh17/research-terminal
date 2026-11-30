@@ -1763,7 +1763,7 @@ function kChart(el, K, w){
     <circle cx="${X(0)}" cy="${Y(K.tot)}" r="5.5" fill="var(--panel)" stroke="var(--txt)" stroke-width="2"/><circle cx="${X(0)}" cy="${Y(low)}" r="5.5" fill="var(--dn)"/>
     <text x="${X(0)+14}" y="${Y(K.tot)-9}" style="fill:var(--txt);font:600 13px var(--sans)">Heute ${fmt(K.tot,0)} €</text>
     <text x="${X(0)+14}" y="${Y(low)+16}" style="fill:var(--dn);font:600 13px var(--sans)">Tiefpunkt ${fmt(Math.round(low/10)*10,0)} €</text>
-    <circle cx="${X(end[0])}" cy="${Y(end[1])}" r="5.5" fill="var(--amber)"/><text x="${X(end[0])-10}" y="${Y(end[1])-10}" text-anchor="end" style="fill:var(--amber2);font:600 13px var(--sans)">nach ${T} Jahren ≈ ${fmt(Math.round(end[1]/100)*100,0)} €</text>`;
+    <circle cx="${X(end[0])}" cy="${Y(end[1])}" r="5.5" fill="var(--amber)"/><text x="${X(end[0])-10}" y="${Y(end[1])+20}" text-anchor="end" style="fill:var(--amber2);font:600 13px var(--sans)">nach ${T} Jahren ≈ ${fmt(Math.round(end[1]/100)*100,0)} €</text>`;
   if(K.be!=null&&K.be>0.02&&K.be<=T) s+=`<circle cx="${X(K.be)}" cy="${Y(K.tot)}" r="7" fill="var(--panel)" stroke="var(--amber)" stroke-width="3"/>
     <text x="${X(K.be)+12}" y="${Y(K.tot)+22}" style="fill:var(--amber2);font:600 13px var(--sans)">wieder ${fmt(K.tot,0)} € nach ${kBe(K.be)}</text>`;
   el.innerHTML=`<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Wertverlauf nach einem Zinsanstieg">${s}</svg></div>`;
