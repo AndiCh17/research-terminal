@@ -4196,7 +4196,15 @@ def quality_check() -> dict:
     zr = (load(DATA / "zertifikate.json") or {}).get("rows", [])
     for z in zr:
         if z.get("maxp") is not None and not (-60 < z["maxp"] < 60):
-            add("Zertifikat", z.get("n") or z["isin"], f"max. Rendite p.a. {z['maxp']} % unplausibel")
+            n_ = (z.get("n") or z["isin"]) + f" ({z['isin']})"
+            if z.get("maxnext"):  # Express: Emittent annualisiert bis zum nächsten Bewertungstag (wenige Wochen) → Extremwerte
+                add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – auf wenige Wochen bis zum nächsten Bewertungstag hochgerechnet", "info")
+            elif z.get("verletzt") == "ja" or (z.get("brief") or 100) < 75 or (z.get("abst") is not None and z["abst"] < 0):
+                add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – Kurs {z.get('brief')} %, Basiswert deutlich gefallen; nur bei Erholung erreichbar", "info")
+            elif z["maxp"] < 0:
+                add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – Kurs über dem maximalen Rückzahlungsbetrag", "info")
+            else:
+                add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % unplausibel")
     nz = sum(1 for z in zr if not z.get("detail"))
     if nz:
         add("Zertifikat", f"{nz} Produkte", "noch ohne Eckdaten (werden rotierend nachgeladen)", "info")
