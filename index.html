@@ -1838,7 +1838,9 @@ function depName(t){ // Bezeichnung aus einer OCR-Zeile: Zahlen, Handelsplätze,
 function depGuessKat(name, block){ // Kategorie-Vorschlag für Titel, die das Terminal nicht kennt
   const n=String(name).toUpperCase(), b=String(block).toUpperCase();
   if(/GOLD|SILBER|SILVER|PLATIN|ROHSTOFF|COMMODIT/.test(n)) return "Rohstoffe/Gold";
-  if(/\bRC\b|AKTIENANLEIHE|REVERSE|EXPRESS|BONUS|DISCOUNT|ZERTIFIKAT|LAUFZEITENDE/.test(n+" "+b)) return /KAPITALSCHUTZ|GARANT|PROTECT|\bKS\b/.test(n)?"Zertifikate mit Kapitalschutz":"Zertifikate ohne Kapitalschutz";
+  if(/AKTIENANLEIHE|REVERSE|EXPRESS|BONUS|DISCOUNT|ZERTIFIKAT|LAUFZEITENDE|\bBOND\b/.test(n+" "+b)){ // „RC“ = Raiffeisen Centrobank (Emittent), kein Produkttyp
+    const pc=Math.max(0,...[...n.matchAll(/(\d{2,3})\s?%/g)].map(m=>+m[1]));
+    return /KAPITALSCHUTZ|GARANT|PROTECT|\bKS\b/.test(n)||(pc>=90&&!/EXPRESS|BONUS|DISCOUNT|REVERSE|AKTIENANLEIHE/.test(n))?"Zertifikate mit Kapitalschutz":"Zertifikate ohne Kapitalschutz"; }
   if(/FONDS/.test(b)||/\b(DIS|ACC|THES|AUSS)\b|\(R\)|\bINV\b/.test(n)){
     if(/RENT|BOND|ANLEIHE|ZINS|INCOME|CORP/.test(n)) return "Anleihen";
     if(/MIX|BALANC|AUSGEW|PORTFOLIO|STRATEG/.test(n)) return "Mischfonds ausgewogen";
@@ -1885,7 +1887,8 @@ function fundByName(name){
 function depResolve(r){
   const isin=(r.isin||"").toUpperCase();
   const etf = isin && ((D.etfs&&D.etfs.etfs)||[]).find(e=>e.isin===isin);
-  if(etf) return {typ:"ETF", label:etf.name, aktien:100, proxy:etf.isin};
+  if(etf) return /Rohstoff|Gold|ETC/i.test(etf.kategorie||"") ? {typ:"ETF", label:etf.name, aktien:0, cls:"Rohstoffe/Gold", proxy:null, isinE:etf.isin}
+    : {typ:"ETF", label:etf.name, aktien:100, proxy:etf.isin};
   const F=(D.fonds&&D.fonds.fonds)||[];
   const HMd=(D.holdings&&D.holdings.meta)||{};
   const f = (isin && F.find(x=>x.isins.includes(isin) || ((HMd["F:"+x.name]||{}).tranchen||[]).includes(isin))) || fundByName(r.name);
@@ -1906,7 +1909,7 @@ function depResolve(r){
 }
 function depCost(R){ // laufende Kosten p.a. in %: ETF-TER bzw. Verwaltungsgebühr laut Fondsbericht; Einzelaktien 0
   if(R.typ==="Aktie") return 0;
-  if(R.typ==="ETF"){ const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.isin===R.proxy); return e&&e.ter!=null?e.ter:null; }
+  if(R.typ==="ETF"){ const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.isin===(R.proxy||R.isinE)); return e&&e.ter!=null?e.ter:null; }
   if(R.typ==="Fonds"){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===R.label); const fe=fondsFee(f); return fe?fe.v:null; }
   return null;
 }

@@ -1151,6 +1151,25 @@ def rz_detail(isin: str) -> dict:
     return out
 
 
+def rz_page_row(isin: str) -> dict | None:
+    """Listenzeile für ein Zertifikat, das nicht in der öffentlichen Übersicht steht (z. B. regionale Raiffeisen-Produkte):
+    Name, Typ, Fälligkeit, Geld/Brief und Datenblatt direkt von der Produktseite."""
+    import html as _h
+    r = HTTP.get(f"{RZ_BASE}/zertifikat/{isin}", timeout=60)
+    page = r.text
+    L = _html_lines(page)
+    val = lambda k: next((L[i + 1] for i, x in enumerate(L[:-1]) if x == k), None)  # noqa: E731
+    pct = lambda v: float(re.sub(r"[^\d,]", "", v).replace(",", ".")) if v and re.search(r"\d", v) else None  # noqa: E731
+    name = (val("Name") or "").replace("\xa0", " ")
+    if not name:
+        return None
+    mp = re.search(r'href="(/pdf/[^"]+)"', page)
+    typ = re.sub(r"\s*\(\d+\)\s*$", "", val("Wertpapier-Typ (Eusipa-Nr.)") or "")
+    return {"isin": isin, "url": r.url, "n": name, "pdf": RZ_BASE + _h.unescape(mp.group(1)) if mp else None, "typ": typ,
+            "faellig": val("Rückzahlungstermin") or "", "geld": pct(val("Geld")), "brief": pct(val("Brief")),
+            "cur": val("Währung Produkt") or "EUR", "extra": True}
+
+
 def build_certificates():
     """Alle Anlageprodukte von Raiffeisen Zertifikate (EUR): Liste nachts vollständig, Eckdaten je ISIN rotierend (Cache 30 Tage)."""
     import html as _h
@@ -1191,7 +1210,14 @@ def build_certificates():
             time.sleep(0.4)
         log(f"  Zertifikate: {len(rows)} Anlageprodukte aus {len(seen)} Listenseiten")
     if not rows:
-        rows = {r["isin"]: r for r in old.get("rows", [])}
+        rows = {r["isin"]: r for r in old.get("rows", []) if not r.get("extra")}
+    # Zusätzliche Zertifikate (nicht in der öffentlichen Übersicht, z. B. regionale Produkte) – jedes Mal mit aktuellem Kurs
+    for isin in CFG.get("zertifikate_extra", []):
+        if isin not in rows:
+            r_ = safe(lambda: rz_page_row(isin), None, f"Zertifikat {isin}")
+            if r_:
+                rows[isin] = r_
+                log(f"  Zusatz-Zertifikat {isin}: {r_['n']} ({r_['typ']}, Brief {r_['brief']})")
     # Fällige Produkte entfernen (falls die Liste sie noch kurz führt); Eckdaten nicht mehr gelisteter Produkte verwerfen
     def _matured(r):
         m = re.match(r"(\d\d)\.(\d\d)\.(\d{4})$", r.get("faellig") or "")
@@ -2246,6 +2272,43 @@ def parse_kepler_text(txt: str) -> dict:
     return {"stichtag": f"{dd}.{mm_}.{yy}", "items": items, "tranchen": tranchen}
 
 
+_POS_KVG = re.compile(r"^(?P<isin>[A-Z]{2}[A-Z0-9]{9}\d)\s+(?P<rest>.+?)\s+(?P<unit>STK|ANT|Stück|Anteile|%|EUR|USD)\s+(?P<nums>[\d\.,\s]+?)\s+"
+                      r"(?P<cur>[A-Z]{3}|%)\s+(?P<px>[\d\.,]+)\s+(?P<mv>[\d\.,]+)\s+(?P<pct>-?\d{1,3},\d{2})\s*$")
+_MON_DE = {"januar": 1, "februar": 2, "märz": 3, "april": 4, "mai": 5, "juni": 6, "juli": 7, "august": 8, "september": 9,
+           "oktober": 10, "november": 11, "dezember": 12}
+
+
+def parse_kvg_text(txt: str) -> dict:
+    """Vermögensaufstellung im Format deutscher Kapitalverwaltungsgesellschaften (Union Investment, DWS, Deka u. a.):
+    „ISIN Gattungsbezeichnung STK Bestand Käufe Verkäufe Whg Kurs Kurswert %-Anteil“."""
+    st = None
+    m = re.search(r"(?:zum|per)\s+(\d{1,2})\.\s*([A-Za-zäÄ]+)\s+(\d{4})", txt[:4000])
+    if m and m.group(2).lower() in _MON_DE:
+        st = f"{int(m.group(1)):02d}.{_MON_DE[m.group(2).lower()]:02d}.{m.group(3)}"
+    if not st:
+        m = re.search(r"\d\d\.\d\d\.\d{4}\s*-\s*(\d\d\.\d\d\.\d{4})", txt[:6000])
+        st = m.group(1) if m else None
+    items, grp = [], ""
+    for ln in txt.splitlines():
+        ln = ln.strip()
+        if re.match(r"^(Aktien|Verzinsliche Wertpapiere|Investmentanteile|Zertifikate|Genussscheine|Anleihen)\b", ln) and not _ISIN_RE.search(ln):
+            grp = ln.split("  ")[0][:40]
+        mm = _POS_KVG.match(ln)
+        if not mm or not isin_ok(mm["isin"]):
+            continue
+        unit = mm["unit"]
+        g = grp or {"STK": "Aktien", "Stück": "Aktien", "ANT": "Investmentanteile", "Anteile": "Investmentanteile"}.get(unit, "Anleihen")
+        if unit in ("STK", "Stück") and not re.search(r"Aktie|Investment|Zertifikat|Genuss", g):
+            g = "Aktien"
+        try:
+            px = float(mm["px"].replace(".", "").replace(",", "."))
+        except ValueError:
+            px = None
+        items.append({"isin": mm["isin"], "name": re.sub(r"\s+", " ", mm["rest"]).strip(), "tick": "", "code": "", "cur": mm["cur"],
+                      "w": float(mm["pct"].replace(",", ".")), "grp": g, "px": px})
+    return {"stichtag": st, "items": items, "tranchen": [], "gebuehr": {}, "tlab": {}}
+
+
 def parse_any_report(pdf: bytes) -> dict:
     """Raiffeisen- oder KEPLER-Format erkennen und die Vermögensaufstellung lesen."""
     import pypdf
@@ -2258,7 +2321,11 @@ def parse_any_report(pdf: bytes) -> dict:
             rep["typ"] = "Halbjahresbericht" if "Halbjahresbericht" in txt[:3000] else "Rechenschaftsbericht"
             return rep
     rep = parse_fund_report(pdf)
-    rep["typ"] = "Halbjahresbericht" if re.search(r"Halbjahresbericht|semi-annual", txt[:3000], re.I) else "Rechenschaftsbericht"
+    if not rep.get("items") and "Gattungsbezeichnung" in txt:  # deutsches KVG-Format (z. B. Union Investment)
+        kv = parse_kvg_text(txt)
+        if kv.get("items"):
+            rep = kv
+    rep["typ"] = "Halbjahresbericht" if re.search(r"Halbjahresbericht|semi-annual", txt[:3000], re.I) else ("Jahresbericht" if re.search(r"Jahresbericht", txt[:3000]) else "Rechenschaftsbericht")
     return rep
 
 
@@ -2369,13 +2436,13 @@ def load_fund_reports() -> dict:
     from concurrent.futures import ThreadPoolExecutor
     fonds = json.loads((ROOT / "manual" / "fonds.json").read_text(encoding="utf-8")).get("fonds", [])
     cache = load(DATA / "fund_reports.json") or {}
-    todo = [f for f in fonds if f.get("isins") and f.get("kag") == "Raiffeisen KAG"]
+    todo = [f for f in fonds if f.get("isins") and f.get("kag") != "KEPLER-FONDS KAG"]  # Raiffeisen KAG und andere deutsche/österr. KAGs (avl)
 
     def one(f):
         old = cache.get(f["name"]) or {}
         if old.get("url", "").startswith("https://dl.avl") and old.get("pv") != 2:  # Gebühren/Tranchen/Kurse nachtragen (einmalig)
             try:
-                rp_ = parse_fund_report(HTTP.get(old["url"], timeout=90).content)
+                rp_ = parse_any_report(HTTP.get(old["url"], timeout=90).content)
                 if rp_.get("items"):
                     old = {**old, "items": rp_["items"], "gebuehr": rp_.get("gebuehr") or {}, "tlab": rp_.get("tlab") or {}, "pv": 2}
             except Exception:
@@ -2387,7 +2454,7 @@ def load_fund_reports() -> dict:
             return f["name"], {**old, "checked": NOW.isoformat()}
         url, typ, d = hit
         try:
-            rep = parse_fund_report(HTTP.get(url, timeout=90).content)
+            rep = parse_any_report(HTTP.get(url, timeout=90).content)
         except Exception as ex:
             log(f"  Bericht {f['name']}: nicht lesbar ({ex})")
             return f["name"], {**old, "checked": NOW.isoformat()}

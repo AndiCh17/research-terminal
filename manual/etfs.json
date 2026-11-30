@@ -758,6 +758,16 @@
    "try": [
     "SEC0.DE"
    ]
+  },
+  {
+   "isin": "DE000A0S9GB0",
+   "ticker": "4GLD.DE",
+   "name": "Xetra-Gold (Deutsche Börse Commodities)",
+   "kategorie": "Rohstoffe (Gold, ETC)",
+   "meldefonds": null,
+   "vertreter": null,
+   "ertrag": "thesaurierend",
+   "letzteMeldung": null
   }
  ],
  "_holdings_hinweis": "Positionslisten: Xtrackers und SPDR direkt vom Anbieter (täglich), S&P-500-, DAX- und Euro-Stoxx-50-ETFs über die Indexzusammensetzung. iShares und Vanguard geben ihre Listen nicht automatisiert heraus."

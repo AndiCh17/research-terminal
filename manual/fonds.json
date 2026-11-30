@@ -1492,6 +1492,19 @@
    ],
    "region": "Global (gleichgewichtet)",
    "match": "X-300 Equal Welt Aktien"
+  },
+  {
+   "name": "UniGlobal",
+   "kag": "Union Investment",
+   "kat": "Aktien",
+   "aktien": 100,
+   "isins": [
+    "DE0008491051",
+    "DE000A0M80N0",
+    "DE000A3CU5E5"
+   ],
+   "region": "Global",
+   "match": "UniGlobal"
   }
  ],
  "hinweis": "Bestände nur aus Fondsberichten; keine Näherung über ETFs. 'aktien' nur als Kategorie-Info (Aktien=100, Anleihen/Geldmarkt=0, Misch=unbekannt)."
