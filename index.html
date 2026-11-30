@@ -1270,10 +1270,24 @@ let fondsKag="", fondsKat="", fondsOpen=null, fondsEtfOpen=null;
 function fondsFee(f){ const g=f&&f.gebuehr; if(!g) return null; const k=["R","alle","RZ","S","I"].find(t=>g[t]!=null)||Object.keys(g)[0]; return k?{t:k, v:g[k], all:g}:null; }
 const feeTxt=fe=>fe?`${fmt(fe.v,2)} %${fe.t!=="alle"?` <span class="dim">(${esc(fe.t)})</span>`:""}`:"–";
 /* Rendite/Duration eines Fonds: zuerst laut Produktblatt der KAG (KEPLER), sonst aus dem Bericht berechnet */
+/* Eigene Kennzahlen (z. B. aus dem internen Programm) – nur in diesem Browser gespeichert, nie im Repo */
+let fundKz={}; try{ fundKz=JSON.parse(localStorage.getItem("rt_fundkz")||"{}")||{}; }catch(e){ fundKz={}; }
+function saveFundKz(){ try{ localStorage.setItem("rt_fundkz", JSON.stringify(fundKz)); }catch(e){} }
+/* Renditeänderung seit einem Stichtag: 10-jährige Österreich-Rendite (EZB, Monatswerte) – zum Fortschreiben berechneter Fondsrenditen */
+function yieldShift(stand){
+  const s=((D.macro&&D.macro.series)||[]).find(x=>x.id==="IRS/M.AT.L.L40.CI.0000.EUR.N.Z"); if(!s||!s.history||!s.history.length||!stand) return null;
+  const m=String(stand).match(/(\d\d)\.(\d\d)\.(\d{4})/); const iso=m?`${m[3]}-${m[2]}-${m[1]}`:String(stand).slice(0,10);
+  const h=s.history, base=[...h].reverse().find(d=>d[0]<=iso); if(!base) return null;
+  return {dy:h[h.length-1][1]-base[1], von:base[0], bis:h[h.length-1][0]};
+}
 function fundBond(f, rep){
-  const ps=f&&f.ps, b=rep&&rep.bond;
+  const ps=f&&f.ps, b=rep&&rep.bond, kz=f&&fundKz[f.name];
+  if(kz&&kz.d!=null) return {y:kz.y, d:kz.d, rlz:null, src:"eigene Kennzahl", stand:kz.stand, manual:true};
   if(ps&&ps.duration!=null) return {y:ps.rendite, d:ps.duration, rlz:ps.rlz, src:"Produktblatt", stand:ps.stand, url:ps.url};
-  if(b&&b.d!=null) return {y:b.y, d:b.d, rlz:b.rlz, kupon:b.kupon, src:"Bericht (berechnet)", stand:b.stichtag||(rep&&rep.stichtag)};
+  if(b&&b.d!=null){ const st=b.stichtag||(rep&&rep.stichtag), sh=yieldShift(st);
+    // berechnete Rendite zum Berichtsstichtag mit der Marktbewegung seither fortschreiben (Duration bleibt)
+    const y=b.y!=null&&sh?b.y+sh.dy:b.y;
+    return {y, y0:b.y, d:b.d, rlz:b.rlz, kupon:b.kupon, src:sh&&Math.abs(sh.dy)>=0.05?"Bericht (berechnet, zinsangepasst)":"Bericht (berechnet)", stand:st, shift:sh}; }
   return null;
 }
 /* Anleihenteil eines Fonds: Ø Rendite auf Verfall, Duration, Kupon, Restlaufzeit, Laufzeitenprofil, größte Anleihen */
@@ -1286,7 +1300,7 @@ function bondSection(rep, fname){
   const shr=Math.min(100, ((b.w||0)+(b.via||0))||(rep&&rep.anleihen)||(f&&f.kat==="Anleihen"?100:0));
   const part=shr>0&&shr<99.5, fD=fb.d!=null?fb.d*shr/100:null, fY=fb.y!=null?fb.y*shr/100:null;
   const top=(b.top||[]).slice(0,15).map(([n,w,c,m,px,y,d,cur,fl],i)=>`<tr><td class="l" style="white-space:normal">${i+1}. ${esc(n)}${fl==="var"?' <span class="chip">variabel</span>':""}</td><td>${fmt(w,2)} %</td><td>${c!=null?fmt(c,2)+" %":"–"}</td><td>${m?(fl==="~"?String(m).slice(0,4):new Date(m).toLocaleDateString("de-AT")):"–"}</td><td>${px!=null?fmt(px,2):"–"}</td><td class="amb">${y!=null?fmt(y,2)+" %":"–"}</td><td>${d!=null?fmt(d,1):"–"}</td><td class="dim">${esc(cur||"")}</td></tr>`).join("");
-  const srcTxt=fb.src==="Produktblatt"?`laut Produktblatt${fb.stand?" per "+esc(fb.stand):""}${fb.url?` · <a href="${esc(fb.url)}" target="_blank" rel="noopener">PDF ↗</a>`:""}`:`aus dem Bericht berechnet${fb.stand?" per "+esc(fb.stand):""}`;
+  const srcTxt=fb.manual?`eigene Kennzahl, Stand ${esc(fb.stand||"")}`:fb.src.startsWith("Bericht")&&fb.shift&&Math.abs(fb.shift.dy)>=0.05?`aus dem Bericht per ${esc(fb.stand||"")} berechnet (${fmt(fb.y0,2)} %), mit der Renditeänderung seither fortgeschrieben (${fb.shift.dy>0?"+":""}${fmt(fb.shift.dy,2)} %-Pkt., Österreich 10 J., bis ${new Date(fb.shift.bis).toLocaleDateString("de-AT",{month:"short",year:"numeric"})})`:fb.src==="Produktblatt"?`laut Produktblatt${fb.stand?" per "+esc(fb.stand):""}${fb.url?` · <a href="${esc(fb.url)}" target="_blank" rel="noopener">PDF ↗</a>`:""}`:`aus dem Bericht berechnet${fb.stand?" per "+esc(fb.stand):""}`;
   return `<div class="dim" style="font-size:11px;margin:4px 0 6px">ANLEIHENTEIL <span style="text-transform:none">· ${srcTxt}${b.via&&fb.src!=="Produktblatt"?` · inkl. ${fmt(b.via,0)} % über Subfonds`:""}</span></div>
     <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin-bottom:10px">
       ${kpi("Rendite Ø",fb.y!=null?`<span class="amb">${fmt(fb.y,2)} %</span>`:"–",fb.src==="Produktblatt"?"brutto, ohne Fondskosten":"auf Verfall, zum Stichtag")}${kpi("Duration Ø",fmt(fb.d,1),fb.d!=null?`+1 %-Pkt. Zins ≈ −${fmt(fb.d,1)} % Kurs`:"")}
@@ -1443,7 +1457,7 @@ function uniFilter(all){
     &&(uf.y1===""||(r.y1!=null&&r.y1>=+uf.y1))&&(!uf.look||r.hasL||r.by!=null));
 }
 V.ETF = async () => {
-  await Promise.all(["etfs","fonds","holdings","universe"].map(k=>lazy(k)));
+  await Promise.all(["etfs","fonds","holdings","universe","macro"].map(k=>lazy(k)));
   if(!((D.etfs&&D.etfs.etfs)||[]).length && !((D.fonds&&D.fonds.fonds)||[]).length) return panel("ETFs & Fonds", noData("ETF- und Fondsdaten"));
   if(etfMode!=="look") etfMode="perf";
   const look=etfMode==="look", all=uniRows(), rows=uniFilter(all);
@@ -1595,7 +1609,7 @@ function posModel(p){
   const settle=new Date(), mat=new Date(p.mat); if(!(mat>settle)||!(+p.price>0)) return null;
   const bf=bondFlows(+p.cpn||0, mat, settle); const y=yieldFrom(bf,+p.price); const P0=dirtyAt(bf,y);
   const h=0.0001, D=(dirtyAt(bf,y-h)-dirtyAt(bf,y+h))/(2*h)/P0;
-  return {y, D, f:dy=>dirtyAt(bf,y+dy)/P0-1, rlz:(mat-settle)/(365.25*864e5)};
+  return {y, D, f:dy=>dirtyAt(bf,y+dy)/P0-1, rlz:(mat-settle)/(365.25*864e5), bf, P0};
 }
 let berPos = null, berAmt = 100000, berDy = 1.0;
 /* Alle Wertpapiere mit Anleihenbaustein: Fonds (Rendite/Duration laut Produktblatt bzw. Bericht), Bank-/Wohnbauanleihen, Bundesanleihen */
@@ -1636,6 +1650,35 @@ function scenarioChart(el, models){
   el.innerHTML=`<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${lines}</svg></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px;font-size:11px">${ser.map(s=>`<span><i style="display:inline-block;width:10px;height:10px;background:${s.color};margin-right:5px"></i>${esc(s.name)}</span>`).join("")}</div>`;
 }
+/* Wertentwicklung nach einem Zinssprung über die Zeit: Anleihen exakt (Kupons, Abschmelzen bis zur Tilgung zu 100),
+   Fonds über die Duration genähert (gleichbleibende Duration, höhere laufende Rendite) */
+function recoveryPath(m, dz, t){
+  if(m.kind==="bond" && m.bf){ const y1=m.y+dz; let pv=0, cash=0;
+    m.bf.t.forEach((ti,i)=>{ const a=m.bf.amt[i]; if(ti>t) pv+=a/Math.pow(1+y1,ti-t); else cash+=a*Math.pow(1+y1,t-ti); });
+    return ((pv+cash)/m.P0-1)*100; }
+  return ((1-m.D*dz)*Math.pow(1+m.y+dz,t)-1)*100;
+}
+let berRecLong=false;
+function recoveryChart(el, models, dz){
+  const W=el.clientWidth||700, H=280, pl=8, pr=60, pt=14, pb=28;
+  const be=m=>{ for(let t=0;t<=30;t+=1/52){ if(recoveryPath(m,dz,t)>=0) return t; } return null; };
+  const bes=models.map(be), mats=models.map(m=>m.rlz||null);
+  const beMax=Math.max(0,...bes.filter(x=>x!=null)), matMax=Math.max(0,...mats.filter(x=>x!=null));
+  const T = berRecLong ? Math.min(30, Math.max(3, Math.ceil(Math.max(matMax, beMax*1.5, 3)))) : Math.min(8, Math.max(3, Math.ceil(beMax*2.2)));
+  const xs=[]; for(let t=0;t<=T+1e-9;t+=T/120) xs.push(t);
+  const ser=models.map((m,i)=>({m, name:m.name, color:PAL[i%PAL.length], be:bes[i], pts:xs.map(t=>[t, (m.rlz&&t>m.rlz)?null:recoveryPath(m,dz,t)]).filter(p=>p[1]!=null)}));
+  const all=ser.flatMap(s=>s.pts.map(p=>p[1])); let mn=Math.min(...all,0), mx=Math.max(...all,0); const pad=(mx-mn)*0.08||1; mn-=pad; mx+=pad;
+  const X=t=>pl+t/T*(W-pl-pr), Y=v=>pt+(1-(v-mn)/(mx-mn))*(H-pt-pb);
+  let g=""; for(let i=0;i<=5;i++){const v=mn+(mx-mn)*i/5; g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text class="axis" x="${W-pr+6}" y="${Y(v)+3}">${fmt(v,0)} %</text>`;}
+  const step=T<=6?1:T<=12?2:T<=20?4:5; for(let t=0;t<=T;t+=step) g+=`<text class="axis" x="${X(t)}" y="${H-8}" text-anchor="${t===0?"start":"middle"}">${t===0?"heute":t+" J."}</text><line x1="${X(t)}" x2="${X(t)}" y1="${pt}" y2="${H-pb}" stroke="var(--grid)"/>`;
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ref)" stroke-dasharray="4 3"/><text class="axis" x="${pl+4}" y="${Y(0)-5}">Ausgangswert</text>`;
+  const lines=ser.map(s=>{ let h=`<path d="${s.pts.map((p,i)=>`${i?"L":"M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("")}" fill="none" stroke="${s.color}" stroke-width="2"/>`;
+    if(s.be!=null&&s.be>0.02&&s.be<=T) h+=`<circle cx="${X(s.be)}" cy="${Y(0)}" r="4" fill="var(--panel)" stroke="${s.color}" stroke-width="2"/>`;
+    if(s.m.rlz&&s.m.rlz<=T){ const last=s.pts[s.pts.length-1]; h+=`<circle cx="${X(last[0])}" cy="${Y(last[1])}" r="4" fill="${s.color}"/><text class="axis" x="${X(last[0])-4}" y="${Y(last[1])-8}" text-anchor="end" style="fill:${s.color}">Tilgung 100 %</text>`; }
+    return h; }).join("");
+  el.innerHTML=`<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${lines}</svg></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px;font-size:11px">${ser.map(s=>`<span><i style="display:inline-block;width:10px;height:10px;background:${s.color};margin-right:5px"></i>${esc(s.name)}${s.be!=null&&s.be>0.02?` · wieder auf Ausgangswert nach <b>${fmt(s.be,1)} J.</b>`:dz>0?" · kein Verlust":""}</span>`).join("")}</div>`;
+}
 function berZins(){
   if(!berPos) berPos=[];
   const models = berPos.map((p,i)=>({...p, i, m:posModel(p)})).filter(x=>x.m).map(x=>({...x, ...x.m, amt:x.amt!=null?x.amt:berAmt}));
@@ -1667,11 +1710,15 @@ function berZins(){
       ${tile(`Kursänderung bei ${berDy>0?"+":""}${fmt(berDy,2)} %-Pkt.`,`${chg>=0?"+":""}${fmt(chg,0)} €`,tot?pct(chg/tot*100,1):"",cls(chg))}${tile("Zinspolster",wY&&wD?fmt(wY*100/wD,2)+" %-Pkt.":"–","Zinsanstieg, den 1 Jahr Rendite ausgleicht")}</div>`:""}
     <div class="grid g32">
       <div>${panel("Positionen mit Anleihenbaustein", models.length?`<div class="scroll"><table><thead><tr><th class="l">Position</th><th>Betrag €</th><th title="Anleihen: Kurs händisch änderbar (Rendite und Duration werden neu berechnet)">Kurs</th><th>Rendite</th><th>Duration</th><th>Kursänderung</th><th>in €</th><th title="Jahre, bis der Kursverlust durch die laufende Rendite aufgeholt ist">Ausgleich</th><th></th></tr></thead><tbody>
-        ${models.map((m,k)=>{ const ch=m.f(berDy/100); const yrs = ch<0 && m.y>0 ? -ch/m.y : null;
+        ${models.map((m,k)=>{ const ch=m.f(berDy/100); let yrs=null; if(ch<0){ for(let t=0;t<=30;t+=1/52){ if(recoveryPath(m,berDy/100,t)>=0){ yrs=t; break; } } }
           return `<tr><td class="l" style="white-space:normal"><span style="color:${PAL[k%PAL.length]}">■</span> <b style="font-weight:600">${esc(m.name)}</b>${m.sub?`<br><span class="dim" style="font-size:11px">${esc(m.sub)}${m.linear?" · Duration-Näherung":""}</span>`:""}</td>
-            <td><input data-bamt="${m.i}" type="number" step="1000" value="${m.amt}" style="width:105px;text-align:right"></td><td>${m.kind==="bond"?`<input data-bpx="${m.i}" type="number" step="0.01" value="${m.price}" title="Kurs in % des Nennwerts" style="width:80px;text-align:right;border-color:var(--amber)">`:'<span class="dim">–</span>'}</td><td class="amb">${fmt(m.y*100,2)} %</td><td>${fmt(m.D,1)}</td><td class="${cls(ch)}">${pct(ch*100,1)}</td><td class="${cls(ch)}"><b>${fmt(ch*m.amt,0)} €</b></td><td>${yrs!=null?fmt(yrs,1)+" J.":"–"}</td><td><a href="#" data-rm="${m.i}" style="color:var(--dn)">✕</a></td></tr>`; }).join("")}
+            <td><input data-bamt="${m.i}" type="number" step="1000" value="${m.amt}" style="width:105px;text-align:right"></td><td>${m.kind==="bond"?`<input data-bpx="${m.i}" type="number" step="0.01" value="${m.price}" title="Kurs in % des Nennwerts" style="width:80px;text-align:right;border-color:var(--amber)">`:'<span class="dim">–</span>'}</td>${m.kind==="dur"?`<td><input data-byld="${m.i}" type="number" step="0.01" value="${fmt(m.y*100,2).replace(",",".")}" title="Rendite % – eigene Kennzahl eintragen (z. B. aus dem internen Programm); wird in diesem Browser gespeichert" style="width:72px;text-align:right;border-color:var(--amber)"></td><td><input data-bdur="${m.i}" type="number" step="0.01" value="${fmt(m.D,2).replace(",",".")}" title="Modified Duration – eigene Kennzahl" style="width:66px;text-align:right;border-color:var(--amber)"></td>`:`<td class="amb">${fmt(m.y*100,2)} %</td><td>${fmt(m.D,1)}</td>`}<td class="${cls(ch)}">${pct(ch*100,1)}</td><td class="${cls(ch)}"><b>${fmt(ch*m.amt,0)} €</b></td><td>${yrs!=null?fmt(yrs,1)+" J.":"–"}</td><td><a href="#" data-rm="${m.i}" style="color:var(--dn)">✕</a></td></tr>`; }).join("")}
         </tbody></table></div>
         <div style="margin-top:10px" id="scen"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0 4px"><span class="dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.04em">Erholung nach einem Zinsanstieg von ${berDy>0?"+":""}${fmt(berDy,2)} %-Pkt.</span>
+          <div class="btns" id="recT">${[[false,"Erholung"],[true,"bis zur Tilgung"]].map(([v,l])=>`<button data-v="${v}" class="${v===berRecLong?"on":""}" style="padding:3px 10px;font-size:11.5px">${l}</button>`).join("")}</div></div>
+        <div id="recov"></div>
+        <div class="dim" style="font-size:11px;margin-top:4px">Wert inkl. Erträgen, Ausgangswert = 0 %. Anleihen: exakt aus Kupons und Fälligkeit – der Kursverlust baut sich bis zur Tilgung zu 100 % ab (Punkt am Linienende). Fonds: gleichbleibende Duration, Erträge zur neuen, höheren Rendite. Kreis = wieder auf dem Ausgangswert. Annahme: die Renditen bleiben nach dem Anstieg auf dem neuen Niveau.</div>
         <div class="scroll" style="margin-top:10px"><table><thead><tr><th class="l">Kursänderung bei …</th>${scen.map(x=>`<th>${x>0?"+":""}${fmt(x,1)} %-Pkt.</th>`).join("")}</tr></thead><tbody>
         ${models.map((m,k)=>`<tr><td class="l"><span style="color:${PAL[k%PAL.length]}">■</span> ${esc(m.name)}</td>${scen.map(x=>{const v=m.f(x/100)*100; return `<td class="${cls(v)}">${pct(v,1)}</td>`;}).join("")}</tr>`).join("")}
         <tr><td class="l"><b>Gesamt (€)</b></td>${scen.map(x=>{const v=models.reduce((a,m)=>a+m.f(x/100)*m.amt,0); return `<td class="${cls(v)}"><b>${v>=0?"+":""}${fmt(v,0)} €</b></td>`;}).join("")}</tr>
@@ -1688,7 +1735,8 @@ function berZins(){
           ${models.length?`<button class="info" id="berReset" style="margin-top:10px;color:var(--dn)">Alle Positionen entfernen</button>`:""}`)}
         ${panel("So liest man es", `<p style="margin:0 0 6px"><b>Duration</b> = ungefähre Kursänderung in %, wenn die Rendite um 1 Prozentpunkt steigt oder fällt. Duration 6 heißt: +1 %-Pkt. ≈ −6 % Kurs.</p>
           <p style="margin:0 0 6px"><b>Zinspolster</b> = um wie viel die Rendite steigen darf, bis ein Jahr Ertrag aufgezehrt ist (Rendite ÷ Duration).</p>
-          <p style="margin:0 0 6px"><b>Ausgleich</b> = grobe Zeit, bis der Kursverlust durch die laufende Rendite aufgeholt ist.</p>
+          <p style="margin:0 0 6px"><b>Ausgleich</b> = Zeit, bis der Kursverlust durch Erträge und – bei Anleihen – das Zurücklaufen auf 100 bis zur Tilgung wieder aufgeholt ist (siehe Erholungsgrafik).</p>
+          <p style="margin:0 0 6px"><b>Eigene Kennzahlen</b>: Bei Fonds lassen sich Rendite und Duration überschreiben, z. B. mit den Werten aus dem internen Programm. Sie werden nur in diesem Browser gespeichert und gelten dann überall im Terminal.</p>
           <p style="margin:0" class="dim">Anleihen werden exakt neu bewertet (Kupon, Fälligkeit, Kurs), Fonds linear über die Duration genähert. Fonds-Werte laut KEPLER-Produktblatt bzw. aus dem RCM-Fondsbericht berechnet. Bei Halten bis zur Fälligkeit Rückzahlung zu 100 % (Emittentenrisiko ausgenommen).</p>`)}
       </div></div>
     ${hist?`<div style="margin-top:10px">${panel(histT, hist)}</div>`:""}`;
@@ -1696,10 +1744,19 @@ function berZins(){
 function berZinsAfter(el){
   const models = berPos.map((p,i)=>({...p, i, m:posModel(p)})).filter(x=>x.m).map(x=>({...x, ...x.m}));
   const sc=el.querySelector("#scen"); if(sc&&models.length) scenarioChart(sc, models);
+  const rc=el.querySelector("#recov"); if(rc&&models.length) recoveryChart(rc, models, berDy/100);
+  el.querySelectorAll("#recT button").forEach(b=>b.onclick=()=>{ berRecLong=b.dataset.v==="true"; recoveryChart(rc, models, berDy/100); el.querySelectorAll("#recT button").forEach(x=>x.classList.toggle("on",x===b)); });
   const s=el.querySelector("#dy"); s.oninput=()=>{ berDy=+s.value; el.querySelector("#dyv").textContent=(berDy>0?"+":"")+fmt(berDy,2)+" %-Pkt."; }; s.onchange=()=>render();
   el.querySelectorAll("#dyq [data-dy]").forEach(b=>b.onclick=()=>{ berDy=+b.dataset.dy; render(); });
   el.querySelector("#amt").onchange=e=>{ berAmt=+e.target.value||0; render(); };
   el.querySelectorAll("[data-bamt]").forEach(inp=>inp.onchange=()=>{ berPos[+inp.dataset.bamt].amt=+inp.value||0; render(); });
+  const kzSet=(i,k,v)=>{ const p=berPos[i]; if(!(isFinite(v))) return; p[k]=v; p.own=true;
+    const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===p.name);
+    if(f){ const o=fundKz[f.name]||{y:+p.yld, d:+p.dur}; o[k==="yld"?"y":"d"]=v; o.y=o.y!=null?o.y:+p.yld; o.d=o.d!=null?o.d:+p.dur; o.stand=new Date().toLocaleDateString("de-AT"); fundKz[f.name]=o; saveFundKz();
+      p.sub=`${f.kag} · eigene Kennzahl, Stand ${o.stand}`; }
+    render(); };
+  el.querySelectorAll("[data-byld]").forEach(inp=>inp.onchange=()=>kzSet(+inp.dataset.byld,"yld",parseFloat(String(inp.value).replace(",","."))));
+  el.querySelectorAll("[data-bdur]").forEach(inp=>inp.onchange=()=>kzSet(+inp.dataset.bdur,"dur",parseFloat(String(inp.value).replace(",","."))));
   el.querySelectorAll("[data-bpx]").forEach(inp=>inp.onchange=()=>{ const p=berPos[+inp.dataset.bpx], v=+inp.value; if(!(v>0)) return;
     p.price=v; p.sub=(p.sub||"").replace(/ ?· ?Kurs 100 angenommen( \(kein Börsenkurs\))?/,"").replace(/ ?· ?Wiener Börse/,"").replace(/ · Kurs händisch [\d,]+$/,"")+` · Kurs händisch ${fmt(v,2)}`; render(); });
   el.querySelectorAll("[data-rm]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); berPos.splice(+a.dataset.rm,1); render(); });
@@ -1778,7 +1835,7 @@ function berLangAfter(el){
 }
 
 V.BER = async () => {
-  await lazy("bonds"); await lazy("long"); await Promise.all(["fonds","holdings","anleihen","etfs","zertifikate","universe"].map(k=>lazy(k)));
+  await lazy("bonds"); await lazy("long"); await Promise.all(["fonds","holdings","anleihen","etfs","zertifikate","universe","macro"].map(k=>lazy(k)));
   const tabs=[["zins","Zinsänderungsrisiko"],["lang","Langfrist-Chart & Rücksetzer"],["netto","Renditevergleich"]];
   if (berTab==="netto") { berTab="zins"; setTimeout(()=>go("NET"),0); }
   return `<div class="btns" id="berT" style="margin-bottom:10px">${tabs.map(([k,l])=>`<button data-t="${k}" class="${k===berTab?"on":""}" style="padding:5px 14px;font-size:12px">${l}</button>`).join("")}</div>`
@@ -2519,7 +2576,7 @@ const ISIN_RE=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
 function isinOf(sym){ const r=((D.universe&&D.universe.rows)||[]).find(x=>x.s===sym); if(r&&r.i) return r.i; const m=(D.holdings&&D.holdings.isin)||{}; for(const k in m){ if(m[k]===sym && !k.startsWith("N:")) return k; } return null; }
 let isinMiss=null;
 async function isinGo(isin){
-  await Promise.all(["etfs","fonds","holdings","universe"].map(k=>lazy(k)));
+  await Promise.all(["etfs","fonds","holdings","universe","macro"].map(k=>lazy(k)));
   const etf=((D.etfs&&D.etfs.etfs)||[]).find(e=>e.isin===isin);
   if(etf){ uf={...UF0}; uOpen=isin; return go("ETF"); }
   const HM=(D.holdings&&D.holdings.meta)||{};
