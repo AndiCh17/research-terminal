@@ -3752,7 +3752,8 @@ def build_ticker(sym: str, edgar: "Edgar", closes_1y: pd.Series | None, sent: "S
     analyst = {"rating": g("recommendationKey"), "n": g("numberOfAnalystOpinions"),
                "target": fx_.get("tgt"), "high": fx_.get("tgt_hi"), "low": fx_.get("tgt_lo"),
                "hinweis": "Bilanzwährung %s ≠ Kurswährung %s – Kennzahlen umgerechnet bzw. unplausible verworfen" % (info.get("financialCurrency"), info.get("currency")) if fx_["mixed"] else None}
-    actions = safe(lambda: analyst_actions(t), [], f"Analystenmeinungen {sym}")
+    actions = safe(lambda: analyst_actions(t, limit=60), [], f"Analystenmeinungen {sym}")
+    analyst["recent"] = recent_target(actions, price)
     name = g("longName", "shortName") or sym
     news = safe(lambda: yahoo_news(t, sym, CFG.get("news_per_ticker", 8)), [], f"Yahoo-News {sym}")
     if google:
@@ -3781,12 +3782,32 @@ def build_ticker(sym: str, edgar: "Edgar", closes_1y: pd.Series | None, sent: "S
             "dy": rnd(dy, 2), "roe": g("returnOnEquity"), "pm": g("profitMargins"), "beta": g("beta"),
             "er": iso_date(earn), "exd": iso_date(g("exDividendDate")), "divd": iso_date(g("dividendDate")),
             "rating": g("recommendationKey"), "tgt": fx_.get("tgt"),
+            "tgt_r": (analyst["recent"] or {}).get("t"), "tgt_rm": (analyst["recent"] or {}).get("m"), "tgt_rn": (analyst["recent"] or {}).get("n"),
             "ni": g("netIncomeToCommon"), "nicur": fx_["ni_cur"], "eg": g("earningsGrowth", "earningsQuarterlyGrowth"), "rg": g("revenueGrowth"),
             "feg": fx_["feg"],
             "rmean": g("recommendationMean"), "nan": g("numberOfAnalystOpinions"),
             "up": fx_["up"],
             "sent": agg["score"], "f": file_safe(sym), "upd": NOW.isoformat()}
     return detail, prof
+
+
+def recent_target(actions: list[dict], price: float | None) -> dict | None:
+    """Kursziel nur aus jüngeren Analystenmeldungen: je Haus das letzte Kursziel, bevorzugt der letzten 6 Monate (mind. 3 Häuser),
+    sonst der letzten 12 Monate. Ältere Ziele zählen nicht. Plausibilität: Ziel zwischen 10 % und 400 % des Kurses."""
+    if not actions or not price:
+        return None
+    for months in (6, 12):
+        cut = (NOW - pd.DateOffset(months=months)).strftime("%Y-%m-%d")
+        latest = {}
+        for a in actions:  # neueste zuerst
+            if a.get("firm") and a.get("d", "") >= cut and a["firm"] not in latest:
+                latest[a["firm"]] = a
+        pts = [a["pt"] for a in latest.values() if a.get("pt") and 0.1 < a["pt"] / price < 4]
+        if len(pts) >= 3:
+            pts.sort()
+            med = pts[len(pts) // 2] if len(pts) % 2 else (pts[len(pts) // 2 - 1] + pts[len(pts) // 2]) / 2
+            return {"t": rnd(med, 2), "n": len(pts), "m": months, "hi": rnd(pts[-1], 2), "lo": rnd(pts[0], 2)}
+    return None
 
 
 def analyst_actions(t: yf.Ticker, months=18, limit=40) -> list[dict]:
@@ -4020,7 +4041,9 @@ def main():
             "eg": rnd((f.get("eg") or 0) * 100, 1) if f.get("eg") is not None else None,
             "rg": rnd((f.get("rg") or 0) * 100, 1) if f.get("rg") is not None else None,
             "feg": rnd((f.get("feg") or 0) * 100, 1) if f.get("feg") is not None else None,
-            "up": rnd((f["tgt"] / px - 1) * 100, 1) if f.get("tgt") and px else None,
+            # Kurspotenzial: Kursziel aus Analystenmeldungen der letzten 6 (bzw. 12) Monate, sonst Yahoo-Konsens
+            "up": rnd(((f.get("tgt_r") or f["tgt"]) / px - 1) * 100, 1) if (f.get("tgt_r") or f.get("tgt")) and px else None,
+            "upsrc": (f"{f['tgt_rm']}M/{f.get('tgt_rn')}" if f.get("tgt_r") else ("Y" if f.get("tgt") else None)),
             "rmean": rnd(f.get("rmean"), 2), "nan": f.get("nan"),
             "pm": rnd((f.get("pm") or 0) * 100, 1) if f.get("pm") is not None else None,
             "er": f.get("er"), "src": u.get("src", []), "det": det, "wl": s in watch, "i": u.get("i") or _INV_ISIN.get(s),

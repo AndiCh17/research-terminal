@@ -691,7 +691,7 @@ V.DES = async () => {
   const pctKeys=["Div.-Rendite %","Ausschüttungsquote","Bruttomarge","Op. Marge","Nettomarge","EK-Rendite"];
   const sv=(k,v)=>{ if(v==null) return "–"; if(k==="Div.-Rendite %") return fmt(v>1?v:v*100,2)+" %"; if(pctKeys.includes(k)) return fmt(v*100,1)+" %";
     if(["Marktkap.","Unternehmenswert","Ø Volumen","Aktien ausst."].includes(k)) return big(v); return fmt(v,2); };
-  const up = an.target&&t.price ? (an.target/t.price-1)*100 : null;
+  const T_=tgtOf(t), up = T_ ? (T_.t/t.price-1)*100 : null;
   const ratingDe={strong_buy:"Starker Kauf",buy:"Kaufen",hold:"Halten",underperform:"Untergewichten",sell:"Verkaufen",none:"–"};
   let finHtml = noData("Bilanzdaten");
   if(f && f.years?.length){
@@ -712,7 +712,8 @@ V.DES = async () => {
       ${panel("Analysten & Stimmung", `<div class="kv" style="grid-template-columns:1fr">
           <div><span>Konsens</span><b class="amb">${esc(ratingDe[an.rating]||an.rating||"–")}</b></div>
           <div><span>Anzahl Analysten</span>${fmt(an.n,0)}</div>
-          <div><span title="Durchschnittliches Kursziel aller Analysten laut Yahoo Finance (Konsens)">Kursziel Ø (Konsens)</span><span>${fmt(an.target)} ${esc(t.currency||"")} <span class="${cls(up)}">${up!=null?"("+pct(up,1)+")":""}</span></span></div>
+          <div><span title="${esc(T_?T_.src:"")}">Kursziel${T_?` <span class="dim" style="font-size:11px">(${esc(T_.short)})</span>`:""}</span><span>${T_?fmt(T_.t)+" "+esc(t.currency||""):"–"} <span class="${cls(up)}">${up!=null?"("+pct(up,1)+")":""}</span></span></div>
+          ${T_&&T_.recent&&an.target?`<div><span class="dim">Konsens Yahoo (${fmt(an.n,0)} Analysten)</span><span class="dim">${fmt(an.target)}</span></div>`:""}
           <div><span>Spanne</span>${fmt(an.low)} – ${fmt(an.high)}</div>${fxNote?`<div><span class="dim" style="font-size:11px">Hinweis</span><span class="dim" style="font-size:11px;text-align:right">${esc(fxNote)}</span></div>`:""}
           <div><span>52W Spanne</span>${fmt(st["52W Tief"])} – ${fmt(st["52W Hoch"])}</div>
           <div><span>News-Stimmung (FinBERT) <button class="info" data-info="sent">ⓘ</button></span>${sentScore(t.sentiment?.score)}</div>
@@ -1146,9 +1147,8 @@ function peerGroup(sym){
 function peerCompare(sym){
   const g = peerGroup(sym); if(!g || g.peers.length<3) return `<div class="dim">Für den Branchenvergleich fehlen noch Kennzahlen der Vergleichsunternehmen – der Nachtlauf ergänzt sie.</div>`;
   let {me, peers, label} = g;
-  const td_=D.tick&&D.tick[sym], an_=td_&&td_.analyst;
-  if(an_&&an_.target&&td_.price&&an_.target/td_.price>0.1&&an_.target/td_.price<4){
-    const me2={...me, up:(an_.target/td_.price-1)*100}; peers=peers.map(r=>r===me?me2:r); me=me2; }
+  const td_=D.tick&&D.tick[sym], T2=td_&&tgtOf(td_);
+  if(T2){ const me2={...me, up:(T2.t/td_.price-1)*100}; peers=peers.map(r=>r===me?me2:r); me=me2; }
   const top = [...peers].sort((a,b)=>(b.mcap||0)-(a.mcap||0)).slice(0,12);
   if(!top.includes(me)) top.push(me);
   const cols = [["ni","Gewinn €",v=>big(v)],["eg","Gewinnwachst. J/J",v=>pct(v,1)],["feg","erw. EPS-Wachst.",v=>pct(v,1)],["pe","KGV",v=>fmt(v,1)],["fpe","KGV erw.",v=>fmt(v,1)],["dy","Div. %",v=>v!=null?fmt(v,2):"–"],["up","Kursziel-Pot.",v=>pct(v,1)],["rmean","Analysten",v=>RMEAN(v)]];
@@ -1167,7 +1167,7 @@ function peerCompare(sym){
     ${top.map(r=>`<tr class="click" data-sym="${esc(r.s)}" style="${r===me?"background:var(--hl)":""}"><td class="l nm"><span class="sym">${esc(r.s)}</span> ${esc(r.n)}</td><td>${big(r.mcap)}</td>${cols.map(([k,,f])=>td(r,k,f)).join("")}</tr>`).join("")}
     <tr style="border-top:2px solid var(--amber)"><td class="l amb">Median der Gruppe</td><td>${big(median(peers.map(r=>r.mcap)))}</td>${cols.map(([k,,f])=>`<td class="amb">${k==="rmean"?RMEAN(med[k]):f(med[k])}</td>`).join("")}</tr>
     </tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:6px">Gewinn = Nettogewinn der letzten 12 Monate, in EUR umgerechnet. Gewinnwachstum = letztes Quartal ggü. Vorjahresquartal. Erwartetes EPS-Wachstum = Konsens-Gewinn je Aktie der nächsten 12 Monate ggü. den letzten 12 Monaten. Kursziel-Potenzial = durchschnittliches Analysten-Kursziel ggü. aktuellem Kurs. Quelle: Yahoo Finance.</p>`;
+    <p class="dim" style="font-size:11px;margin-top:6px">Gewinn = Nettogewinn der letzten 12 Monate, in EUR umgerechnet. Gewinnwachstum = letztes Quartal ggü. Vorjahresquartal. Erwartetes EPS-Wachstum = Konsens-Gewinn je Aktie der nächsten 12 Monate ggü. den letzten 12 Monaten. Kursziel-Potenzial = Median der Analysten-Kursziele der letzten 6 Monate (mind. 3 Häuser, sonst 12 Monate, sonst Yahoo-Konsens) ggü. aktuellem Kurs. Quelle: Yahoo Finance.</p>`;
 }
 
 /* --- Einzelne Analystenmeinungen --- */
@@ -1177,6 +1177,14 @@ const GRADE_DE = {"strong buy":"Starker Kauf","buy":"Kaufen","outperform":"Über
 const ACT_DE = {up:["Hochgestuft","up"], down:["Abgestuft","dn"], init:["Neu aufgenommen","amb"], main:["Bestätigt","dim"], reit:["Bestätigt","dim"]};
 const gradeDe = g => g ? (GRADE_DE[String(g).toLowerCase()] || g) : "";
 const gradeCls = g => { const x=gradeDe(g); return /Kauf|Übergew|Aufstock|Positiv/.test(x)?"up":/Untergew|Verkauf|Reduz|Negativ/.test(x)?"dn":""; };
+/* Einheitliches Kursziel fürs Kurspotenzial: Analystenmeldungen der letzten 6 (bzw. 12) Monate, je Haus das letzte Ziel (Median),
+   mind. 3 Häuser – sonst Yahoo-Konsens. Gleiche Regel wie im Datenlauf (Universum, Durchblick, Branchenvergleich). */
+function tgtOf(t){
+  const an=t&&t.analyst||{}, px=t&&t.price, ok=v=>v&&px&&v/px>0.1&&v/px<4;
+  if(an.recent&&ok(an.recent.t)) return {t:an.recent.t, src:`Median von ${an.recent.n} Analystenzielen der letzten ${an.recent.m} Monate`, short:`${an.recent.m} Mon., ${an.recent.n} Häuser`, recent:true};
+  if(ok(an.target)) return {t:an.target, src:"Konsens laut Yahoo Finance (Alter der Einzelziele unbekannt)", short:"Konsens Yahoo", recent:false};
+  return null;
+}
 function analystHtml(t){
   const A=(t.actions||[]).filter(a=>a.firm);
   if(!A.length) return `<div class="dim">Für diesen Titel führt Yahoo Finance keine einzelnen Analystenmeinungen (vor allem bei europäischen und kleineren Werten lückenhaft). Der Konsens steht oben unter „Analysten &amp; Stimmung“.</div>`;
@@ -1188,8 +1196,7 @@ function analystHtml(t){
   const cnt={up:0,hold:0,dn:0}; L.forEach(a=>{ const c=gradeCls(a.to); cnt[c==="up"?"up":c==="dn"?"dn":"hold"]++; });
   // Kursziele: nur jüngere Meldungen – ältere Ziele stammen oft aus einer Zeit mit ganz anderem Kurs (z. B. vor einem starken Anstieg)
   const ago=m=>{ const d=new Date(); d.setMonth(d.getMonth()-m); return d; };
-  let win=3, tg=L.filter(a=>a.pt&&new Date(a.d)>=ago(3));
-  if(tg.length<3){ win=6; tg=L.filter(a=>a.pt&&new Date(a.d)>=ago(6)); }
+  let win=6, tg=L.filter(a=>a.pt&&new Date(a.d)>=ago(6));
   if(tg.length<3){ win=12; tg=L.filter(a=>a.pt); }
   tg.sort((a,b)=>a.pt-b.pt);
   const old=L.filter(a=>a.pt&&new Date(a.d)<ago(win)).length;
