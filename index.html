@@ -2491,7 +2491,7 @@ V.BANK.after = el => {
   const q=el.querySelector("#bq"); q.onchange=()=>{ bankQ=q.value; render(); };
 };
 /* --- Datenstatus: Stand je Datenquelle, Positions-Stichtage, Fonds-Kurse/-Kosten, Warnungen --- */
-let statTab = "quellen";
+let statTab = "qs";
 V.STATUS = async () => {
   const st = await lazy("status");
   if (!st) return panel("Datenstatus", noData("Statusdaten (erscheinen nach dem nächsten Lauf)"));
@@ -2503,14 +2503,22 @@ V.STATUS = async () => {
   const tag = (txt, a) => `<span class="sent ${a}">${txt}</span>`;
   const FN = {market:"Märkte & Watchlist",universe:"Aktienuniversum",news:"News & Stimmung",calendar:"Kalender",macro:"Makrodaten",bonds:"Bundesanleihen",etfs:"ETFs (Kurse, TER)",fonds:"Fonds (NAV, Gebühren)",holdings:"Positionen ETFs/Fonds",history:"Kursverläufe",long:"Langfrist-Historie",marktupdate:"Marktupdate",zertifikate:"Zertifikate",anleihen:"Bank-/Wohnbauanleihen"};
   const LIM = {market:[1.5,26],news:[1.5,26],universe:[26,60],etfs:[1.5,26],fonds:[1.5,26],history:[26,60],holdings:[26,60],calendar:[26,60],macro:[26,72],bonds:[26,72],long:[200,400],marktupdate:[200,400],zertifikate:[26,60],anleihen:[26,60]};
-  const tabs = `<div class="btns" id="stT" style="margin-bottom:8px">${[["quellen","Quellen & Läufe"],["etf","ETF-Positionen"],["fonds","Fonds"]].map(([k,l])=>`<button data-t="${k}" class="${k===statTab?"on":""}" style="padding:4px 12px;font-size:12px">${l}</button>`).join("")}</div>`;
+  const tabs = `<div class="btns" id="stT" style="margin-bottom:8px">${[["qs","Datenqualität"],["quellen","Quellen & Läufe"],["etf","ETF-Positionen"],["fonds","Fonds"]].map(([k,l])=>`<button data-t="${k}" class="${k===statTab?"on":""}" style="padding:4px 12px;font-size:12px">${l}</button>`).join("")}</div>`;
   const head = `<div class="tiles" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:10px">
     <div class="tile" style="cursor:default"><div class="t"><span>Letzter Lauf</span></div><div class="v" style="font-size:16px">${ageTxt(ageH(st.updated))}</div><div class="dim" style="font-size:11px">${st.mode==="nightly"?"Nachtlauf":"Schnelllauf"} · ${fmt(st.min,1)} Min.</div></div>
     <div class="tile" style="cursor:default"><div class="t"><span>Letzter Nachtlauf</span></div><div class="v" style="font-size:16px">${st.nightly&&st.nightly.t?ageTxt(ageH(st.nightly.t)):"–"}</div><div class="dim" style="font-size:11px">${st.nightly&&st.nightly.min?fmt(st.nightly.min,0)+" Min.":""}</div></div>
     <div class="tile" style="cursor:default"><div class="t"><span>Aktienuniversum</span></div><div class="v" style="font-size:16px">${fmt(st.universe,0)}</div><div class="dim" style="font-size:11px">${fmt(st.details,0)} Detailseiten · ${fmt(st.extra,0)} Zusatztitel</div></div>
     <div class="tile" style="cursor:default"><div class="t"><span>Warnungen (letzter Lauf)</span></div><div class="v" style="font-size:16px;color:${(st.warn||[]).length?"var(--amber)":"var(--up)"}">${(st.warn||[]).length}</div></div></div>`;
   let body = "";
-  if (statTab==="quellen") {
+  if (statTab==="qs") {
+    const q=st.qs; if(!q) body=panel("Datenqualität", `<div class="empty">Die Prüfung läuft ab dem nächsten Datenlauf mit.</div>`);
+    else { const kats=[...new Set(q.items.map(i=>i.k))];
+      body=panel(`Datenqualität <span class="dim">· ${q.warn} Auffälligkeiten · ${q.info} Hinweise · geprüft ${new Date(q.updated).toLocaleString("de-AT")}</span>`,
+        kats.map(k=>{ const it=q.items.filter(i=>i.k===k).sort((a,b)=>(a.l==="warn"?0:1)-(b.l==="warn"?0:1));
+          return `<div style="margin-bottom:14px"><div style="font-family:var(--head);font-weight:600;margin-bottom:4px">${esc(k)} <span class="dim" style="font-weight:400">· ${it.filter(i=>i.l==="warn").length} Auffälligkeiten, ${it.filter(i=>i.l!=="warn").length} Hinweise</span></div>
+            <table><tbody>${it.slice(0,80).map(i=>`<tr><td class="l" style="width:90px">${tag(i.l==="warn"?"PRÜFEN":"HINWEIS", i.l==="warn"?"negative":"neutral")}</td><td class="l nm" style="max-width:340px;white-space:normal">${esc(i.o)}</td><td class="l dim" style="white-space:normal">${esc(i.t)}</td></tr>`).join("")}</tbody></table>${it.length>80?`<div class="dim" style="font-size:11px">… und ${it.length-80} weitere</div>`:""}</div>`; }).join("")
+        +`<p class="dim" style="font-size:11px">Automatische Plausibilitätsprüfung bei jedem Datenlauf: unplausible Kennzahlen (KGV, Kurspotenzial, Dividende), Kurssprünge, veraltete Kurse und Berichte, fehlende Bestände, Abdeckung, Aktienquote passend zur Fondsart, Anleihenkennzahlen, Zertifikatsrenditen. „Prüfen“ = wahrscheinlich ein Datenfehler; „Hinweis“ = Lücke oder Einschränkung.</p>`); }
+  } else if (statTab==="quellen") {
     body = `<div class="grid g32"><div>${panel("Datenquellen", `<table><thead><tr><th class="l">Bereich</th><th class="l">Stand</th><th>Alter</th><th></th></tr></thead><tbody>${Object.entries(st.files||{}).map(([k,t])=>{ const h=ageH(t), l=LIM[k]||[26,72];
         return `<tr><td class="l">${esc(FN[k]||k)}</td><td class="l dim">${t?new Date(t).toLocaleString("de-AT"):"–"}</td><td>${ageTxt(h)}</td><td>${tag(h==null?"?":h>l[1]?"ALT":h>l[0]?"OK*":"AKTUELL", amp(h,l[0],l[1]))}</td></tr>`; }).join("")}</tbody></table>
         <p class="dim" style="font-size:11px;margin-top:6px">Schnelllauf werktags alle 30 Minuten (6–22 Uhr UTC), Wochenende 2×, Nachtlauf täglich 01:15 UTC. OK* = noch im Rahmen (z. B. außerhalb der Handelszeiten).</p>`)}</div>

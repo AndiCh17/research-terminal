@@ -4110,6 +4110,111 @@ def main():
     log(f"Fertig nach {elapsed_min():.1f} Min. · Universum {len(rows)} · Detailseiten {len(meta_map)}")
 
 
+def quality_check() -> dict:
+    """Plausibilitätsprüfung über alle Datenarten – Ergebnis in der Ansicht STATUS und als Zusammenfassung im Lauf-Protokoll
+    (nur öffentliche Marktdaten: Ticker, Fonds- und Produktnamen)."""
+    iss: list[dict] = []
+    add = lambda kat, obj, txt, lvl="warn": iss.append({"k": kat, "o": obj, "t": txt, "l": lvl})  # noqa: E731
+    def age_days(d):
+        try:
+            if re.match(r"\d\d\.\d\d\.\d{4}", str(d)):
+                d = datetime.strptime(str(d)[:10], "%d.%m.%Y").replace(tzinfo=NOW.tzinfo)
+            else:
+                d = datetime.fromisoformat(str(d)[:19]).replace(tzinfo=NOW.tzinfo)
+            return (NOW - d).days
+        except Exception:
+            return None
+    # Aktien (Universum)
+    uni = (load(DATA / "universe.json") or {}).get("rows", [])
+    fund = load(DATA / "fundamentals.json") or {}
+    n_old = 0
+    for r in uni:
+        s_ = r.get("s")
+        if r.get("px") is None:
+            add("Aktie", s_, "kein Kurs", "info"); continue
+        if r.get("chg") is not None and abs(r["chg"]) > 40:
+            add("Aktie", s_, f"Tagesveränderung {r['chg']:+.1f} % – Kursfehler oder Kapitalmaßnahme?")
+        if r.get("pe") is not None and not (0.5 < r["pe"] < 400):
+            add("Aktie", s_, f"KGV {r['pe']} unplausibel")
+        if r.get("up") is not None and not (-80 < r["up"] < 250):
+            add("Aktie", s_, f"Kurspotenzial {r['up']:+.0f} % unplausibel")
+        if r.get("dy") is not None and r["dy"] > 20:
+            add("Aktie", s_, f"Dividendenrendite {r['dy']} % unplausibel")
+        if r.get("hi") and r["px"] > r["hi"] * 1.6:
+            add("Aktie", s_, f"Kurs {r['px']} weit über dem 52-Wochen-Hoch {r['hi']} – Währung/Split?")
+        f_ = fund.get(s_) or {}
+        a_ = age_days(f_.get("upd")) if f_.get("upd") else None
+        if a_ is not None and a_ > 21:
+            n_old += 1
+    if n_old:
+        add("Aktie", f"{n_old} Titel", "Kennzahlen älter als 21 Tage (Nachtlauf schafft sie nicht rechtzeitig)", "info")
+    # ETFs
+    meta = (load(DATA / "holdings.json") or {}).get("meta") or {}
+    for e in (load(DATA / "etfs.json") or {}).get("etfs", []):
+        n_ = e.get("name") or e["isin"]
+        if not e.get("px"):
+            add("ETF", n_, "kein Kurs")
+        if e.get("ter") is None:
+            add("ETF", n_, "keine TER", "info")
+        if e.get("y1") is not None and abs(e["y1"]) > 150:
+            add("ETF", n_, f"1-Jahres-Performance {e['y1']:+.0f} % unplausibel")
+        m_ = meta.get(e["isin"]) or {}
+        if not m_:
+            add("ETF", n_, "kein Bestand für den Durchblick", "info")
+        else:
+            st_ = m_.get("rest_stichtag") or m_.get("stichtag")
+            a_ = age_days(st_) if st_ and m_.get("art") in ("bericht", "factsheet+bericht") else None
+            if a_ is not None and a_ > 300:
+                add("ETF", n_, f"Bestand laut Bericht per {st_} – älter als 10 Monate")
+            if m_.get("n") and m_.get("hit") is not None and m_["n"] >= 20 and m_["hit"] / m_["n"] < 0.6:
+                add("ETF", n_, f"nur {m_['hit']} von {m_['n']} Positionen zugeordnet", "info")
+        if e.get("meldefonds") is None:
+            add("ETF", n_, "Meldefonds-Status ungeprüft", "info")
+    # Fonds
+    for f in (load(DATA / "fonds.json") or {}).get("fonds", []):
+        n_ = f["name"]
+        m_ = meta.get("F:" + n_) or {}
+        if f.get("isins") and not f.get("px"):
+            add("Fonds", n_, "kein Rücknahmepreis bei Yahoo")
+        a_ = age_days(f.get("pxd")) if f.get("pxd") else None
+        if a_ is not None and a_ > 7:
+            add("Fonds", n_, f"letzter Rücknahmepreis vom {f['pxd']} – älter als eine Woche")
+        if f.get("nav_thes") is False:
+            add("Fonds", n_, "Kursreihe einer ausschüttenden Tranche (keine thesaurierende bei Yahoo)", "info")
+        if not m_:
+            add("Fonds", n_, "kein Halbjahres-/Rechenschaftsbericht", "info" if not f.get("isins") else "warn")
+        else:
+            a_ = age_days(m_.get("stichtag"))
+            if a_ is not None and a_ > 300:
+                add("Fonds", n_, f"Bericht per {m_.get('stichtag')} – älter als 10 Monate")
+            aq = m_.get("aktien")
+            if aq is not None and f.get("kat") == "Aktien" and aq < 60:
+                add("Fonds", n_, f"Aktienfonds mit nur {aq:.0f} % Aktien laut Bericht – Bestand unvollständig?")
+            if aq is not None and f.get("kat") in ("Anleihen", "Geldmarkt") and aq > 15:
+                add("Fonds", n_, f"{f.get('kat')}fonds mit {aq:.0f} % Aktien laut Bericht")
+            b_ = m_.get("bond") or {}
+            if b_.get("y") is not None and not (-1 < b_["y"] < 12):
+                add("Fonds", n_, f"berechnete Anleihenrendite {b_['y']} % unplausibel")
+            if b_.get("d") is not None and not (0 <= b_["d"] < 20):
+                add("Fonds", n_, f"berechnete Duration {b_['d']} unplausibel")
+        ps = f.get("ps") or {}
+        if ps.get("duration") is not None and not (0 <= ps["duration"] < 20):
+            add("Fonds", n_, f"Produktblatt-Duration {ps['duration']} unplausibel")
+    # Zertifikate
+    zr = (load(DATA / "zertifikate.json") or {}).get("rows", [])
+    for z in zr:
+        if z.get("maxp") is not None and not (-60 < z["maxp"] < 60):
+            add("Zertifikat", z.get("n") or z["isin"], f"max. Rendite p.a. {z['maxp']} % unplausibel")
+    nz = sum(1 for z in zr if not z.get("detail"))
+    if nz:
+        add("Zertifikat", f"{nz} Produkte", "noch ohne Eckdaten (werden rotierend nachgeladen)", "info")
+    w_ = [i for i in iss if i["l"] == "warn"]
+    log(f"Datenqualität: {len(w_)} Auffälligkeiten, {len(iss) - len(w_)} Hinweise")
+    for i in w_[:60]:
+        log(f"  QS {i['k']}: {i['o']} – {i['t']}")
+    return {"updated": NOW.isoformat(), "warn": len(w_), "info": len(iss) - len(w_), "items": iss[:600]}
+
+
 def build_status(uni_n: int, details_n: int):
     """Datenstatus für die Ansicht STATUS: Stand je Datei, Abdeckung der Positionen, Fonds-Kurse/-Kosten, Warnungen dieses Laufs."""
     files = {}
@@ -4137,7 +4242,8 @@ def build_status(uni_n: int, details_n: int):
            "isins": len(f.get("isins") or [])} for f in fonds]
     save(DATA / "status.json", {"updated": NOW.isoformat(), "mode": MODE, "min": rnd(elapsed_min(), 1), "files": files,
                                 "universe": uni_n, "details": details_n, "extra": len(h.get("extra") or []), "warn": WARNINGS[:40],
-                                "nightly": last_n, "runs": runs, "etfs": et, "fonds": fo}, quiet=True)
+                                "nightly": last_n, "runs": runs, "etfs": et, "fonds": fo,
+                                "qs": safe(quality_check, None, "Datenqualität")}, quiet=True)
 
 
 if __name__ == "__main__":
