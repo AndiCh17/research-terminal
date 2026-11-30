@@ -2839,6 +2839,10 @@ def manual_holdings(isin: str) -> tuple[list[dict], str | None]:
         m = re.search(r"(\d{1,2})[./](\d{1,2})[./](\d{4})|(\d{4})-(\d\d)-(\d\d)|(\d{1,2}) (\w{3})\w* (\d{4})", " ".join(str(c) for c in r))
         if m:
             stand = m.group(0)
+            if m.group(1) and "/" in stand:  # US-Format m/d/yyyy (VanEck)
+                stand = f"{int(m.group(2)):02d}.{int(m.group(1)):02d}.{m.group(3)}"
+            elif m.group(4):
+                stand = f"{m.group(6)}.{m.group(5)}.{m.group(4)}"
             break
     hi = next((i for i, r in enumerate(rows[:30]) if any(re.search(r"(?i)^(name|holding|security|wertpapier|bezeichnung)", str(c).strip()) for c in r)
                and any(re.search(r"(?i)weight|gewicht|% of|anteil|net assets|%", str(c)) for c in r)), None)
