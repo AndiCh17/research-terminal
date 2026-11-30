@@ -177,9 +177,15 @@
   },
   "news_queries": [
     "stock market",
+    "Wall Street stocks",
+    "European stocks",
     "ECB interest rates",
     "Federal Reserve",
-    "European stocks"
+    "bond yields",
+    "inflation economy",
+    "oil prices",
+    "gold price",
+    "China economy"
   ],
   "news_per_ticker": 8,
   "sentiment_model": "ProsusAI/finbert",

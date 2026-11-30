@@ -506,7 +506,7 @@ def yahoo_news(t: yf.Ticker, sym: str, n: int):
     return items
 
 
-def write_briefing(market: dict, movers: list, calendar: dict, rows: list[dict]):
+def write_briefing(market: dict, movers: list, calendar: dict, rows: list[dict], general: list | None = None):
     """Kompakte Datei fürs Morgen-Briefing: ausschließlich öffentliche Marktdaten (keine Kunden-, keine RR-Inhalte).
     Liegt unverschlüsselt unter data/public/briefing.json, damit die geplante Claude-Aufgabe sie lesen kann."""
     today = NOW.astimezone(timezone(timedelta(hours=1))).date()
@@ -523,12 +523,48 @@ def write_briefing(market: dict, movers: list, calendar: dict, rows: list[dict])
         if a.get("d", "") >= cut and (r.get("mcap") or 0) >= 2e10 and (a.get("act") in ("up", "down") or (ch is not None and abs(ch) >= 10)):
             big.append({**a, "n": a.get("n") or r.get("n"), "chgPt": rnd(ch, 1), "mcapEUR": r.get("mcap")})
     big.sort(key=lambda a: (a.get("d", ""), abs(a.get("chgPt") or 0)), reverse=True)
+    # Allgemeine Nachrichten der letzten 36 Stunden mit FinBERT-Einschätzung (englische Schlagzeilen, Google News)
+    lim = (NOW - timedelta(hours=36)).isoformat()
+    gen = [g for g in (general or []) if (g.get("published") or "") >= lim] or (general or [])[:20]
+    gen = sorted(gen, key=lambda g: g.get("published") or "", reverse=True)
+    def mood(items):
+        sc = [i["sentiment"] for i in items if (i.get("sentiment") or {}).get("score") is not None]
+        if not sc:
+            return None
+        cnt = {k: sum(1 for x in sc if x["label"] == k) for k in ("positive", "neutral", "negative")}
+        avg = sum(x["value"] for x in sc) / len(sc)
+        return {"n": len(sc), "positiv": cnt["positive"], "neutral": cnt["neutral"], "negativ": cnt["negative"], "schnitt": rnd(avg, 3),
+                "tendenz": "positiv" if avg > 0.15 else "negativ" if avg < -0.15 else "gemischt/neutral"}
+    topics = {}
+    for g in gen:
+        topics.setdefault(g.get("topic") or "allgemein", []).append(g)
+    hist = aggregate_sentiment(general or []) if general else None
+    # Marktbreite und Sektoren heute (Universum, ab 2 Mrd. € Marktwert)
+    live = [r for r in rows if r.get("chg") is not None and (r.get("mcap") or 0) >= 2e9]
+    breite = None
+    if live:
+        up = sum(1 for r in live if r["chg"] > 0)
+        breite = {"titel": len(live), "steigend": up, "fallend": sum(1 for r in live if r["chg"] < 0),
+                  "median": rnd(float(pd.Series([r["chg"] for r in live]).median()), 2)}
+    sek = {}
+    for r in live:
+        if r.get("sec"):
+            sek.setdefault(r["sec"], []).append(r["chg"])
+    sektoren = sorted([{"sektor": k, "median": rnd(float(pd.Series(v).median()), 2), "n": len(v)} for k, v in sek.items() if len(v) >= 10],
+                      key=lambda x: x["median"], reverse=True)
     out = {
         "updated": NOW.isoformat(), "hinweis": "Öffentliche Marktdaten aus dem Research-Terminal (Yahoo Finance u. a.), verzögert.",
+        "news": [{"title": g["title"], "source": g.get("source"), "link": g.get("link"), "published": g.get("published"),
+                  "thema": g.get("topic"), "finbert": (g.get("sentiment") or {}).get("label"), "wert": (g.get("sentiment") or {}).get("value")}
+                 for g in gen[:25]],
+        "stimmung": {"heute": mood(gen), "themen": {k: mood(v) for k, v in topics.items()},
+                     "14_tage": hist, "modell": "FinBERT (ProsusAI/finbert) auf englischen Schlagzeilen; Wert = P(positiv) − P(negativ)"},
+        "breite": breite, "sektoren": sektoren,
         "indices": [{k: q.get(k) for k in ("sym", "name", "price", "chgPct", "ytd", "date")} for q in market.get("indices", [])],
         "markets": [{k: q.get(k) for k in ("sym", "name", "price", "chgPct", "ytd", "date")} for q in market.get("markets", [])],
         "movers": [{"s": m["s"], "n": m.get("n"), "chg": m.get("chg"), "dir": m.get("dir"),
-                    "news": [{"title": x["title"], "source": x.get("source"), "link": x.get("link")} for x in (m.get("news") or [])[:3]]}
+                    "news": [{"title": x["title"], "source": x.get("source"), "link": x.get("link"),
+                              "finbert": (x.get("sentiment") or {}).get("label")} for x in (m.get("news") or [])[:3]]}
                    for m in movers or []],
         "termine": ev[:25],
         "analysten": big[:15],
@@ -3969,7 +4005,7 @@ def main():
         n["sentiment"] = sc
     by_date = lambda n: n.get("published") or ""  # noqa: E731
     summary = {s: d["sentiment"] for s, d in details.items()}
-    movers = safe(lambda: mover_news(rows, sent), [], "News der Top-Mover")
+    movers = safe(lambda: mover_news(rows, sent, k=5), [], "News der Top-Mover")
     save(DATA / "news.json", {
         "updated": NOW.isoformat(), "model": CFG.get("sentiment_model") if sent.pipe else None,
         "method": {"halfLifeDays": HALF_LIFE_DAYS, "windowDays": WINDOW_DAYS},
@@ -3977,7 +4013,7 @@ def main():
         "tickers": sorted([n for d in details.values() for n in d["news"]], key=by_date, reverse=True)[:250],
         "summary": summary, "movers": movers,
     })
-    safe(lambda: write_briefing(market, movers, calendar, rows), None, "Briefing-Datei")
+    safe(lambda: write_briefing(market, movers, calendar, rows, general), None, "Briefing-Datei")
     save(DATA / "meta.json", {"updated": NOW.isoformat(), "mode": MODE, "tickers": meta_map,
                               "universe": len(rows), "details": len(meta_map), "marktupdate": len(editions)})
     safe(lambda: build_status(len(rows), len(meta_map)), None, "Datenstatus")
