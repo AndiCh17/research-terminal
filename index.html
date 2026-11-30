@@ -9,23 +9,37 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="manifest" href="assets/manifest.webmanifest">
-<meta name="theme-color" content="#0b0d10">
+<meta name="theme-color" content="#E9EEF2">
+<script>try{if(localStorage.getItem("rt_theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Terminal">
 <style>
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/space-grotesk-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/space-grotesk-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:100 800;font-display:swap;src:url(fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:100 800;font-display:swap;src:url(fonts/jetbrains-mono-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-:root{
-  --bg:#0d1117;--panel:#141922;--panel2:#1a202a;--line:#272e3a;--line2:#1e242e;
-  --amber:#e0b25a;--amber2:#f0cd8a;--txt:#e7eaf0;--dim:#9aa3b2;--dim2:#6c7686;
-  --up:#3fcf8e;--dn:#f07a7d;--blue:#7cb0ff;--hl:rgba(224,178,90,.08);--acc:#7cb0ff;--accbg:rgba(124,176,255,.12);
-  --violet:#b39dff;--cyan:#5fd4c8;
+:root{ /* Design „Glacier“ (hell) */
+  --bg:#E9EEF2;--panel:#F8FAFB;--panel2:#EEF3F6;--line:#D3DCE3;--line2:#E0E7EC;
+  --amber:#0E7C86;--amber2:#0A6770;--txt:#17242E;--txt2:#2C3B46;--dim:#4F5F6B;--dim2:#5E6E7A;
+  --up:#0E7A5A;--dn:#B4472E;--blue:#3A5BA0;--hl:rgba(14,124,134,.09);--acc:#0E7C86;--accbg:rgba(14,124,134,.10);
+  --violet:#6D55C7;--cyan:#0E8A94;
+  --grid:#DCE3E9;--ref:#8A98A3;--hdr:rgba(233,238,242,.92);--navbg:rgba(248,250,251,.97);--hover:rgba(14,124,134,.05);--shadow:rgba(23,36,46,.16);
+  --upbg:rgba(14,122,90,.12);--dnbg:rgba(180,71,46,.12);--neubg:rgba(79,95,107,.10);--hlbd:rgba(14,124,134,.35);
+  --head:"Space Grotesk","Inter",system-ui,sans-serif;
   --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
   --mono:"JetBrains Mono","SF Mono","Cascadia Mono",Consolas,monospace;
   --r:10px;
+}
+:root[data-theme="dark"]{ /* Design „Glacier Nacht“ */
+  --bg:#0F1A21;--panel:#15232C;--panel2:#1B2B35;--line:#263843;--line2:#1E2E38;
+  --amber:#2BB5BF;--amber2:#6FD3DA;--txt:#E3EDF2;--txt2:#C9D6DD;--dim:#93A6B1;--dim2:#7E929E;
+  --up:#3CCB9C;--dn:#F08A6E;--blue:#8FA9E6;--hl:rgba(43,181,191,.10);--acc:#2BB5BF;--accbg:rgba(43,181,191,.13);
+  --violet:#B39DFF;--cyan:#5FD4C8;
+  --grid:#1F2F39;--ref:#6F818C;--hdr:rgba(15,26,33,.92);--navbg:rgba(21,35,44,.97);--hover:rgba(255,255,255,.03);--shadow:rgba(0,0,0,.5);
+  --upbg:rgba(60,203,156,.14);--dnbg:rgba(240,138,110,.15);--neubg:rgba(255,255,255,.07);--hlbd:rgba(43,181,191,.45);
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.55 var(--sans);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
@@ -37,11 +51,11 @@ a:hover{text-decoration:underline}
 button{font:inherit;cursor:pointer}
 
 /* --- Kopfzeile: Logo · Menügruppen · Befehlszeile · Uhr --- */
-header{position:sticky;top:0;z-index:30;background:rgba(13,17,23,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:30;background:var(--hdr);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;gap:14px;padding:8px 16px}
 .logo{display:flex;align-items:center;gap:9px;text-decoration:none!important;color:var(--txt);flex:0 0 auto}
-.logo img{display:block;border-radius:8px}
-.logo span{font-size:11px;line-height:1.15;font-weight:600;letter-spacing:.4px;color:var(--dim)}
+.logo img{display:block}
+.logo span{font-family:var(--head);font-size:12px;line-height:1.1;font-weight:600;letter-spacing:.2px;color:var(--txt)}.logo span b{color:var(--amber);font-weight:700}
 .cmd{flex:1;max-width:520px;margin-left:auto;display:flex;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:9px;position:relative}
 .cmd:focus-within{border-color:var(--acc)}
 .cmd span{color:var(--dim2);padding:0 4px 0 11px;font:600 13px var(--mono)}
@@ -49,7 +63,7 @@ header{position:sticky;top:0;z-index:30;background:rgba(13,17,23,.92);backdrop-f
 .cmd input::placeholder{color:var(--dim2);text-transform:none;font-family:var(--sans)}
 .go{background:transparent;color:var(--acc);border:0;border-left:1px solid var(--line);padding:8px 14px;font-weight:650;border-radius:0 9px 9px 0}
 .go:hover{background:var(--accbg)}
-.sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,.55);background:var(--panel2);border:1px solid var(--line);display:none;max-height:320px;overflow:auto;z-index:5}
+.sugg{position:absolute;top:calc(100% + 6px);left:0;right:0;border-radius:10px;box-shadow:0 16px 40px var(--shadow);background:var(--panel2);border:1px solid var(--line);display:none;max-height:320px;overflow:auto;z-index:5}
 .sugg div{padding:7px 12px;cursor:pointer;display:flex;gap:12px}
 .sugg div:hover,.sugg div.on{background:var(--accbg)}
 .sugg b{color:var(--acc);min-width:90px;font-family:var(--mono);font-weight:600}
@@ -63,7 +77,7 @@ header{position:sticky;top:0;z-index:30;background:rgba(13,17,23,.92);backdrop-f
 .ngb:hover,.ng.open .ngb{color:var(--txt);background:var(--panel2)}
 .ngb.on{color:var(--txt)}
 .ngb.on::after{content:"";position:absolute;left:12px;right:12px;bottom:-9px;height:2px;border-radius:2px;background:var(--amber)}
-.ddm{position:absolute;top:calc(100% + 8px);left:0;min-width:230px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px rgba(0,0,0,.55);padding:6px;display:none;z-index:40}
+.ddm{position:absolute;top:calc(100% + 8px);left:0;min-width:230px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 44px var(--shadow);padding:6px;display:none;z-index:40}
 .ng.open .ddm{display:block}
 @media (hover:hover) and (min-width:761px){.ng:hover .ddm{display:block}.ng:hover .ngb{color:var(--txt);background:var(--panel2)}.ddm::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}}
 .ddm button{display:flex;align-items:center;justify-content:space-between;width:100%;background:transparent;border:0;color:var(--txt);padding:8px 10px;border-radius:8px;font-size:13.5px;text-align:left}
@@ -84,7 +98,7 @@ main{padding:16px 20px;max-width:2240px;margin:0 auto}
 @media(max-width:1000px){.g2,.g3,.g32{grid-template-columns:1fr}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-width:0;overflow:hidden}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 16px;border-bottom:1px solid var(--line2)}
-.ph h2{margin:0;font-size:13.5px;font-weight:620;color:var(--txt);letter-spacing:.1px;display:flex;align-items:center;gap:8px}
+.ph h2{margin:0;font-family:var(--head);font-size:14px;font-weight:600;color:var(--txt);letter-spacing:.1px;display:flex;align-items:center;gap:8px}
 .ph h2::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--amber);flex:0 0 auto}
 .ph h2 .dim{font-weight:450;font-size:12.5px}
 .ph small{color:var(--dim2)}
@@ -95,7 +109,7 @@ table{width:100%;border-collapse:collapse}
 th{color:var(--dim2);font-weight:550;text-align:right;padding:7px 9px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none;font-size:11.5px;letter-spacing:.2px}
 th:first-child,td:first-child,th.l,td.l{text-align:left}
 td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line2);white-space:nowrap}
-tbody tr:hover td{background:rgba(255,255,255,.025)}
+tbody tr:hover td{background:var(--hover)}
 tbody tr:last-child td{border-bottom:0}
 tr.click{cursor:pointer}
 tr.click:hover td{background:var(--hl)}
@@ -104,7 +118,7 @@ tr.click:hover td{background:var(--hl)}
 .up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--dim)}.amb{color:var(--amber)}
 .chip{display:inline-block;padding:1px 9px;border:1px solid var(--line);border-radius:999px;font-size:11.5px;color:var(--dim)}
 .sent{display:inline-block;min-width:44px;text-align:center;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px}
-.sent.positive{background:rgba(63,207,142,.13);color:var(--up)}.sent.negative{background:rgba(240,122,125,.14);color:var(--dn)}.sent.neutral{background:rgba(255,255,255,.06);color:var(--dim)}
+.sent.positive{background:var(--upbg);color:var(--up)}.sent.negative{background:var(--dnbg);color:var(--dn)}.sent.neutral{background:var(--neubg);color:var(--dim)}
 
 /* Kacheln */
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
@@ -136,15 +150,15 @@ tr.click:hover td{background:var(--hl)}
 .btns{display:flex;flex-wrap:wrap;gap:4px}
 .btns button{background:transparent;border:1px solid var(--line);color:var(--dim);padding:4px 11px;font-size:12.5px;border-radius:999px}
 .btns button:hover{color:var(--txt);border-color:var(--dim2)}
-.btns button.on{color:var(--amber2);background:var(--hl);border-color:rgba(224,178,90,.55)}
-.desc{color:#c3c8d0;line-height:1.6;font-size:12px;max-height:180px;overflow:auto}
+.btns button.on{color:var(--amber2);background:var(--hl);border-color:var(--hlbd)}
+.desc{color:var(--txt2);line-height:1.6;font-size:12px;max-height:180px;overflow:auto}
 .bar{height:8px;border-radius:4px;overflow:hidden;background:#222935;position:relative}
 .bar i{position:absolute;top:0;bottom:0}
 
 /* Charts */
 .chart{position:relative;width:100%}
 .chart svg{display:block;width:100%}
-.chart .tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.5);padding:4px 8px;font-size:11px;white-space:nowrap;display:none;z-index:2}
+.chart .tip{position:absolute;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:4px;box-shadow:0 6px 18px var(--shadow);padding:4px 8px;font-size:11px;white-space:nowrap;display:none;z-index:2}
 .axis{fill:var(--dim2);font-size:10px;font-family:var(--sans);font-variant-numeric:tabular-nums}
 
 .empty{color:var(--dim);padding:30px;text-align:center}
@@ -234,7 +248,7 @@ tr.click:hover td{background:var(--hl)}
   .cmd input{font-size:16px;padding:7px 4px}      /* 16px verhindert das Zoomen auf iOS */
   .cmd input::placeholder{font-size:13px}
   .go{padding:7px 10px}
-  #logout{padding:5px 7px}
+  #logout,#themeBtn{padding:5px 7px}
   header{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg)}  /* sonst wären fixierte Leisten an die Kopfzeile gebunden */
   .scroll td:first-child,.scroll th:first-child{position:sticky;left:0;z-index:1;background:var(--panel);box-shadow:1px 0 0 var(--line2)}
   .scroll td.nm:first-child{max-width:160px!important;white-space:normal}
@@ -242,7 +256,7 @@ tr.click:hover td{background:var(--hl)}
   .cmd{min-width:0}
   .cmd input{min-width:0;width:100%}
   /* Menügruppen als Leiste am unteren Rand, Untermenü als Blatt darüber */
-  .nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:rgba(17,21,28,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:7px 6px max(8px, calc(env(safe-area-inset-bottom) - 6px))}
+  .nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:var(--navbg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:7px 6px max(8px, calc(env(safe-area-inset-bottom) - 6px))}
   .ng{position:static}
   .ngb{flex-direction:column;justify-content:center;gap:4px;width:100%;min-height:52px;padding:6px 2px;font-size:11.5px;font-weight:550;border-radius:12px}
   .ngb svg{width:25px;height:25px}
@@ -293,10 +307,13 @@ footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px sol
 #gate button{width:100%;background:var(--amber);color:#14110a;border:0;padding:11px;font-weight:700;border-radius:9px}
 #gate .err{color:var(--dn);font-size:12px;min-height:18px;margin-top:8px}
 #logout{background:none;border:1px solid var(--line);color:var(--dim);padding:6px 9px;border-radius:8px;display:none}
+#themeBtn{background:none;border:1px solid var(--line);color:var(--dim);padding:6px 8px;border-radius:8px;display:inline-flex;align-items:center;flex:0 0 auto}
+#themeBtn:hover,#logout:hover{color:var(--txt);border-color:var(--acc)}
+#themeBtn .sun{display:none}:root[data-theme="dark"] #themeBtn .sun{display:inline}:root[data-theme="dark"] #themeBtn .moon{display:none}
 .info{background:none;border:1px solid var(--line);border-radius:8px;color:var(--blue);font-size:12.5px;padding:4px 10px}
 .info:hover{border-color:var(--blue)}
 #modal{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.75);display:none;align-items:flex-start;justify-content:center;padding:40px 14px;overflow:auto}
-#modal .box{max-width:720px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;color:#d3d7de;font-size:13px}
+#modal .box{max-width:720px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;color:var(--txt2);font-size:13px}
 #modal h3{color:var(--amber);margin:0 0 10px;font-size:13px;letter-spacing:.5px}
 #modal h4{color:var(--txt);margin:14px 0 4px;font-size:12px}
 #modal p,#modal li{margin:4px 0;line-height:1.55}
@@ -310,13 +327,13 @@ footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px sol
 .cal-ev .t{font-size:10px;text-align:center;padding:1px 4px}
 .t-cb{background:#1b2a44;color:#8fc1ff}.t-earn{background:#2a2108;color:var(--amber2)}.t-exdiv{background:#0e2e18;color:var(--up)}.t-div{background:#1c1c1c;color:var(--dim)}
 .more{display:block;margin:10px auto 0;border-radius:8px;background:var(--panel2);border:1px solid var(--line);color:var(--amber);padding:6px 14px}
-.banner{background:rgba(224,178,90,.08);color:var(--amber2);border:1px solid rgba(224,178,90,.3);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:12.5px}
+.banner{background:var(--hl);color:var(--amber2);border:1px solid var(--hlbd);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:12.5px}
 </style>
 </head>
 <body>
 <header>
   <div class="top">
-    <a class="logo" href="#HOME" title="Übersicht"><img src="assets/icon.svg" alt="" width="28" height="28"><span>Research<br>Terminal</span></a>
+    <a class="logo" href="#HOME" title="Übersicht"><img src="assets/icon.svg" alt="" width="30" height="30"><span>Glacier<br><b>Research</b></span></a>
     <nav class="nav" id="fkeys">
       <div class="ng" data-g="mkt"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M3 21h18"/></svg><span>Märkte</span></button><div class="ddm"><div class="gh">Märkte</div><button data-v="HOME">Übersicht</button><button data-v="WEI">Märkte</button><button data-v="MKT">Marktupdate</button><button data-v="ECO">Makro</button><button data-v="TOP">News</button><button data-v="CAL">Kalender</button></div></div>
       <div class="ng" data-g="ana"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Analyse</span></button><div class="ddm"><div class="gh">Analyse</div><button data-v="DES">Aktie (Detail)</button><button data-v="SCR">Screener</button><button data-v="BRA">Branchen & Regionen</button><button data-v="CMP">Vergleich (Chart)</button><button data-v="KZV">Kennzahlenvergleich</button></div></div>
@@ -330,6 +347,7 @@ footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px sol
       <button class="go" type="submit">GO</button>
       <div class="sugg" id="sugg"></div>
     </form>
+    <button id="themeBtn" type="button" title="Hell/Dunkel umschalten" aria-label="Hell/Dunkel umschalten"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg></button>
     <button id="logout" title="Abmelden">⏻</button>
     <div class="clock"><b id="clk">--:--:--</b><br><span id="stamp">Daten: –</span></div>
   </div>
@@ -462,18 +480,18 @@ function lineChart(el, data, opt={}){
   const area = path + `L${X(x1).toFixed(1)},${H-pb}L${X(x0).toFixed(1)},${H-pb}Z`;
   let grid="";
   for (let i=0;i<=4;i++){ const v=mn+(mx-mn)*i/4, y=Y(v);
-    grid+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="#1f252e"/><text class="axis" x="${W-pr+6}" y="${y+3}">${opt.yfmt?opt.yfmt(v):fmt(v, Math.abs(mx)<10?2:Math.abs(mx)<1000?1:0)}</text>`; }
+    grid+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text class="axis" x="${W-pr+6}" y="${y+3}">${opt.yfmt?opt.yfmt(v):fmt(v, Math.abs(mx)<10?2:Math.abs(mx)<1000?1:0)}</text>`; }
   const span=(x1-x0)/864e5, tf = span>800 ? {year:"numeric"} : span>120 ? {month:"short",year:"2-digit"} : {day:"2-digit",month:"2-digit"};
   const nt = W<520 ? 3 : 5;
   for (let i=0;i<=nt;i++){ const t=x0+(x1-x0)*i/nt;
     grid+=`<text class="axis" x="${X(t)}" y="${H-6}" text-anchor="${i==0?"start":i==nt?"end":"middle"}">${new Date(t).toLocaleDateString("de-AT",tf)}</text>`; }
   const rv = opt.ref!=null ? opt.ref : 0;
-  const zero = (mn<rv&&mx>rv) ? `<line x1="${pl}" x2="${W-pr}" y1="${Y(rv)}" y2="${Y(rv)}" stroke="#777" stroke-dasharray="4 3"/><text class="axis" x="${pl+4}" y="${Y(rv)-4}">${opt.ref!=null?"Schwelle "+fmt(rv,0):""}</text>` : "";
+  const zero = (mn<rv&&mx>rv) ? `<line x1="${pl}" x2="${W-pr}" y1="${Y(rv)}" y2="${Y(rv)}" stroke="var(--ref)" stroke-dasharray="4 3"/><text class="axis" x="${pl+4}" y="${Y(rv)-4}">${opt.ref!=null?"Schwelle "+fmt(rv,0):""}</text>` : "";
   const gid = "g"+Math.random().toString(36).slice(2,8);
   el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}">
     <defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
     ${grid}${zero}<path d="${area}" fill="url(#${gid})"/><path d="${path}" fill="none" stroke="${col}" stroke-width="1.5"/>
-    <line class="vx" y1="${pt}" y2="${H-pb}" stroke="#666" stroke-dasharray="2 2" style="display:none"/>
+    <line class="vx" y1="${pt}" y2="${H-pb}" stroke="var(--ref)" stroke-dasharray="2 2" style="display:none"/>
     <circle class="pt" r="3.5" fill="${col}" style="display:none"/>
     <rect x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="transparent" class="hit"/></svg><div class="tip"></div></div>`;
   const svg=el.querySelector("svg"), tip=el.querySelector(".tip"), vx=el.querySelector(".vx"), pc=el.querySelector(".pt");
@@ -499,8 +517,8 @@ function barChart(el, labels, series, h=200){
   if(!all.length){ el.innerHTML=`<div class="empty">Keine Bilanzdaten</div>`; return; }
   let mn=Math.min(0,...all), mx=Math.max(0,...all); const r=(mx-mn)||1;
   const Y=v=>pt+(1-(v-mn)/r)*(H-pt-pb), gw=(W-pl-pr)/labels.length, bw=Math.min(26,gw*0.8/series.length);
-  let s=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#444"/>`;
-  for(let i=0;i<=3;i++){const v=mn+r*i/3; s+=`<text class="axis" x="${W-pr+6}" y="${Y(v)+3}">${big(v)}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1a1f27"/>`;}
+  let s=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ref)"/>`;
+  for(let i=0;i<=3;i++){const v=mn+r*i/3; s+=`<text class="axis" x="${W-pr+6}" y="${Y(v)+3}">${big(v)}</text><line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/>`;}
   labels.forEach((l,i)=>{
     const gx=pl+gw*i+(gw-bw*series.length)/2;
     series.forEach((se,j)=>{const v=se.vals[i]; if(v==null) return; const y1=Y(Math.max(0,v)), y2=Y(Math.min(0,v));
@@ -574,8 +592,8 @@ V.HOME = async () => {
   <div class="grid g32" style="margin-top:10px">
     ${panel("Top-Schlagzeilen", newsList([...(n.general||[]),...(n.tickers||[])].sort((a,b)=>(b.published||"").localeCompare(a.published||"")),14), `<small>FinBERT-Stimmung</small>`)}
     <div class="grid">
-    ${panel("Makro-Kompass", keys.length?`<div class="tiles" style="grid-template-columns:1fr 1fr">${keys.map(macroTile).join("")}</div>`:noData("Makrodaten"), `<small>F3</small>`)}
-    ${ed?panel(`Marktupdate KW ${esc(ed.kw)}`, `<div style="color:#d6dae0;max-height:190px;overflow:hidden">${rich(kern.length>600?kern.slice(0,600)+" …":kern)}</div><button class="more" onclick="go('MKT')">Ganzes Marktupdate öffnen</button>`) :""}
+    ${panel("Makro-Kompass", keys.length?`<div class="tiles" style="grid-template-columns:1fr 1fr">${keys.map(macroTile).join("")}</div>`:noData("Makrodaten"))}
+    ${ed?panel(`Marktupdate KW ${esc(ed.kw)}`, `<div style="color:var(--txt2);max-height:190px;overflow:hidden">${rich(kern.length>600?kern.slice(0,600)+" …":kern)}</div><button class="more" onclick="go('MKT')">Ganzes Marktupdate öffnen</button>`) :""}
     ${panel("Nächste Termine", upcoming.length?upcoming.map(calRow).join(""):`<div class="dim">Noch keine Termine – der Kalender füllt sich nach dem Nachtlauf.</div>`, `<small>CAL</small>`)}
     </div>
   </div>`;
@@ -741,10 +759,10 @@ V.DES.after = el => {
   draw();
   el.querySelectorAll("#dr button").forEach(b=>b.onclick=()=>{desRange=b.dataset.r; el.querySelectorAll("#dr button").forEach(x=>x.classList.toggle("on",x===b)); draw();});
   const q=t.quarterly, qc=el.querySelector("#qChart");
-  if(q&&qc&&q.periods){ const k=Math.max(0,q.periods.length-12); barChart(qc, q.periods.slice(k).map(p=>p.replace("-"," ")), [{name:"Umsatz",vals:(q.revenue||[]).slice(k),color:"#ff9f1a"},{name:"Nettogewinn",vals:(q.netIncome||[]).slice(k),color:"#4da3ff"}], 190); }
+  if(q&&qc&&q.periods){ const k=Math.max(0,q.periods.length-12); barChart(qc, q.periods.slice(k).map(p=>p.replace("-"," ")), [{name:"Umsatz",vals:(q.revenue||[]).slice(k),color:PAL[0]},{name:"Nettogewinn",vals:(q.netIncome||[]).slice(k),color:PAL[1]}], 190); }
   const f=t.financials, fc=el.querySelector("#finChart");
   if(f&&fc){ const yrs=f.years.slice(-6), off=f.years.length-yrs.length; const sl=k=>(f[k]||[]).slice(off);
-    barChart(fc, yrs, [{name:"Umsatz",vals:sl("revenue"),color:"#ff9f1a"},{name:"Nettogewinn",vals:sl("netIncome"),color:"#4da3ff"},{name:"Free Cashflow",vals:sl("freeCashflow"),color:"#3ddc84"}]); }
+    barChart(fc, yrs, [{name:"Umsatz",vals:sl("revenue"),color:PAL[0]},{name:"Nettogewinn",vals:sl("netIncome"),color:PAL[1]},{name:"Free Cashflow",vals:sl("freeCashflow"),color:PAL[5]}]); }
 };
 
 /* --- Index-/Markt-Chart (GP) --- */
@@ -928,7 +946,7 @@ function mktSection(s){
   let body = "";
   if (s.type === "table") body = `<div class="scroll"><table><thead><tr>${(s.columns||[]).map((c,i)=>`<th class="${i?"":"l"}">${esc(c)}</th>`).join("")}</tr></thead><tbody>${(s.rows||[]).map(r=>`<tr>${r.map((v,i)=>`<td class="${i?cellCls(v):"l"}" style="${i?"":"white-space:normal"}">${typeof v==="number"?fmt(v,2):esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   else if (s.type === "list") body = `<ul style="margin:0;padding-left:18px">${(s.items||[]).map(i=>`<li style="margin:3px 0">${rich(i).replace(/^<p[^>]*>|<\/p>$/g,"")}</li>`).join("")}</ul>`;
-  else body = `<div style="color:#d6d6d6">${rich(s.text)}</div>`;
+  else body = `<div style="color:var(--txt2)">${rich(s.text)}</div>`;
   if (s.note) body += `<div class="dim" style="font-size:11px;margin-top:6px">${esc(s.note)}</div>`;
   return panel(esc(s.title||"") + badge, body);
 }
@@ -967,7 +985,9 @@ V.MKT = async () => {
 V.MKT.after = el => { const s = el.querySelector("#mktSel"); if (s) s.onchange = () => { mktIdx = +s.value; render(); }; };
 
 /* --- Mehrlinien-Chart --- */
-const PAL = ["#ff9f1a","#4da3ff","#3ddc84","#ff5c8a","#c792ea","#ffd84d","#5ce1e6","#ff7a45"];
+const PAL_L = ["#0E7C86","#3A5BA0","#C47A1E","#B4472E","#7A5AC8","#2E8B57","#A88412","#5F7380","#C2477A","#4F9A3A"];
+const PAL_D = ["#2BB5BF","#8FA9E6","#F2A541","#F08A6E","#B39DFF","#3CCB9C","#F6C945","#A8B8C2","#FF8FD8","#9BD67B"];
+let PAL = PAL_L.slice(0,8);
 function multiChart(el, series, opt={}){
   series = series.filter(s=>s.data && s.data.length>1);
   if(!series.length){ el.innerHTML = `<div class="empty">Keine Daten für diesen Zeitraum</div>`; return; }
@@ -975,13 +995,13 @@ function multiChart(el, series, opt={}){
   const all = series.flatMap(s=>s.data), xs = all.map(d=>d[0]), ys = all.map(d=>d[1]);
   const x0=Math.min(...xs), x1=Math.max(...xs); let mn=Math.min(...ys), mx=Math.max(...ys); const pad=(mx-mn)*0.06||1; mn-=pad; mx+=pad;
   const X=t=>pl+(t-x0)/(x1-x0||1)*(W-pl-pr), Y=v=>pt+(1-(v-mn)/(mx-mn))*(H-pt-pb);
-  let g=""; for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4; g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1f252e"/><text class="axis" x="${W-pr+6}" y="${Y(v)+3}">${fmt(v,opt.dec??0)}</text>`;}
-  if(opt.ref!=null&&mn<opt.ref&&mx>opt.ref) g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="#666" stroke-dasharray="4 3"/>`;
+  let g=""; for(let i=0;i<=4;i++){const v=mn+(mx-mn)*i/4; g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text class="axis" x="${W-pr+6}" y="${Y(v)+3}">${fmt(v,opt.dec??0)}</text>`;}
+  if(opt.ref!=null&&mn<opt.ref&&mx>opt.ref) g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="var(--ref)" stroke-dasharray="4 3"/>`;
   const span=(x1-x0)/864e5, tf = opt.xnum ? null : span>800?{year:"numeric"}:span>120?{month:"short",year:"2-digit"}:{day:"2-digit",month:"2-digit"};
   const nt = W<520?3:5; for(let i=0;i<=nt;i++){const t=x0+(x1-x0)*i/nt; g+=`<text class="axis" x="${X(t)}" y="${H-6}" text-anchor="${i==0?"start":i==nt?"end":"middle"}">${opt.xnum?fmt(t,0)+" J.":new Date(t).toLocaleDateString("de-AT",tf)}</text>`;}
   const lines = series.map(s=>`<path d="${s.data.map((d,i)=>`${i?"L":"M"}${X(d[0]).toFixed(1)},${Y(d[1]).toFixed(1)}`).join("")}" fill="none" stroke="${s.color}" stroke-width="${opt.dots?1.2:1.6}"/>` +
-    (opt.dots ? s.data.map(d=>`<circle cx="${X(d[0]).toFixed(1)}" cy="${Y(d[1]).toFixed(1)}" r="${d[2]&&d[2].hl?5:3}" fill="${d[2]&&d[2].hl?"#fff":s.color}"/>`).join("") : "")).join("");
-  el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${lines}<line class="vx" y1="${pt}" y2="${H-pb}" stroke="#666" stroke-dasharray="2 2" style="display:none"/><rect class="hit" x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="transparent"/></svg><div class="tip"></div></div>
+    (opt.dots ? s.data.map(d=>`<circle cx="${X(d[0]).toFixed(1)}" cy="${Y(d[1]).toFixed(1)}" r="${d[2]&&d[2].hl?5:3}" fill="${d[2]&&d[2].hl?"var(--txt)":s.color}"/>`).join("") : "")).join("");
+  el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${lines}<line class="vx" y1="${pt}" y2="${H-pb}" stroke="var(--ref)" stroke-dasharray="2 2" style="display:none"/><rect class="hit" x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="transparent"/></svg><div class="tip"></div></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:11px">${series.map(s=>`<span><i style="display:inline-block;width:10px;height:10px;background:${s.color};margin-right:5px;vertical-align:-1px"></i>${esc(s.name)} <b class="${opt.xnum?"":cls(s.data[s.data.length-1][1]-100)}">${opt.xnum?"":fmt(s.data[s.data.length-1][1]-100,1)+" %"}</b></span>`).join("")}</div>`;
   const svg=el.querySelector("svg"), tip=el.querySelector(".tip"), vx=el.querySelector(".vx"), hit=el.querySelector(".hit");
   const near=(d,t)=>{let b=d[0],bd=Infinity; for(const p of d){const q=Math.abs(p[0]-t); if(q<bd){bd=q;b=p;}} return b;};
@@ -1096,7 +1116,7 @@ V.GOVT.after = el => {
   const b = D.bonds; if(!b) return;
   const pts = b.rows.filter(r=>r.rendite!=null && r.rlz!=null && (govtAll || r.rlz<=31)).sort((a,c)=>a.rlz-c.rlz)
     .map(r=>[r.rlz, r.rendite, {label:`${r.name} (${r.isin})`, hl:r.bis>=2100}]);
-  multiChart(el.querySelector("#curve"), [{name:"Rendite auf Verfall", color:"#ff9f1a", data:pts}], {h:300, xnum:true, dots:true, dec:2});
+  multiChart(el.querySelector("#curve"), [{name:"Rendite auf Verfall", color:PAL[0], data:pts}], {h:300, xnum:true, dots:true, dec:2});
   el.querySelector("#gAll").onchange = e => { govtAll = e.target.checked; render(); };
   el.querySelectorAll("#gt th[data-k]").forEach(th=>th.onclick=()=>{ const k=th.dataset.k; govtSort={k, d: govtSort.k===k?-govtSort.d:1}; render(); });
 };
@@ -1606,9 +1626,9 @@ function scenarioChart(el, models){
   const ser=models.map((m,i)=>({name:m.name,color:PAL[i%PAL.length],pts:xs.map(x=>[x,m.f(x/100)*100])}));
   const all=ser.flatMap(s=>s.pts.map(p=>p[1])); let mn=Math.min(...all,0), mx=Math.max(...all,0); const pad=(mx-mn)*0.06; mn-=pad; mx+=pad;
   const X=x=>pl+(x+2)/5*(W-pl-pr), Y=v=>pt+(1-(v-mn)/(mx-mn))*(H-pt-pb);
-  let g=""; for(let i=0;i<=5;i++){const v=mn+(mx-mn)*i/5; g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#1f252e"/><text class="axis" x="${W-pr+6}" y="${Y(v)+3}">${fmt(v,0)} %</text>`;}
-  for(let x=-2;x<=3;x++) g+=`<text class="axis" x="${X(x)}" y="${H-8}" text-anchor="${x===-2?"start":x===3?"end":"middle"}">${x>0?"+":""}${x}${W<560?"":" %-Pkt."}</text><line x1="${X(x)}" x2="${X(x)}" y1="${pt}" y2="${H-pb}" stroke="#1a1f27"/>`;
-  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="#666"/><line x1="${X(berDy)}" x2="${X(berDy)}" y1="${pt}" y2="${H-pb}" stroke="var(--amber)" stroke-dasharray="4 3"/>`;
+  let g=""; for(let i=0;i<=5;i++){const v=mn+(mx-mn)*i/5; g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text class="axis" x="${W-pr+6}" y="${Y(v)+3}">${fmt(v,0)} %</text>`;}
+  for(let x=-2;x<=3;x++) g+=`<text class="axis" x="${X(x)}" y="${H-8}" text-anchor="${x===-2?"start":x===3?"end":"middle"}">${x>0?"+":""}${x}${W<560?"":" %-Pkt."}</text><line x1="${X(x)}" x2="${X(x)}" y1="${pt}" y2="${H-pb}" stroke="var(--grid)"/>`;
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--ref)"/><line x1="${X(berDy)}" x2="${X(berDy)}" y1="${pt}" y2="${H-pb}" stroke="var(--amber)" stroke-dasharray="4 3"/>`;
   const lines=ser.map(s=>`<path d="${s.pts.map((p,i)=>`${i?"L":"M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("")}" fill="none" stroke="${s.color}" stroke-width="1.8"/>`).join("");
   el.innerHTML=`<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${lines}</svg></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px;font-size:11px">${ser.map(s=>`<span><i style="display:inline-block;width:10px;height:10px;background:${s.color};margin-right:5px"></i>${esc(s.name)}</span>`).join("")}</div>`;
@@ -1962,7 +1982,7 @@ function depPerf(R){ // Kennzahlen je Position (soweit vorhanden)
   if(!x) return null;
   return {ytd:x.ytd, y1:x.y1, y3:x.y3, y5:x.y5, vola:x.vola, mdd:x.mdd, mddAll:x.mddAll, mddFrom:x.mddFrom, mddTo:x.mddTo, mddRec:x.mddRec, mddSince:x.mddSince, pxd:x.pxd};
 }
-const DEP_COL=["#ff9f1a","#4da3ff","#3ddc84","#b48cff","#4fd1c5","#ff6b6b","#f6c945","#9aa4b2","#ff8fd8","#7bd389"];
+let DEP_COL=PAL_L.slice();
 function depDrawdown(R){ // größter Rückgang vom Hoch zum Tief im gewählten Zeitraum, mit Datum und Erholung
   const yrs={"1J":1,"3J":3,"5J":5,"10J":10,"Max":100}[depHistRange], t0=Date.now()-yrs*365.25*864e5;
   const s=(depSeries(R)||[]).map(d=>[+new Date(d[0]),d[1]]).filter(d=>d[0]>=t0-7*864e5&&d[1]>0); if(s.length<5) return null;
@@ -2055,7 +2075,7 @@ V.DEP = async () => {
       <td><input data-f="amt" data-i="${i}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right"></td>${depScen?`<td><input data-sa="${i}" type="number" step="0.01" value="${depScen.amt[i]!=null?depScen.amt[i]:(r.amt||"")}" style="width:110px;text-align:right;border-color:var(--amber)"></td>`:""}
       <td class="l">${R.typ==="unbekannt"?katOpts(r):`<span class="chip" style="color:${R.typ==="Aktie"?"var(--blue)":R.typ==="ETF"?"var(--amber)":R.typ==="Zertifikat"?"var(--violet,#b48cff)":R.typ==="Anleihe"?"var(--cyan,#4fd1c5)":"var(--up)"}">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${R.typ==="Zuordnung"?" "+katOpts(r):""}${depOpenLink(R,"r"+i)}`}</td>
       <td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}${R.bericht?` <span title="laut Fondsbericht per ${esc(R.bericht)}">· Bestand ${esc(R.bericht)}</span>`:R.misch?' <span class="dim" title="Kein Bericht – Aufteilung Aktien/Anleihen unbekannt">· kein Bestand</span>':R.ohne?' <span class="dim" title="Kein Bericht – Einzeltitel unbekannt">· ohne Durchblick</span>':""}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-del="${i}" style="color:var(--dn)">✕</a></td></tr>${depOpenRow(R,r,"r"+i,depScen?8:7)}`; }).join("")}
-    ${depScen?depScen.add.map((r,j)=>{ const R=depResolve(r); return `<tr style="background:rgba(255,159,26,.06)"><td class="l"><input data-sf="isin" data-j="${j}" autocomplete="off" value="${esc(r.isin)}" placeholder="ISIN" style="width:130px;font-family:var(--mono)"></td>
+    ${depScen?depScen.add.map((r,j)=>{ const R=depResolve(r); return `<tr style="background:var(--hl)"><td class="l"><input data-sf="isin" data-j="${j}" autocomplete="off" value="${esc(r.isin)}" placeholder="ISIN" style="width:130px;font-family:var(--mono)"></td>
       <td class="l"><input data-sf="name" data-j="${j}" autocomplete="off" value="${esc(r.name)}" placeholder="Wertpapier suchen (Name, ISIN, Typ) …" style="width:300px"></td><td class="dim">–</td>
       <td><input data-sf="amt" data-j="${j}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right;border-color:var(--amber)"></td>
       <td class="l">${R.typ==="unbekannt"?`<span class="dim">ISIN eingeben</span>`:`<span class="chip">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${depOpenLink(R,"s"+j)}`}</td><td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-sdel="${j}" style="color:var(--dn)">✕</a></td></tr>${depOpenRow(R,r,"s"+j,8)}`; }).join(""):""}
@@ -2544,6 +2564,16 @@ async function unlock(){
   });
 }
 document.getElementById("logout").onclick = () => { store.clear(); location.reload(); };
+/* Design: Glacier (hell) bzw. Glacier Nacht (dunkel), Auswahl wird im Browser gemerkt */
+function applyTheme(dark, rerender){
+  if(dark) document.documentElement.dataset.theme="dark"; else delete document.documentElement.dataset.theme;
+  PAL = (dark?PAL_D:PAL_L).slice(0,8); DEP_COL = (dark?PAL_D:PAL_L).slice();
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.content = dark ? "#0F1A21" : "#E9EEF2";
+  try{ localStorage.setItem("rt_theme", dark?"dark":"light"); }catch(e){}
+  if(rerender && typeof render==="function") render();
+}
+applyTheme(document.documentElement.dataset.theme==="dark", false);
+document.getElementById("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme!=="dark", true);
 
 (async()=>{
   tick(); setInterval(tick,1000);
