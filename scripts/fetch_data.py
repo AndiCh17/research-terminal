@@ -1871,7 +1871,7 @@ def build_holdings(uni_rows: list[dict], fund: dict):
             symc = load(DATA / "fund_symbols.json") or {}
             lst = []
             for it in man:
-                sym = bbg_to_yahoo(it["tick"]) or isin_map.get(it["isin"]) or keys.get(name_key(it["name"])) or search_symbol(it["name"], symc)
+                sym = isin_map.get(it["isin"]) or bbg_to_yahoo(it["tick"]) or keys.get(name_key(it["name"])) or search_symbol(it["name"], symc)
                 lst.append((sym, it["name"], it["w"]))
                 if sym:
                     by_sym.setdefault(sym, []).append([e["isin"], rnd(it["w"], 3)])
