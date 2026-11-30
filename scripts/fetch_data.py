@@ -1865,6 +1865,28 @@ def build_holdings(uni_rows: list[dict], fund: dict):
                                "n": len(fh), "hit": len(fh), "wsum": 100.0, "wall": 100.0}
             log(f"  Index-Näherung {e.get('ticker')}: {len(fh)} Titel")
             continue
+        man, man_stand = safe(lambda: manual_holdings(e["isin"]), ([], None), f"Bestandsliste {e['isin']}") if src.get("yahoo") else ([], None)
+        if man:
+            # vollständige Liste (beim Anbieter heruntergeladen): Symbol über Ticker, ISIN, Name bzw. Yahoo-Suche
+            symc = load(DATA / "fund_symbols.json") or {}
+            lst = []
+            for it in man:
+                sym = bbg_to_yahoo(it["tick"]) or isin_map.get(it["isin"]) or keys.get(name_key(it["name"])) or search_symbol(it["name"], symc)
+                lst.append((sym, it["name"], it["w"]))
+                if sym:
+                    by_sym.setdefault(sym, []).append([e["isin"], rnd(it["w"], 3)])
+                    _EXTRA.add(sym)
+                    _YH_SYMS.add(sym)
+                    if len(it["isin"]) == 12:
+                        isin_map.setdefault(it["isin"], sym)
+            save(DATA / "fund_symbols.json", symc, quiet=True)
+            tops[e["isin"]] = [[n, rnd(w, 2)] for _, n, w in sorted(lst, key=lambda x: -x[2])[:10]]
+            OV[e["isin"]] = [(n, w, sym) for sym, n, w in lst]
+            meta[e["isin"]] = {"art": "liste", "quelle": f"Positionsliste des Anbieters (heruntergeladen, Stand {man_stand})", "stichtag": man_stand,
+                               "n": len(lst), "hit": sum(1 for x in lst if x[0]), "wsum": rnd(sum(w for s_, _, w in lst if s_), 1),
+                               "wall": rnd(sum(w for *_, w in lst), 1)}
+            log(f"  Bestandsliste {e.get('ticker')}: {len(lst)} Titel, {sum(1 for x in lst if x[0])} zugeordnet (Stand {man_stand})")
+            continue
         if src.get("yahoo"):
             # Anbieterliste nicht frei abrufbar: größte Positionen laut Yahoo Finance (wöchentlich aktualisiert)
             th = safe(lambda: yf.Ticker(e["ticker"]).funds_data.top_holdings, None, f"Yahoo-Positionen {e.get('ticker')}")
@@ -2789,6 +2811,74 @@ def ov_maps() -> dict[str, dict[str, float]]:
         if m:
             out[h] = {k: rnd(v, 3) for k, v in m.items() if v >= 0.01}
     return out
+
+
+# Bloomberg-Börsenkürzel (z. B. „6701 JP“ in Anbieterlisten) -> Yahoo-Endung
+BBG_SUFFIX = {"US": "", "UN": "", "UW": "", "UQ": "", "JP": ".T", "JT": ".T", "GY": ".DE", "GR": ".DE", "GF": ".F", "FH": ".HE",
+              "KS": ".KS", "KQ": ".KQ", "LN": ".L", "CN": ".TO", "CT": ".TO", "CV": ".V", "PW": ".WA", "SP": ".SI", "FP": ".PA",
+              "NA": ".AS", "SM": ".MC", "IM": ".MI", "SW": ".SW", "SE": ".SW", "SS": ".ST", "DC": ".CO", "NO": ".OL", "AU": ".AX",
+              "AT": ".AX", "HK": ".HK", "TT": ".TW", "IN": ".NS", "AV": ".VI", "BB": ".BR", "ID": ".IR", "IT": ".TA", "LI": ".L"}
+
+
+def manual_holdings(isin: str) -> tuple[list[dict], str | None]:
+    """Vollständige Positionsliste, die Andi beim Anbieter heruntergeladen und unter manual/bestaende/{ISIN}.(csv|xlsx) abgelegt hat
+    (für ETFs, deren Liste nicht frei abrufbar ist). -> [{name, w, isin, tick}], Stand (Dateidatum bzw. Angabe in der Datei)"""
+    base = ROOT / "manual" / "bestaende"
+    fp = next((base / f"{isin}{ext}" for ext in (".xlsx", ".csv", ".xls") if (base / f"{isin}{ext}").exists()), None)
+    if not fp:
+        return [], None
+    if fp.suffix == ".csv":
+        raw = fp.read_bytes().decode("utf-8-sig", errors="replace")
+        sep = ";" if raw.count(";") > raw.count(",") else ","
+        import csv
+        rows = list(csv.reader(io.StringIO(raw), delimiter=sep))
+    else:
+        rows = [[("" if c is None else c) for c in r] for r in pd.read_excel(fp, header=None).itertuples(index=False)]
+    stand = None
+    for r in rows[:15]:
+        m = re.search(r"(\d{1,2})[./](\d{1,2})[./](\d{4})|(\d{4})-(\d\d)-(\d\d)|(\d{1,2}) (\w{3})\w* (\d{4})", " ".join(str(c) for c in r))
+        if m:
+            stand = m.group(0)
+            break
+    hi = next((i for i, r in enumerate(rows[:30]) if any(re.search(r"(?i)^(name|holding|security|wertpapier|bezeichnung)", str(c).strip()) for c in r)
+               and any(re.search(r"(?i)weight|gewicht|% of|anteil|net assets|%", str(c)) for c in r)), None)
+    if hi is None:
+        return [], stand
+    head = [str(c).strip() for c in rows[hi]]
+    col = lambda rx: next((i for i, h in enumerate(head) if re.search(rx, h, re.I)), None)  # noqa: E731
+    ni = col(r"^(holding name|security name|name|holding|wertpapier|bezeichnung)")
+    wi = col(r"% of net|weight|gewicht|anteil|% net|^%")
+    ii, ti = col(r"isin"), col(r"ticker|symbol|kürzel")
+    out = []
+    for r in rows[hi + 1:]:
+        if ni is None or wi is None or ni >= len(r) or wi >= len(r) or not str(r[ni]).strip():
+            continue
+        try:
+            w = float(str(r[wi]).replace("%", "").replace(",", ".").strip())
+        except ValueError:
+            continue
+        if w <= 0 or re.search(r"(?i)cash|other|total|summe|subtotal", str(r[ni])):
+            continue
+        out.append({"name": str(r[ni]).strip(), "w": w, "isin": str(r[ii]).strip().upper() if ii is not None and ii < len(r) else "",
+                    "tick": str(r[ti]).strip() if ti is not None and ti < len(r) else ""})
+    tot = sum(o["w"] for o in out)
+    if out and tot < 2:  # Anteile als Bruch (0,07) statt Prozent
+        for o in out:
+            o["w"] *= 100
+    if not stand:
+        stand = datetime.fromtimestamp(fp.stat().st_mtime).strftime("%d.%m.%Y")
+    return out, stand
+
+
+def bbg_to_yahoo(t: str) -> str | None:
+    m = re.match(r"^([A-Z0-9\.\-/]+)\s+([A-Z]{2})(?:\s+EQUITY)?$", (t or "").strip().upper())
+    if not m or m.group(2) not in BBG_SUFFIX:
+        return None
+    base = m.group(1).replace("/", "-")
+    suf = BBG_SUFFIX[m.group(2)]
+    if suf == ".HK":
+        base = base.zfill(4)
+    return base + suf
 
 
 def npos_f(its: list[dict]) -> int:
@@ -3859,7 +3949,9 @@ def main():
         safe(build_long_history, None, "Langfrist-Historie")
     _h = load(DATA / "holdings.json") or {}
     _need = {e["isin"] for e in json.loads((ROOT / "manual" / "etfs.json").read_text(encoding="utf-8")).get("etfs", []) if e.get("holdings")}
-    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 10 or not _need <= set(_h.get("meta", {})):
+    _manual = {f.stem for f in (ROOT / "manual" / "bestaende").glob("*.*") if not f.name.startswith(".")} if (ROOT / "manual" / "bestaende").exists() else set()
+    _man_new = any((_h.get("meta", {}).get(i) or {}).get("art") != "liste" for i in _manual)  # neue heruntergeladene Bestandsliste
+    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 10 or not _need <= set(_h.get("meta", {})) or _man_new:
         safe(lambda: build_holdings(uni_list, fund), None, "ETF-Positionen")
         safe(build_funds, None, "Fonds (Gebühren aus neuen Berichten)")
 
