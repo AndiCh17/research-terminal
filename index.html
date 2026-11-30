@@ -1694,23 +1694,24 @@ function recoveryChart(el, models, dz){
     <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px;font-size:11px">${ser.map(s=>`<span><i style="display:inline-block;width:10px;height:10px;background:${s.color};margin-right:5px"></i>${esc(s.name)}${s.be!=null&&s.be>0.02?` · wieder auf Ausgangswert nach <b>${fmt(s.be,1)} J.</b>`:dz>0?" · kein Verlust":""}</span>`).join("")}</div>`;
 }
 /* ---- Kundenansicht Zinsänderung: A = Szenario-Karten + Euro-Kurve, B = Kursrückgang vs. Ertrag, C = Kunden-PDF ---- */
-let berView="berater", berKTab="A", berKName="";
+let berView="berater", berKTab="A", berKName="", berKYears=null; /* Zeitraum der Kundenansicht in Jahren (null = automatisch) */
 const kEur=v=>`${v<0?"−":""}${fmt(Math.abs(v),0)} €`, kEurS=v=>(v>0?"+":v<0?"−":"± ")+fmt(Math.abs(v),0)+" €";
 function kModel(models){
   const dz=Math.max(0.25,Math.abs(berDy||1))/100, tot=models.reduce((a,m)=>a+m.amt,0);
   const V=(d,t)=>models.reduce((a,m)=>a+m.amt*(1+recoveryPath(m,d,t)/100),0);
   let be=null; for(let t=0;t<=30;t+=1/52){ if(V(dz,t)>=tot-0.5){ be=t; break; } }
-  const sc=[["fallen",-dz],["bleiben",0],["steigen",dz]].map(([k,d])=>({k,d,now:V(d,0)-tot,y1:V(d,1),y3:V(d,3)}));
+  const H=berKYears||3;
+  const sc=[["fallen",-dz],["bleiben",0],["steigen",dz]].map(([k,d])=>({k,d,now:V(d,0)-tot,y1:V(d,1),y3:V(d,H)}));
   const wY=tot?models.reduce((a,m)=>a+m.y*m.amt,0)/tot:0, wD=tot?models.reduce((a,m)=>a+m.D*m.amt,0)/tot:0;
   const title=models.length===1?models[0].name:`Ihre Veranlagung (${models.length} Positionen)`;
-  return {dz,tot,V,be,sc,wY,wD,title};
+  return {dz,tot,V,be,sc,wY,wD,title,H};
 }
 const kBe=be=>be==null?"über 30 Jahre":be<0.02?"sofort":be<2?`ca. ${Math.max(1,Math.round(be*12))} Monaten`:`ca. ${fmt(be,1).replace(/,0$/,"")} Jahren`;
 function berKunde(models){
   const K=kModel(models), dzP=fmt(K.dz*100,2).replace(/,?0+$/,"");
   const sw=`<div class="btns" id="kTab">${[["A","Szenarien & Erholung"],["B","Produktvergleich"]].map(([k,l])=>`<button data-k="${k}" class="${k===berKTab?"on":""}">${l}</button>`).join("")}</div>`;
   const dzBtns=`<div class="btns" id="kDz"><span class="dim" style="font-size:12px;align-self:center;margin-right:4px">Zinsänderung</span>${[0.5,1,2].map(x=>`<button data-dz="${x}" class="${Math.abs(berDy)===x?"on":""}">${fmt(x,1).replace(",0","")} %-Punkt${x===1?"":"e"}</button>`).join("")}</div>`;
-  const bar=`<div class="fbar" style="justify-content:space-between;margin-bottom:12px">${sw}${dzBtns}<div class="fbar" style="margin:0"><input id="kName" value="${esc(berKName)}" placeholder="Name für das PDF (optional)" style="width:210px"><button class="info" id="kPdf">Kunden-PDF</button></div></div>`;
+  const bar=`<div class="fbar" style="justify-content:space-between;margin-bottom:12px">${sw}${dzBtns}<label class="dim" style="font-size:12px;display:flex;align-items:center;gap:6px">Zeitraum <input id="kYrs" type="number" min="1" max="30" step="1" value="${berKYears||""}" placeholder="auto" style="width:64px;text-align:right"> Jahre</label><div class="fbar" style="margin:0"><input id="kName" value="${esc(berKName)}" placeholder="Name für das PDF (optional)" style="width:210px"><button class="info" id="kPdf">Kunden-PDF</button></div></div>`;
   if(!models.length) return bar+panel("Kundenansicht", `<div class="empty">Zuerst in der Berateransicht Positionen hinzufügen.</div>`);
   const head=`<div style="margin:4px 0 14px"><h2 style="margin:0;font-family:var(--head);font-size:26px;font-weight:600;letter-spacing:-.01em">Was passiert mit Ihrer Veranlagung, wenn sich die Zinsen ändern?</h2>
     <div class="dim" style="font-size:15px;margin-top:6px">${esc(K.title)} · veranlagt <b style="color:var(--txt)">${kEur(K.tot)}</b> · laufende Rendite rund ${fmt(K.wY*100,1)} % pro Jahr</div></div>`;
@@ -1733,7 +1734,7 @@ function berKunde(models){
     <div style="font-family:var(--head);font-size:28px;font-weight:600;margin-top:12px;color:${col}">${s.k==="bleiben"?"± 0 €":kEurS(s.now)}</div>
     <div class="dim" style="font-size:13px">${s.k==="fallen"?"sofort – der Kurs steigt":s.k==="bleiben"?"sofort – keine Kursänderung":"sofort – der Kurs fällt vorübergehend"}</div>
     <div style="border-top:1px solid var(--line2);margin-top:12px;padding-top:10px;display:flex;justify-content:space-between;font-size:14px">${line1}</div>
-    <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:6px"><span class="dim">nach 3 Jahren</span><b>≈ ${kEur(Math.round(s.y3/100)*100)}</b></div></div>`;
+    <div style="display:flex;justify-content:space-between;font-size:14px;margin-top:6px"><span class="dim">nach ${K.H} Jahr${K.H===1?"":"en"}</span><b>≈ ${kEur(Math.round(s.y3/100)*100)}</b></div></div>`;
   const ic=(d,c)=>`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const [F,B,S]=K.sc;
   return bar+head+`<div class="grid g3" style="margin-bottom:12px">
@@ -1747,13 +1748,13 @@ function berKunde(models){
 function kNote(K){ return `<p class="dim" style="font-size:12px;margin-top:10px;line-height:1.5">Vereinfachte Modellrechnung, Werte gerundet, vor Kosten und Steuern. Annahmen: laufende Rendite rund ${fmt(K.wY*100,2)} % p.a., Zinsempfindlichkeit ${fmt(K.wD,1)} (1 Prozentpunkt höhere Zinsen ≈ ${fmt(K.wD,1)} % niedrigerer Kurs), Erträge bleiben veranlagt, Zinsen bleiben nach der Änderung auf dem neuen Niveau; Anleihen werden zur Fälligkeit zu 100 % getilgt. Keine Prognose und keine Garantie.</p>`; }
 function kChart(el, K, w){
   const W=w||el.clientWidth||900, H=Math.round(Math.min(320,Math.max(220,W*0.3))), pl=Math.min(96,W*0.12), pr=18, pt=26, pb=30;
-  const T=K.be!=null?Math.min(10,Math.max(3,Math.ceil(K.be*3))):5, n=120;
+  const T=berKYears||(K.be!=null?Math.min(10,Math.max(3,Math.ceil(K.be*3))):5), n=Math.min(360,Math.max(120,T*24));
   const up=[], st=[]; for(let i=0;i<=n;i++){ const t=T*i/n; up.push([t,K.V(K.dz,t)]); st.push([t,K.V(0,t)]); }
   const all=[...up,...st].map(p=>p[1]).concat([K.tot]); let mn=Math.min(...all), mx=Math.max(...all); const pad=(mx-mn)*0.1; mn-=pad; mx+=pad*1.6;
   const X=t=>pl+t/T*(W-pl-pr), Y=v=>pt+(1-(v-mn)/(mx-mn))*(H-pt-pb);
   const stepE=[1000,2000,5000,10000,20000,50000,100000,200000,500000].find(s=>(mx-mn)/s<=5)||1e6;
   let g=""; for(let v=Math.ceil(mn/stepE)*stepE; v<=mx; v+=stepE) g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text class="axis" x="${pl-8}" y="${Y(v)+3}" text-anchor="end">${fmt(v,0)} €</text>`;
-  const ys=T<=5?1:2; for(let t=0;t<=T;t+=ys) g+=`<text class="axis" x="${X(t)}" y="${H-8}" text-anchor="${t===0?"start":t===T?"end":"middle"}">${t===0?"heute":t===1?"1 Jahr":t+" Jahre"}</text>`;
+  const ys=T<=6?1:T<=12?2:T<=20?4:5; for(let t=0;t<=T;t+=ys) g+=`<text class="axis" x="${X(t)}" y="${H-8}" text-anchor="${t===0?"start":t===T?"end":"middle"}">${t===0?"heute":t===1?"1 Jahr":t+" Jahre"}</text>`;
   const path=a=>a.map((p,i)=>`${i?"L":"M"}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("");
   const low=up[0][1], end=up[up.length-1];
   let s=`${g}<line x1="${pl}" x2="${W-pr}" y1="${Y(K.tot)}" y2="${Y(K.tot)}" stroke="var(--ref)" stroke-dasharray="5 4"/>
@@ -1771,7 +1772,7 @@ function kPdf(models){
   const K=kModel(models), dzP=fmt(K.dz*100,2).replace(/,?0+$/,""), mk=(t,h)=>{ const d=document.createElement("div"); d.className="panel"; d.innerHTML=`<div class="ph"><h2>${t}</h2></div><div class="pb">${h}</div>`; return d; };
   const [F,B,S]=K.sc, r=v=>kEur(Math.round(v/100)*100);
   const intro=mk("Ihre Veranlagung", `<div style="font-size:13px">${esc(K.title)} · veranlagt <b>${kEur(K.tot)}</b> · laufende Rendite rund ${fmt(K.wY*100,1)} % pro Jahr${models.length>1?"<br>"+models.map(m=>`${esc(m.name)}: ${kEur(m.amt)}`).join(" · "):""}</div>`);
-  const tab=mk("Wenn sich die Zinsen ändern", `<table><thead><tr><th class="l">Wenn die Zinsen …</th><th>sofort</th><th>nach 1 Jahr</th><th>nach 3 Jahren</th></tr></thead><tbody>
+  const tab=mk("Wenn sich die Zinsen ändern", `<table><thead><tr><th class="l">Wenn die Zinsen …</th><th>sofort</th><th>nach 1 Jahr</th><th>nach ${K.H} Jahr${K.H===1?"":"en"}</th></tr></thead><tbody>
     <tr><td class="l"><b class="up">fallen</b> (−${dzP} %-Punkt${K.dz===0.01?"":"e"})</td><td class="up"><b>${kEurS(F.now)}</b></td><td>≈ ${r(F.y1)}</td><td>≈ ${r(F.y3)}</td></tr>
     <tr><td class="l"><b>gleich bleiben</b></td><td><b>± 0 €</b></td><td>≈ ${r(B.y1)}</td><td>≈ ${r(B.y3)}</td></tr>
     <tr><td class="l"><b class="dn">steigen</b> (+${dzP} %-Punkt${K.dz===0.01?"":"e"})</td><td class="dn"><b>${kEurS(S.now)}</b></td><td>≈ ${r(S.y1)}</td><td>≈ ${r(S.y3)}</td></tr></tbody></table>`);
@@ -1854,6 +1855,7 @@ function berZinsAfter(el){
     el.querySelectorAll("#kTab button").forEach(b=>b.onclick=()=>{ berKTab=b.dataset.k; render(); });
     el.querySelectorAll("#kDz button").forEach(b=>b.onclick=()=>{ berDy=+b.dataset.dz; render(); });
     const kn=el.querySelector("#kName"); if(kn) kn.oninput=()=>{ berKName=kn.value; };
+    const ky=el.querySelector("#kYrs"); if(ky) ky.onchange=()=>{ const v=Math.round(+ky.value); berKYears = v>=1 ? Math.min(30,v) : null; render(); };
     const kp=el.querySelector("#kPdf"); if(kp) kp.onclick=()=>{ if(!km.length){ alertMsg("Zuerst Positionen hinzufügen."); return; } kPdf(km); };
     return;
   }
