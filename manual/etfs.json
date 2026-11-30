@@ -738,6 +738,23 @@
    }
   },
   {
+   "isin": "IE00BYZK4776",
+   "ticker": "2B78.DE",
+   "name": "iShares Healthcare Innovation UCITS ETF USD (Acc)",
+   "kategorie": "Thema",
+   "meldefonds": null,
+   "vertreter": null,
+   "ertrag": "thesaurierend",
+   "letzteMeldung": null,
+   "holdings": {
+    "bericht": {
+     "plc": "iv",
+     "fonds": "iSHARES HEALTHCARE INNOVATION UCITS ETF"
+    },
+    "quelle": "Bericht iShares"
+   }
+  },
+  {
    "isin": "IE000I8KRLL9",
    "ticker": "SEC0.DE",
    "name": "iShares MSCI Global Semiconductors UCITS ETF USD Acc",
