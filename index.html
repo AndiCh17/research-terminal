@@ -1796,7 +1796,9 @@ const DEP_KAT = {
   "Aktien Schwellenländer":{aktien:100}, "Aktien Österreich":{aktien:100}, "Aktien sonstige":{aktien:100},
   "Mischfonds defensiv":{aktien:25}, "Mischfonds ausgewogen":{aktien:50}, "Mischfonds dynamisch":{aktien:75},
   "Anleihen":{aktien:0, cls:"Anleihen"}, "Geldmarkt/Liquidität":{aktien:0, cls:"Geldmarkt/Liquidität"}, "Rohstoffe/Gold":{aktien:0, cls:"Rohstoffe/Gold"},
-  "Immobilien":{aktien:0, cls:"Immobilien"}, "Sonstiges":{aktien:0, cls:"Sonstiges"}
+  "Immobilien":{aktien:0, cls:"Immobilien"},
+  "Zertifikate mit Kapitalschutz":{aktien:0, cls:"Zertifikate mit Kapitalschutz"}, "Zertifikate ohne Kapitalschutz":{aktien:0, cls:"Zertifikate ohne Kapitalschutz"},
+  "Sonstiges":{aktien:0, cls:"Sonstiges"}
 };
 const normName = s => String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ucits|etf|acc|dist|thesaurierend|ausschuttend|\(.*?\)|[^a-z0-9]+/g," ").replace(/\s+/g," ").trim();
 function isinOk(x){ // Prüfziffer nach ISO 6166
@@ -1806,24 +1808,68 @@ function isinOk(x){ // Prüfziffer nach ISO 6166
   return (10-(sum%10))%10 === +x[11];
 }
 function parseNum(s){ s=s.replace(/\s/g,""); if(/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)||/^\d+,\d+$/.test(s)) return +s.replace(/\./g,"").replace(",","."); if(/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s)) return +s.replace(/,/g,""); return +s; }
+/* ISIN in einem OCR-Wort finden: typische Verwechslungen (O/0, I/1, S/5, B/8, Z/2, G/6, Q/0) über die Prüfziffer auflösen */
+const OCR_ALT={O:"0",Q:"0",D:"0",I:"1",L:"1",S:"5",B:"8",Z:"2",G:"6","0":"O","1":"I","5":"S","8":"B","2":"Z","6":"G"};
+const ISIN_CC=new Set("AT DE IE LU US FR NL CH GB JP CA XS FI BE ES IT SE DK NO KY AU BM JE GG CY GR PT PL CZ HU SK SI HR RO BG IS LI MC HK SG KR TW CN IN BR MX ZA IL AE NZ".split(" "));
+function isinFix(w){
+  let c=String(w).toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(c.length===13||c.length===14){ const m=c.match(/[A-Z]{2}[A-Z0-9]{9}[0-9OQDILSBZG]/); c=m?m[0]:c; }
+  if(c.length!==12) return null;
+  const cc=c.slice(0,2).replace(/0/g,"O").replace(/1/g,"I"); if(!ISIN_CC.has(cc)) return null;
+  const x=cc+c.slice(2,11)+c[11].replace(/[OQD]/,"0").replace(/[IL]/,"1").replace("S","5").replace("B","8").replace("Z","2").replace("G","6");
+  if((x.slice(2,11).match(/[0-9OQD]/g)||[]).length<4) return null;  // ISINs bestehen überwiegend aus Ziffern
+  if(isinOk(x)) return x;
+  // wenige Zeichen tauschen, zuerst Buchstabe→Ziffer, dann Ziffer→Buchstabe; höchstens 3 Änderungen
+  const amb=[]; for(let i=2;i<11;i++) if(OCR_ALT[x[i]]) amb.push(i);
+  const cand=[]; for(let m=1;m<(1<<Math.min(amb.length,10));m++){ const bits=amb.filter((_,j)=>m&(1<<j)); if(bits.length>3) continue;
+    const toLetter=bits.filter(p=>/\d/.test(x[p])).length; cand.push([bits.length+toLetter*0.5, bits]); }
+  cand.sort((a,b)=>a[0]-b[0]);
+  for(const [,bits] of cand){ const a=x.split(""); bits.forEach(p=>a[p]=OCR_ALT[a[p]]); const y=a.join(""); if(isinOk(y)) return y; }
+  return null;
+}
+const DEP_DROP=/\b(WIENER\s*B(OE|Ö)RSE|XETRA[-\s]?FRANKFURT|(?<![-\w])XETRA(?![-\w])|TRADEGATE|STUTTGART|FRANKFURT|M(Ü|UE)NCHEN|BERLIN|D(Ü|UE)SSELDORF|HAMBURG|GETTEX|AT\/FONDS|DE\/FONDS|LU\/FONDS|IE\/FONDS|FONDS|STK|STÜCK|EUR|USD|CHF)\b|Produkteinstufung[:\s]*\d*|Laufzeitende[:\s]*[\d.]*|\d{1,2}\.\d{1,2}\.\d{2,4}|\d{1,2}:\d{2}(:\d{2})?/gi;
+function depName(t){ // Bezeichnung aus einer OCR-Zeile: Zahlen, Handelsplätze, Einheiten, Datum/Uhrzeit und Icon-Reste entfernen
+  return String(t).replace(DEP_DROP," ").replace(/[-+]?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?\s*%?|[-+]?\d+[.,]\d+\s*%?|(?<![A-Za-z0-9])\d{5,}(?![A-Za-z0-9%])/g," ")
+    .replace(/[↑↓→←©®™|;\t]/g," ").replace(/(^|\s)[^A-Za-zÄÖÜäöü0-9\s]{1,3}(?=\s|$)/g," ").replace(/(^|\s)\[?[A-Za-z]\]?(?=\s|$)/g," ").replace(/\s+/g," ").trim();
+}
+function depGuessKat(name, block){ // Kategorie-Vorschlag für Titel, die das Terminal nicht kennt
+  const n=String(name).toUpperCase(), b=String(block).toUpperCase();
+  if(/GOLD|SILBER|SILVER|PLATIN|ROHSTOFF|COMMODIT/.test(n)) return "Rohstoffe/Gold";
+  if(/\bRC\b|AKTIENANLEIHE|REVERSE|EXPRESS|BONUS|DISCOUNT|ZERTIFIKAT|LAUFZEITENDE/.test(n+" "+b)) return /KAPITALSCHUTZ|GARANT|PROTECT|\bKS\b/.test(n)?"Zertifikate mit Kapitalschutz":"Zertifikate ohne Kapitalschutz";
+  if(/FONDS/.test(b)||/\b(DIS|ACC|THES|AUSS)\b|\(R\)|\bINV\b/.test(n)){
+    if(/RENT|BOND|ANLEIHE|ZINS|INCOME|CORP/.test(n)) return "Anleihen";
+    if(/MIX|BALANC|AUSGEW|PORTFOLIO|STRATEG/.test(n)) return "Mischfonds ausgewogen";
+    if(/USA|AMERIC|S&P|NORTH/.test(n)) return "Aktien USA";
+    if(/EUROP|EURO\s?STOXX/.test(n)) return "Aktien Europa";
+    if(/EMERG|SCHWELLEN/.test(n)) return "Aktien Schwellenländer";
+    if(/GLOBAL|WORLD|WELT|INTERNAT/.test(n)) return "Aktien Welt";
+  }
+  return "";
+}
 function parseDepot(text){
   const lines=String(text).split(/\r?\n/).map(l=>l.replace(/[|]/g," ").trim()).filter(Boolean), out=[];
-  const fixIsin = w => w.toUpperCase().replace(/[^A-Z0-9]/g,"");
-  for(let i=0;i<lines.length;i++){
-    const L=lines[i];
-    // ISIN suchen (auch mit typischen OCR-Verwechslungen O↔0 in den letzten Stellen)
-    let isin=null;
-    for(const w of L.split(/[\s;,\t]+/)){ let c=fixIsin(w); if(c.length===12){ if(isinOk(c)){isin=c;break;} const c2=c.slice(0,2)+c.slice(2).replace(/O/g,"0"); if(isinOk(c2)){isin=c2;break;} } }
-    const L0=isin?L.replace(new RegExp(isin.slice(0,2)+"[^\\s;,\\t]{10}","i"),"#"):L; // ISIN-Ziffern nicht als Betrag lesen
-    const nums=(L0.match(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/g)||[]).map(parseNum).filter(v=>isFinite(v)&&v>0);
-    // Kurswert: bevorzugt Geldbeträge mit genau 2 Nachkommastellen (Kurse haben oft 3, Stückzahlen „22,000")
-    const money=(L0.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?!\d)|\d{1,3}(?:,\d{3})*\.\d{2}(?!\d)/g)||[]).map(parseNum).filter(v=>isFinite(v)&&v>0);
-    let amt = money.length ? Math.max(...money) : nums.length ? Math.max(...nums) : null;
-    if(isin && (amt==null || amt<10)){ for(const j of [i+1,i+2]){ const n2=((lines[j]||"").match(/\d{1,3}(?:[.,]\d{3})*(?:[.,]\d{1,2})|\d+[.,]\d{2}/g)||[]).map(parseNum).filter(v=>v>=10); if(n2.length){ amt=Math.max(...n2); break; } } }
-    let name = L0.replace("#","").replace(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?/g," ").replace(/[;\t]/g," ").replace(/\b(EUR|USD|Stk\.?|St\.|%|€)\b/gi," ").replace(/\s+/g," ").trim();
-    if(isin || (name.length>6 && amt && amt>=50 && fundByName(name))){
-      out.push({isin:isin||"", name: name.slice(0,80), amt: amt||0, kat:""});
-    }
+  const isinIn = L => { for(const w of L.split(/[\s;,\t]+/)){ const x=isinFix(w); if(x) return x; } return null; };
+  const moneyIn = L => (L.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.])|\d{1,3}(?:,\d{3})*\.\d{2}(?![\d,.])/g)||[]).map(parseNum).filter(v=>isFinite(v)&&v>0);
+  // Depotauszug: eine Position = ab der Zeile mit ISIN bis vor die nächste ISIN (Bezeichnung, Kurse und Kurswert stehen oft in Folgezeilen)
+  const starts=[]; lines.forEach((L,i)=>{ const x=isinIn(L); if(x) starts.push([i,x]); });
+  if(starts.length){
+    starts.forEach(([i,isin],k)=>{
+      const end=k+1<starts.length?starts[k+1][0]:Math.min(lines.length,i+4);
+      const blk=lines.slice(i,end).map((L,j)=>j===0?L.replace(new RegExp(isin.slice(0,2)+"[^\\s]{10}","i")," "):L);
+      const money=blk.flatMap(moneyIn);
+      const amt=money.length?Math.max(...money):0;   // Kurswert = größter Geldbetrag der Position (Kaufkurs, Änderung, Stück sind kleiner)
+      const nm=blk.map(depName).filter(t=>/[A-Za-z]{3,}/.test(t)).sort((a,b)=>b.length-a.length)[0]||"";
+      const kat=depGuessKat(nm, blk.join(" "));
+      out.push({isin, name:nm.slice(0,80), amt, kat, katAuto:!!kat});
+    });
+    return out;
+  }
+  // ohne ISIN: Zeilen mit bekanntem Fondsnamen und Betrag
+  for(const L of lines){
+    const money=moneyIn(L), nums=(L.match(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/g)||[]).map(parseNum).filter(v=>isFinite(v)&&v>0);
+    const amt = money.length ? Math.max(...money) : nums.length ? Math.max(...nums) : null;
+    const name=depName(L);
+    if(name.length>6 && amt && amt>=50 && fundByName(name)) out.push({isin:"", name:name.slice(0,80), amt, kat:""});
   }
   return out;
 }
@@ -2073,7 +2119,7 @@ V.DEP = async () => {
     ${depRows.map((r,i)=>{ r._i=i; const R=depResolve(r); return `<tr><td class="l"><input data-f="isin" data-i="${i}" value="${esc(r.isin)}" style="width:130px;font-family:var(--mono)"></td>
       <td class="l"><input data-f="name" data-i="${i}" value="${esc(r.name)}" style="width:220px"></td>
       <td><input data-f="amt" data-i="${i}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right"></td>${depScen?`<td><input data-sa="${i}" type="number" step="0.01" value="${depScen.amt[i]!=null?depScen.amt[i]:(r.amt||"")}" style="width:110px;text-align:right;border-color:var(--amber)"></td>`:""}
-      <td class="l">${R.typ==="unbekannt"?katOpts(r):`<span class="chip" style="color:${R.typ==="Aktie"?"var(--blue)":R.typ==="ETF"?"var(--amber)":R.typ==="Zertifikat"?"var(--violet,#b48cff)":R.typ==="Anleihe"?"var(--cyan,#4fd1c5)":"var(--up)"}">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${R.typ==="Zuordnung"?" "+katOpts(r):""}${depOpenLink(R,"r"+i)}`}</td>
+      <td class="l">${R.typ==="unbekannt"?katOpts(r):`<span class="chip" style="color:${R.typ==="Aktie"?"var(--blue)":R.typ==="ETF"?"var(--amber)":R.typ==="Zertifikat"?"var(--violet,#b48cff)":R.typ==="Anleihe"?"var(--cyan,#4fd1c5)":"var(--up)"}">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${R.typ==="Zuordnung"?" "+katOpts(r)+(r.katAuto?' <span class="dim" style="font-size:11px" title="Aus Bezeichnung bzw. Handelsplatz geschätzt – bitte prüfen">vermutet</span>':""):""}${depOpenLink(R,"r"+i)}`}</td>
       <td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}${R.bericht?` <span title="laut Fondsbericht per ${esc(R.bericht)}">· Bestand ${esc(R.bericht)}</span>`:R.misch?' <span class="dim" title="Kein Bericht – Aufteilung Aktien/Anleihen unbekannt">· kein Bestand</span>':R.ohne?' <span class="dim" title="Kein Bericht – Einzeltitel unbekannt">· ohne Durchblick</span>':""}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-del="${i}" style="color:var(--dn)">✕</a></td></tr>${depOpenRow(R,r,"r"+i,depScen?8:7)}`; }).join("")}
     ${depScen?depScen.add.map((r,j)=>{ const R=depResolve(r); return `<tr style="background:var(--hl)"><td class="l"><input data-sf="isin" data-j="${j}" autocomplete="off" value="${esc(r.isin)}" placeholder="ISIN" style="width:130px;font-family:var(--mono)"></td>
       <td class="l"><input data-sf="name" data-j="${j}" autocomplete="off" value="${esc(r.name)}" placeholder="Wertpapier suchen (Name, ISIN, Typ) …" style="width:300px"></td><td class="dim">–</td>
@@ -2170,7 +2216,7 @@ V.DEP.after = el => {
   el.querySelectorAll("[data-del]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const k=+a.dataset.del; depRows.splice(k,1);
     if(depScen){ const m={}; Object.entries(depScen.amt).forEach(([i,v])=>{ i=+i; if(i<k) m[i]=v; else if(i>k) m[i-1]=v; }); depScen.amt=m; } render(); });
   el.querySelectorAll("input[data-f]").forEach(inp=>inp.onchange=()=>{ const r=depRows[+inp.dataset.i]; const f=inp.dataset.f; r[f]= f==="amt" ? (+inp.value||0) : f==="isin" ? inp.value.trim().toUpperCase() : inp.value; render(); });
-  el.querySelectorAll("select[data-kat]").forEach(s=>s.onchange=()=>{ depRows[+s.dataset.kat].kat=s.value; render(); });
+  el.querySelectorAll("select[data-kat]").forEach(s=>s.onchange=()=>{ depRows[+s.dataset.kat].kat=s.value; depRows[+s.dataset.kat].katAuto=false; render(); });
 };
 /* --- Zertifikate (Raiffeisen Zertifikate, Anlageprodukte) und Bank-/Wohnbauanleihen --- */
 const dmyD = x => { const m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(x||""); return m ? new Date(+m[3], +m[2]-1, +m[1]) : (x&&/^\d{4}-\d\d-\d\d/.test(x)?new Date(x):null); };
