@@ -712,7 +712,7 @@ V.DES = async () => {
       ${panel("Analysten & Stimmung", `<div class="kv" style="grid-template-columns:1fr">
           <div><span>Konsens</span><b class="amb">${esc(ratingDe[an.rating]||an.rating||"–")}</b></div>
           <div><span>Anzahl Analysten</span>${fmt(an.n,0)}</div>
-          <div><span>Kursziel Ø</span><span>${fmt(an.target)} <span class="${cls(up)}">${up!=null?"("+pct(up,1)+")":""}</span></span></div>
+          <div><span title="Durchschnittliches Kursziel aller Analysten laut Yahoo Finance (Konsens)">Kursziel Ø (Konsens)</span><span>${fmt(an.target)} ${esc(t.currency||"")} <span class="${cls(up)}">${up!=null?"("+pct(up,1)+")":""}</span></span></div>
           <div><span>Spanne</span>${fmt(an.low)} – ${fmt(an.high)}</div>${fxNote?`<div><span class="dim" style="font-size:11px">Hinweis</span><span class="dim" style="font-size:11px;text-align:right">${esc(fxNote)}</span></div>`:""}
           <div><span>52W Spanne</span>${fmt(st["52W Tief"])} – ${fmt(st["52W Hoch"])}</div>
           <div><span>News-Stimmung (FinBERT) <button class="info" data-info="sent">ⓘ</button></span>${sentScore(t.sentiment?.score)}</div>
@@ -1145,7 +1145,10 @@ function peerGroup(sym){
 }
 function peerCompare(sym){
   const g = peerGroup(sym); if(!g || g.peers.length<3) return `<div class="dim">Für den Branchenvergleich fehlen noch Kennzahlen der Vergleichsunternehmen – der Nachtlauf ergänzt sie.</div>`;
-  const {me, peers, label} = g;
+  let {me, peers, label} = g;
+  const td_=D.tick&&D.tick[sym], an_=td_&&td_.analyst;
+  if(an_&&an_.target&&td_.price&&an_.target/td_.price>0.1&&an_.target/td_.price<4){
+    const me2={...me, up:(an_.target/td_.price-1)*100}; peers=peers.map(r=>r===me?me2:r); me=me2; }
   const top = [...peers].sort((a,b)=>(b.mcap||0)-(a.mcap||0)).slice(0,12);
   if(!top.includes(me)) top.push(me);
   const cols = [["ni","Gewinn €",v=>big(v)],["eg","Gewinnwachst. J/J",v=>pct(v,1)],["feg","erw. EPS-Wachst.",v=>pct(v,1)],["pe","KGV",v=>fmt(v,1)],["fpe","KGV erw.",v=>fmt(v,1)],["dy","Div. %",v=>v!=null?fmt(v,2):"–"],["up","Kursziel-Pot.",v=>pct(v,1)],["rmean","Analysten",v=>RMEAN(v)]];
@@ -1181,15 +1184,26 @@ function analystHtml(t){
   // jeweils letzte Meinung je Haus innerhalb von 12 Monaten
   const cut=new Date(); cut.setMonth(cut.getMonth()-12);
   const latest=new Map(); A.forEach(a=>{ if(new Date(a.d)>=cut && !latest.has(a.firm)) latest.set(a.firm,a); });
-  const L=[...latest.values()], tg=L.filter(a=>a.pt).sort((a,b)=>a.pt-b.pt);
+  const L=[...latest.values()];
   const cnt={up:0,hold:0,dn:0}; L.forEach(a=>{ const c=gradeCls(a.to); cnt[c==="up"?"up":c==="dn"?"dn":"hold"]++; });
+  // Kursziele: nur jüngere Meldungen – ältere Ziele stammen oft aus einer Zeit mit ganz anderem Kurs (z. B. vor einem starken Anstieg)
+  const ago=m=>{ const d=new Date(); d.setMonth(d.getMonth()-m); return d; };
+  let win=3, tg=L.filter(a=>a.pt&&new Date(a.d)>=ago(3));
+  if(tg.length<3){ win=6; tg=L.filter(a=>a.pt&&new Date(a.d)>=ago(6)); }
+  if(tg.length<3){ win=12; tg=L.filter(a=>a.pt); }
+  tg.sort((a,b)=>a.pt-b.pt);
+  const old=L.filter(a=>a.pt&&new Date(a.d)<ago(win)).length;
   const med=tg.length?median(tg.map(a=>a.pt)):null, up=med&&t.price?(med/t.price-1)*100:null;
+  const an=t.analyst||{}, cons=an.target&&t.price&&an.target/t.price>0.1&&an.target/t.price<4?an.target:null;
+  const dd=a=>new Date(a.d).toLocaleDateString("de-AT",{day:"2-digit",month:"2-digit",year:"2-digit"});
   const tile=(l,v,s="")=>`<div class="tile" style="cursor:default;padding:8px 10px"><div class="t"><span>${l}</span></div><div class="v" style="font-size:17px">${v}</div>${s?`<div class="s">${s}</div>`:""}</div>`;
   const tiles=`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:10px">
     ${tile("Häuser (12 Monate)",fmt(L.length,0),`<span class="up">${cnt.up} positiv</span> · ${cnt.hold} neutral · <span class="dn">${cnt.dn} negativ</span>`)}
-    ${tile("Kursziel Median",med?fmt(med)+" "+esc(cur):"–",up!=null?`<span class="${cls(up)}">${pct(up,1)} zum Kurs</span>`:"")}
-    ${tile("Höchstes Ziel",tg.length?fmt(tg[tg.length-1].pt)+" "+esc(cur):"–",tg.length?esc(tg[tg.length-1].firm):"")}
-    ${tile("Niedrigstes Ziel",tg.length?fmt(tg[0].pt)+" "+esc(cur):"–",tg.length?esc(tg[0].firm):"")}</div>`;
+    ${tile(`Kursziel Median (${win} Mon.)`,med?fmt(med)+" "+esc(cur):"–",up!=null?`<span class="${cls(up)}">${pct(up,1)} zum Kurs</span> · ${tg.length} Häuser`:"")}
+    ${tile("Höchstes Ziel",tg.length?fmt(tg[tg.length-1].pt)+" "+esc(cur):"–",tg.length?`${esc(tg[tg.length-1].firm)} · ${dd(tg[tg.length-1])}`:"")}
+    ${tile("Niedrigstes Ziel",tg.length?fmt(tg[0].pt)+" "+esc(cur):"–",tg.length?`${esc(tg[0].firm)} · ${dd(tg[0])}`:"")}</div>
+    ${cons&&med&&Math.abs(med/cons-1)>0.25?`<div class="banner">Der Median der Einzelmeldungen (${fmt(med)}) weicht stark vom Konsens-Kursziel ab (${fmt(cons)} ${esc(cur)}, ${fmt(an.n,0)} Analysten laut Yahoo). Der Konsens umfasst mehr Häuser und wird laufend aktualisiert – maßgeblich ist er; Einzelmeldungen fehlen oft oder sind älter.</div>`:""}
+    ${old?`<div class="dim" style="font-size:11.5px;margin:-4px 0 8px">${old} ältere Kursziel${old===1?"":"e"} (vor mehr als ${win} Monaten gemeldet) bleiben in den Kacheln unberücksichtigt, stehen aber unten in der Liste.</div>`:""}`;
   const rows=A.slice(0,25).map(a=>{ const [al,ac]=ACT_DE[a.act]||[a.act||"",""]; const ch=a.pt&&a.ppt?(a.pt/a.ppt-1)*100:null;
     return `<tr><td class="l">${new Date(a.d).toLocaleDateString("de-AT")}</td><td class="l">${esc(a.firm)}</td><td class="l ${ac}">${esc(al)}</td>
       <td class="l">${a.from&&a.from!==a.to?`<span class="dim">${esc(gradeDe(a.from))} → </span>`:""}<span class="${gradeCls(a.to)}">${esc(gradeDe(a.to))}</span></td>
