@@ -1221,10 +1221,6 @@ function analystHtml(t){
 
 /* --- Branchenübersicht (BRA) --- */
 const RENEW_NAMES = /\b(vestas|[oø]rsted|nordex|siemens energy|edp renov|verbund|enphase|first solar|solaredge|sma solar|nextera|acciona energ|neoen|scatec|brookfield renew|plug power|array tech|nextracker|iberdrola|encavis|grenergy|solaria|voltalia|china longyuan|xinyi solar|sungrow|longi|adani green|suzlon|ormat|clearway|eos energy)/i;
-const THEMES = {
-  "Erneuerbare Energien": {test: r => /renewable|solar|wind/i.test(r.ind||"") || RENEW_NAMES.test(r.n||""),
-    info: "Yahoo/GICS führt Erneuerbare nicht unter Energie (Öl & Gas), sondern verteilt: Versorger (Erneuerbare Stromerzeugung), Technologie (Solar) und Industrie (Wind- und Netztechnik). Dieser Korb fasst sie zusammen."}
-};
 let braReg = "Alle", braOpen = null;
 let braTab = "sek";
 let braSort = {k:"n", d:-1}, regSort = {k:null, d:-1};
@@ -1283,10 +1279,8 @@ V.BRA.after = el => {
 };
 
 /* --- ETFs --- */
-let etfCat = "", etfSort = {k:"kategorie", d:1};
-let etfTopOpen = null;
 /* Fonds (Raiffeisen KAG, KEPLER): Stammdaten aus manual/fonds.json, Bestand ausschließlich aus Fondsberichten */
-let fondsKag="", fondsKat="", fondsOpen=null, fondsEtfOpen=null;
+let fondsEtfOpen=null;
 /* Verwaltungsgebühr laut Fondsbericht: R-Tranche bevorzugt (Privatkunden), sonst erste angegebene */
 function fondsFee(f){ const g=f&&f.gebuehr; if(!g) return null; const k=["R","alle","RZ","S","I"].find(t=>g[t]!=null)||Object.keys(g)[0]; return k?{t:k, v:g[k], all:g}:null; }
 const feeTxt=fe=>fe?`${fmt(fe.v,2)} %${fe.t!=="alle"?` <span class="dim">(${esc(fe.t)})</span>`:""}`:"–";
@@ -1316,7 +1310,6 @@ function bondSection(rep, fname){
   const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===fname), fb=fundBond(f, rep);
   const b=(rep&&rep.bond)||{}; if(!fb) return "";
   const kpi=(l,v,sub)=>`<div class="tile" style="cursor:default;padding:8px 10px"><div class="t"><span>${l}</span></div><div class="v" style="font-size:17px">${v}</div>${sub?`<div class="dim" style="font-size:10.5px;margin-top:2px">${sub}</div>`:""}</div>`;
-  const wall=b.wall!=null?b.wall:(b.w||0)*(b.cov||0)/100;
   /* Anteil des Anleihenteils am gesamten Fonds (direkt + über Subfonds); daraus Wirkung auf den Gesamtfonds */
   const shr=Math.min(100, ((b.w||0)+(b.via||0))||(rep&&rep.anleihen)||(f&&f.kat==="Anleihen"?100:0));
   const part=shr>0&&shr<99.5, fD=fb.d!=null?fb.d*shr/100:null, fY=fb.y!=null?fb.y*shr/100:null;
@@ -2215,14 +2208,6 @@ function depPerf(R){ // Kennzahlen je Position (soweit vorhanden)
   return {ytd:x.ytd, y1:x.y1, y3:x.y3, y5:x.y5, vola:x.vola, mdd:x.mdd, mddAll:x.mddAll, mddFrom:x.mddFrom, mddTo:x.mddTo, mddRec:x.mddRec, mddSince:x.mddSince, pxd:x.pxd};
 }
 let DEP_COL=PAL_L.slice();
-function depDrawdown(R){ // größter Rückgang vom Hoch zum Tief im gewählten Zeitraum, mit Datum und Erholung
-  const yrs={"1J":1,"3J":3,"5J":5,"10J":10,"Max":100}[depHistRange], t0=Date.now()-yrs*365.25*864e5;
-  const s=(depSeries(R)||[]).map(d=>[+new Date(d[0]),d[1]]).filter(d=>d[0]>=t0-7*864e5&&d[1]>0); if(s.length<5) return null;
-  let pk=0, mdd=0, a=0, b=0; s.forEach((d,i)=>{ if(d[1]>s[pk][1]) pk=i; const dd=d[1]/s[pk][1]-1; if(dd<mdd){ mdd=dd; a=pk; b=i; } });
-  if(!mdd) return {dd:0};
-  const rec=s.findIndex((d,i)=>i>b&&d[1]>=s[a][1]);
-  return {dd:mdd*100, from:s[a][0], to:s[b][0], rec:rec>0?s[rec][0]:null, short:s[0][0]>t0+30*864e5?s[0][0]:null};
-}
 function depYieldTxt(R){ // Rendite statt Kursverlauf: Zertifikate (laut Emittent) und Anleihen
   const P=v=>v==null?"–":fmt(v,2)+" %", d=x=>x?(/^\d{4}-/.test(x)?new Date(x).toLocaleDateString("de-AT"):x):"–";
   if(R.typ==="Zertifikat"){ const z=R.zert||{}, mn=zertMin(z), parts=[];

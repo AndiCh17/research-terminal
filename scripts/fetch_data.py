@@ -1729,14 +1729,6 @@ def name_key(n: str) -> str:
     return " ".join(t for t in w.split() if t not in NAME_STOP)
 
 
-def read_holdings(e: dict) -> list[tuple[str, float]]:
-    """(Name, Gewicht in %) aus der Anbieterdatei."""
-    return [(r["name"], r["w"]) for r in read_holdings_full(e)]
-
-
-_HOLD_CACHE: dict[str, bytes] = {}
-
-
 def read_holdings_full(e: dict) -> list[dict]:
     """Alle Positionen mit Name, ISIN, Börse und Gewicht in %."""
     import openpyxl
