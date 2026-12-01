@@ -81,7 +81,7 @@ def px_fmt(v):
 
 
 def esc(t):
-    return (t or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("→", "»")
+    return (t or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("→", "»").replace("≈", "ca.")
 
 
 def link(text, url):

@@ -506,6 +506,56 @@ def yahoo_news(t: yf.Ticker, sym: str, n: int):
     return items
 
 
+def briefing_rates() -> list[dict]:
+    """Tagesaktuelle Zinsen fürs Morgen-Briefing (Monatsreihen taugen dafür nicht):
+    FRED (täglich), EZB (€STR, AAA-Zinskurve täglich, Einlagensatz) und Österreich ~10J aus den Bundesanleihen der Wiener Börse.
+    Nur Werte der letzten 7 Tage; Vortag = vorherige Notierung."""
+    start = (NOW - timedelta(days=400)).strftime("%Y-%m-%d")
+    lim = pd.Timestamp((NOW - timedelta(days=7)).date())
+    out = []
+
+    def add(name, s, unit="%", note=None, fresh=True):
+        s = s.dropna()
+        if s.empty or (fresh and s.index[-1] < lim):
+            return
+        ya = s[s.index <= s.index[-1] - pd.DateOffset(years=1)]
+        out.append({"name": name, "last": rnd(float(s.iloc[-1]), 3), "prev": rnd(float(s.iloc[-2]), 3) if len(s) > 1 else None,
+                    "yearAgo": rnd(float(ya.iloc[-1]), 3) if len(ya) else None, "unit": unit,
+                    "date": s.index[-1].strftime("%Y-%m-%d") if fresh else NOW.date().isoformat(), "note": note})
+    ecb = lambda k: ecb_series(k, start[:10])  # noqa: E731
+    dfr = safe(lambda: ecb("FM/D.U2.EUR.4F.KR.DFR.LEV"), None, "Briefing EZB-Einlagensatz")
+    if dfr is not None and len(dfr):
+        dfr = dfr[dfr.index <= pd.Timestamp(NOW.date())]
+        add("EZB-Einlagensatz (gültig)", pd.concat([dfr, pd.Series([dfr.iloc[-1]], index=[pd.Timestamp(NOW.date())])]), fresh=False)
+    for k, n in (("EST/B.EU000A2X2A25.WT", "€STR (Tagesgeld Euro)"), ("YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_2Y", "Euro-Staatsanleihen AAA 2J"),
+                 ("YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_10Y", "Euro-Staatsanleihen AAA 10J (Bund-nah)")):
+        s_ = safe(lambda: ecb(k), None, f"Briefing {n}")
+        if s_ is not None:
+            add(n, s_)
+    # Österreich ~10J: Bundesanleihe mit Restlaufzeit am nächsten an 10 Jahren (Wiener Börse, eigene Renditeberechnung)
+    bd = [b for b in (load(DATA / "bonds.json") or {}).get("rows", []) if b.get("rendite") is not None and 8 <= (b.get("rlz") or 0) <= 12]
+    if bd:
+        b = min(bd, key=lambda b_: abs(b_["rlz"] - 10))
+        hist = load(DATA / "briefing_at10.json") or {}
+        hist[NOW.date().isoformat()] = b["rendite"]
+        hist = dict(sorted(hist.items())[-400:])
+        save(DATA / "briefing_at10.json", hist, quiet=True)
+        s_ = pd.Series({pd.Timestamp(k): v for k, v in hist.items()})
+        add(f"Österreich ~10J (Bundesanleihe {(b.get('faellig') or '')[:7]})", s_)
+        aaa = next((o for o in out if o["name"].startswith("Euro-Staatsanleihen AAA 10J")), None)
+        if aaa:
+            out.append({"name": "Aufschlag Österreich ggü. Euro-AAA 10J", "last": rnd((b["rendite"] - aaa["last"]) * 100, 1), "prev": None,
+                        "yearAgo": None, "unit": "Bp.", "date": NOW.date().isoformat()})
+    for sid, n, u in (("DFF", "Fed Funds (effektiv)", "%"), ("DGS2", "US-Staatsanleihe 2J", "%"), ("DGS10", "US-Staatsanleihe 10J", "%"),
+                      ("BAMLC0A0CM", "Aufschlag Unternehmensanleihen USA (IG)", "%-Pkt."),
+                      ("BAMLH0A0HYM2", "Aufschlag Hochzinsanleihen USA", "%-Pkt."), ("BAMLHE00EHYIOAS", "Aufschlag Hochzinsanleihen Euro", "%-Pkt.")):
+        s_ = safe(lambda: fred_series(sid, start), None, f"Briefing {sid}")
+        if s_ is not None:
+            add(n, s_, u)
+    log(f"  Briefing-Zinsen: {len(out)} tagesaktuelle Werte")
+    return out
+
+
 def write_briefing(market: dict, movers: list, calendar: dict, rows: list[dict], general: list | None = None):
     """Kompakte Datei fürs Morgen-Briefing: ausschließlich öffentliche Marktdaten (keine Kunden-, keine RR-Inhalte).
     Liegt unverschlüsselt unter data/public/briefing.json, damit die geplante Claude-Aufgabe sie lesen kann."""
@@ -552,11 +602,7 @@ def write_briefing(market: dict, movers: list, calendar: dict, rows: list[dict],
             sek.setdefault(r["sec"], []).append(r["chg"])
     sektoren = sorted([{"sektor": k, "median": rnd(float(pd.Series(v).median()), 2), "n": len(v)} for k, v in sek.items() if len(v) >= 10],
                       key=lambda x: x["median"], reverse=True)
-    # Zinsen & Risikoaufschläge: nur öffentliche Reihen (FRED/EZB) – keine PMI aus dem Marktupdate
-    pub_ids = {"FEDFUNDS", "DGS10", "FM/D.U2.EUR.4F.KR.DFR.LEV", "FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA", "IRS/M.AT.L.L40.CI.0000.EUR.N.Z",
-               "IRS/M.DE.L.L40.CI.0000.EUR.N.Z", "SPREAD_AT_DE", "BAMLC0A0CM", "BAMLH0A0HYM2", "BAMLHE00EHYIOAS"}
-    zinsen = [{k: m_.get(k) for k in ("name", "last", "prev", "yearAgo", "unit", "date")}
-              for m_ in (load(DATA / "macro.json", {}) or {}).get("series", []) if m_.get("id") in pub_ids]
+    zinsen = safe(briefing_rates, [], "Briefing-Zinsen")
     out = {
         "updated": NOW.isoformat(), "hinweis": "Öffentliche Marktdaten aus dem Research-Terminal (Yahoo Finance u. a.), verzögert.",
         "zinsen": zinsen,
