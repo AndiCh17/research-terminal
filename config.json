@@ -21,7 +21,8 @@
     "VER.VI",
     "OMV.VI",
     "VOE.VI",
-    "RBI.VI"
+    "RBI.VI",
+    "CRCL"
   ],
   "universe": {
     "_hinweis": "Indexlisten werden jede Nacht aus Wikipedia neu geladen. iShares-Positionslisten liefern von GitHub aus nur die Produktseite und sind deshalb leer; bei Bedarf hier wieder eintragen.",

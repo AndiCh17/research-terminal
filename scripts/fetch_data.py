@@ -552,8 +552,15 @@ def write_briefing(market: dict, movers: list, calendar: dict, rows: list[dict],
             sek.setdefault(r["sec"], []).append(r["chg"])
     sektoren = sorted([{"sektor": k, "median": rnd(float(pd.Series(v).median()), 2), "n": len(v)} for k, v in sek.items() if len(v) >= 10],
                       key=lambda x: x["median"], reverse=True)
+    # Zinsen & Risikoaufschläge: nur öffentliche Reihen (FRED/EZB) – keine PMI aus dem Marktupdate
+    pub_ids = {"FEDFUNDS", "DGS10", "FM/D.U2.EUR.4F.KR.DFR.LEV", "FM/M.U2.EUR.RT.MM.EURIBOR3MD_.HSTA", "IRS/M.AT.L.L40.CI.0000.EUR.N.Z",
+               "IRS/M.DE.L.L40.CI.0000.EUR.N.Z", "SPREAD_AT_DE", "BAMLC0A0CM", "BAMLH0A0HYM2", "BAMLHE00EHYIOAS"}
+    zinsen = [{k: m_.get(k) for k in ("name", "last", "prev", "yearAgo", "unit", "date")}
+              for m_ in (load(DATA / "macro.json", {}) or {}).get("series", []) if m_.get("id") in pub_ids]
     out = {
         "updated": NOW.isoformat(), "hinweis": "Öffentliche Marktdaten aus dem Research-Terminal (Yahoo Finance u. a.), verzögert.",
+        "zinsen": zinsen,
+        "watchlist": [{k: q.get(k) for k in ("sym", "name", "price", "chgPct", "ytd", "date")} for q in market.get("watchlist", [])],
         "news": [{"title": g["title"], "source": g.get("source"), "link": g.get("link"), "published": g.get("published"),
                   "thema": g.get("topic"), "finbert": (g.get("sentiment") or {}).get("label"), "wert": (g.get("sentiment") or {}).get("value")}
                  for g in gen[:25]],
