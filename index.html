@@ -422,7 +422,7 @@ async function loadTicker(sym){
 }
 
 /* ============================================================ Format */
-const nf = (d=2) => new Intl.NumberFormat("de-AT",{minimumFractionDigits:d,maximumFractionDigits:d});
+const nf = (d=2) => new Intl.NumberFormat("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
 const fmt = (v,d=2) => v==null||isNaN(v) ? "–" : nf(d).format(v);
 const pct = (v,d=2,sign=true) => v==null||isNaN(v) ? "–" : (sign&&v>0?"+":"") + nf(d).format(v) + " %";
 const cls = v => v==null ? "dim" : v>0 ? "up" : v<0 ? "dn" : "dim";
@@ -1761,11 +1761,16 @@ function kChart(el, K, w){
     <path d="${path(st)}" fill="none" stroke="var(--ref)" stroke-width="2" stroke-dasharray="6 5"/>
     <path d="M${X(0)},${Y(K.tot)} L${X(0)},${Y(low)} ${path(up).replace(/^M/,"L")}" fill="none" stroke="var(--amber)" stroke-width="3" stroke-linejoin="round"/>
     <circle cx="${X(0)}" cy="${Y(K.tot)}" r="5.5" fill="var(--panel)" stroke="var(--txt)" stroke-width="2"/><circle cx="${X(0)}" cy="${Y(low)}" r="5.5" fill="var(--dn)"/>
-    <text x="${X(0)+14}" y="${Y(K.tot)-9}" style="fill:var(--txt);font:600 13px var(--sans)">Heute ${fmt(K.tot,0)} €</text>
-    <text x="${X(0)+14}" y="${Y(low)+16}" style="fill:var(--dn);font:600 13px var(--sans)">Tiefpunkt ${fmt(Math.round(low/10)*10,0)} €</text>
-    <circle cx="${X(end[0])}" cy="${Y(end[1])}" r="5.5" fill="var(--amber)"/><text x="${X(end[0])-10}" y="${Y(end[1])+20}" text-anchor="end" style="fill:var(--amber2);font:600 13px var(--sans)">nach ${T} Jahren ≈ ${fmt(Math.round(end[1]/100)*100,0)} €</text>`;
-  if(K.be!=null&&K.be>0.02&&K.be<=T) s+=`<circle cx="${X(K.be)}" cy="${Y(K.tot)}" r="7" fill="var(--panel)" stroke="var(--amber)" stroke-width="3"/>
-    <text x="${X(K.be)+12}" y="${Y(K.tot)+22}" style="fill:var(--amber2);font:600 13px var(--sans)">wieder ${fmt(K.tot,0)} € nach ${kBe(K.be)}</text>`;
+    <text x="${X(0)+14}" y="${Y(K.tot)-9}" style="fill:var(--txt);font:600 13px var(--sans);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round">Heute ${fmt(K.tot,0)} €</text>
+    <text x="${X(0)+14}" y="${Y(low)+16}" style="fill:var(--dn);font:600 13px var(--sans);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round">Tiefpunkt ${fmt(Math.round(low/10)*10,0)} €</text>
+    <circle cx="${X(end[0])}" cy="${Y(end[1])}" r="5.5" fill="var(--amber)"/><text x="${X(end[0])-10}" y="${Y(end[1])-12}" text-anchor="end" style="fill:var(--amber2);font:600 13px var(--sans);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round">nach ${T} Jahren ≈ ${fmt(Math.round(end[1]/100)*100,0)} €</text>`;
+  const tw=t=>t.length*7.4;  // grobe Textbreite bei 13px, damit sich die Beschriftungen nicht überlappen
+  const lowLab=`Tiefpunkt ${fmt(Math.round(low/10)*10,0)} €`;
+  if(K.be!=null&&K.be>0.02&&K.be<=T){ const beLab=`wieder ${fmt(K.tot,0)} € nach ${kBe(K.be)}`;
+    let bx=Math.max(X(K.be)+12, X(0)+14+tw(lowLab)+18); if(bx+tw(beLab)>W-pr) bx=Math.max(X(0), W-pr-tw(beLab));
+    const by=Math.max(Y(K.tot)+22, Y(low)+(bx<X(0)+14+tw(lowLab)+18?36:16));
+    s+=`<circle cx="${X(K.be)}" cy="${Y(K.tot)}" r="7" fill="var(--panel)" stroke="var(--amber)" stroke-width="3"/>
+    <text x="${bx}" y="${by}" style="fill:var(--amber2);font:600 13px var(--sans);paint-order:stroke;stroke:var(--panel);stroke-width:4px;stroke-linejoin:round">${beLab}</text>`; }
   el.innerHTML=`<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Wertverlauf nach einem Zinsanstieg">${s}</svg></div>`;
 }
 function kPdf(models){
