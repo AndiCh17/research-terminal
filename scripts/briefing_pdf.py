@@ -8,7 +8,7 @@ texte.json    = die formulierten Texte der geplanten Aufgabe:
    "blick": "3–4 Sätze",
    "einordnung": "1–2 Sätze zu Märkten, Breite, Sektoren",
    "zinsen": "1 Satz zu Zinsen/Aufschlägen" | null,
-   "news": [{"thema": "Notenbanken", "text": "deutscher Satz", "quelle": "Reuters", "finbert": "positive|neutral|negative"}],
+   "news": [{"thema": "Notenbanken", "text": "deutscher Satz", "quelle": "Reuters", "link": "URL aus briefing.json", "finbert": "positive|neutral|negative"}],
    "stimmung": "Absatz zur FinBERT-Stimmung",
    "mover": {"SYMBOL": "deutscher Satz zur Schlagzeile"},
    "achten": ["Punkt 1", "Punkt 2", "Punkt 3"]}
@@ -84,6 +84,13 @@ def esc(t):
     return (t or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("→", "»")
 
 
+def link(text, url):
+    """Schlagzeile als anklickbarer Link (blau wie im Terminal)."""
+    if not url:
+        return esc(text)
+    return f'<a href="{esc(url)}" color="#2F5597">{esc(text)}</a>'
+
+
 def P(t, st="cell"):
     return Paragraph(esc(t), S[st])
 
@@ -107,7 +114,7 @@ def grid(rows, widths, num_cols=(), color_cols=(), head=True, zebra=True):
     """Tabelle im Terminal-Stil: feine Linien, Zahlen in Mono, farbige Veränderungen."""
     t = Table(rows, colWidths=widths, repeatRows=1 if head else 0)
     st = [("FONT", (0, 0), (-1, -1), "Inter-Regular", 8.2), ("TEXTCOLOR", (0, 0), (-1, -1), TXT2),
-          ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 3.2), ("BOTTOMPADDING", (0, 0), (-1, -1), 3.2),
+          ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 2.6), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.6),
           ("LEFTPADDING", (0, 0), (-1, -1), 5), ("RIGHTPADDING", (0, 0), (-1, -1), 5),
           ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINE2)]
     if head:
@@ -319,12 +326,12 @@ def build(b, tx, out):
     # 3 Nachrichtenlage
     news = tx.get("news") or []
     if news:
-        st += heading("Nachrichtenlage", "Die wichtigsten Schlagzeilen")
+        st += heading("Nachrichtenlage", "Die wichtigsten Schlagzeilen (antippen öffnet den Artikel)")
         rows, last = [], None
         for nw in news:
             th = nw.get("thema") or ""
             rows.append([Paragraph(f'<font name="Inter-SemiBold" color="#0E7C86">{esc(th) if th != last else ""}</font>', S["cell"]),
-                         Paragraph(f'{esc(nw.get("text"))} <font color="#8A98A3" size="7">· {esc(nw.get("quelle"))}</font>', S["cell"]),
+                         Paragraph(f'{link(nw.get("text"), nw.get("link"))} <font color="#8A98A3" size="7">· {esc(nw.get("quelle"))}</font>', S["cell"]),
                          chip(nw.get("finbert"))])
             last = th
         tn = grid(rows, [W * .19, W * .69, W * .12], (), (), head=False, zebra=False)
@@ -357,7 +364,7 @@ def build(b, tx, out):
     # 4 Top-Mover
     mv = b.get("movers") or []
     if mv:
-        st += heading("Top-Mover", "Größte Gewinner und Verlierer (ab 5 Mrd. € Marktwert)")
+        st += heading("Top-Mover", "Größte Gewinner und Verlierer (ab 5 Mrd. € Marktwert, mit Link zur Meldung)")
         mt = tx.get("mover") or {}
         for dir_, lab in (("up", "GEWINNER"), ("down", "VERLIERER")):
             sel = [m for m in mv if m.get("dir") == dir_]
@@ -369,30 +376,13 @@ def build(b, tx, out):
                 txt = mt.get(m["s"]) or nw.get("title") or ""
                 rows.append([Paragraph(f'<font name="Inter-SemiBold" color="#17242E">{esc(m.get("n") or m["s"])}</font><br/>'
                                        f'<font name="JetBrainsMono-Medium" size="6.6" color="#8A98A3">{esc(m["s"])}</font>', S["cell"]),
-                             Paragraph(f'{esc(txt)}{" <font color=\"#8A98A3\" size=\"7\">· " + esc(nw.get("source")) + "</font>" if nw.get("source") else ""}',
+                             Paragraph(f'{link(txt, nw.get("link"))}{" <font color=\"#8A98A3\" size=\"7\">· " + esc(nw.get("source")) + "</font>" if nw.get("source") else ""}',
                                        S["cell"]),
                              pct(m.get("chg"), 1), chip(nw.get("finbert")) if nw else ""])
             tm = grid(rows, [W * .23, W * .53, W * .11, W * .13], (2,), [(2, [m.get("chg") for m in sel])], zebra=False)
             tm.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("ALIGN", (3, 0), (3, -1), "RIGHT"),
                                     ("TEXTCOLOR", (0, 0), (0, 0), UP if dir_ == "up" else DN)]))
             st += [tm, Spacer(1, 6)]
-
-    # Watchlist
-    wl = [q for q in b.get("watchlist") or [] if q.get("price") is not None]
-    if wl:
-        wl.sort(key=lambda q: -(q.get("chgPct") or 0))
-        st += heading("Watchlist", "Deine beobachteten Titel")
-        half = (len(wl) + 1) // 2
-        hw2 = (W - 6 * mm) / 2
-        cw2 = [hw2 * .46, hw2 * .2, hw2 * .16, hw2 * .18]
-
-        def wt(part):
-            rows = [["Titel", "Kurs", "Tag", "lfd. Jahr"]] + [[P(q.get("name") or q["sym"]), px_fmt(q["price"]), pct(q.get("chgPct"), 1), pct(q.get("ytd"), 1)]
-                                                             for q in part]
-            return grid(rows, cw2, (1, 2, 3), [(2, [q.get("chgPct") for q in part]), (3, [q.get("ytd") for q in part])])
-        two = Table([[wt(wl[:half]), "", wt(wl[half:])]], colWidths=[hw2, 6 * mm, hw2])
-        two.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
-        st.append(two)
 
     # 5 Termine
     te = b.get("termine") or []
@@ -430,7 +420,7 @@ def build(b, tx, out):
         for i, a in enumerate(ac, 1):
             items.append(Paragraph(f'<font name="SpaceGrotesk-Bold" color="#0E7C86">{i}</font>&nbsp;&nbsp;{esc(a)}', S["body"]))
             items.append(Spacer(1, 3))
-        st += [Spacer(1, 10), KeepTogether(callout(items))]
+        st += [Spacer(1, 8), KeepTogether(callout(items))]
 
     doc.build(st)
 
