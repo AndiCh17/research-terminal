@@ -319,7 +319,7 @@ def build(b, tx, out):
                        de(z.get("yearAgo"), 2) + u_ if z.get("yearAgo") is not None else "–",
                        datetime.fromisoformat(z["date"]).strftime("%d.%m.") if z.get("date") else "–"])
         tz = grid(rz, [W * .4, W * .12, W * .12, W * .11, W * .13, W * .12], (1, 2, 3, 4, 5), [(3, [-x if x is not None else None for x in dv])])
-        st += heading("Zinsen", "Leitzinsen, Staatsanleihen, Risikoaufschläge") + [KeepTogether(tz)]
+        st += [KeepTogether(heading("Zinsen", "Leitzinsen, Staatsanleihen, Risikoaufschläge") + [tz])]
         if tx.get("zinsen"):
             st += [Spacer(1, 5), P(tx["zinsen"], "body")]
 
@@ -382,7 +382,11 @@ def build(b, tx, out):
             tm = grid(rows, [W * .23, W * .53, W * .11, W * .13], (2,), [(2, [m.get("chg") for m in sel])], zebra=False)
             tm.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("ALIGN", (3, 0), (3, -1), "RIGHT"),
                                     ("TEXTCOLOR", (0, 0), (0, 0), UP if dir_ == "up" else DN)]))
-            st += [tm, Spacer(1, 6)]
+            if dir_ == "up":
+                st[-2:] = [KeepTogether(st[-2:] + [tm])]
+                st.append(Spacer(1, 6))
+            else:
+                st += [tm, Spacer(1, 6)]
 
     # 5 Termine
     te = b.get("termine") or []
@@ -401,7 +405,7 @@ def build(b, tx, out):
                          art.get(e.get("t"), e.get("t") or ""),
                          P(f'{e.get("name") or e.get("title") or ""}{" (" + e["sym"] + ")" if e.get("sym") else ""}{" · Watchlist" if e.get("wl") else ""}'),
                          P(info, "small")])
-        st.append(grid(rows, [W * .1, W * .14, W * .54, W * .22]))
+        st[-2:] = [KeepTogether(st[-2:] + [grid(rows, [W * .1, W * .14, W * .54, W * .22])])]
 
     # 6 Analysten
     an = b.get("analysten") or []
