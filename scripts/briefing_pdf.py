@@ -304,11 +304,12 @@ def build(b, tx, out):
         rz = [["Zinsen & Aufschläge", "aktuell", "Vorwert", "Veränd.", "vor 1 Jahr", "Stand"]]
         dv = []
         for z in zi:
-            d_ = (z["last"] - z["prev"]) * 100 if z.get("last") is not None and z.get("prev") is not None else None
+            d_ = (z["last"] - z["prev"]) * (1 if (z.get("unit") or "").startswith("Bp") else 100) if z.get("last") is not None and z.get("prev") is not None else None
             dv.append(d_)
-            rz.append([P(z["name"]), de(z.get("last"), 2) + " %", de(z.get("prev"), 2) + " %",
+            u_ = " %" if (z.get("unit") or "%") == "%" else ""
+            rz.append([P(z["name"] + ("" if u_ else f' ({z.get("unit")})')), de(z.get("last"), 2) + u_, de(z.get("prev"), 2) + u_,
                        ("+" if (d_ or 0) > 0 else "") + de(d_, 0) + " Bp" if d_ is not None else "–",
-                       de(z.get("yearAgo"), 2) + " %" if z.get("yearAgo") is not None else "–",
+                       de(z.get("yearAgo"), 2) + u_ if z.get("yearAgo") is not None else "–",
                        datetime.fromisoformat(z["date"]).strftime("%d.%m.") if z.get("date") else "–"])
         tz = grid(rz, [W * .4, W * .12, W * .12, W * .11, W * .13, W * .12], (1, 2, 3, 4, 5), [(3, [-x if x is not None else None for x in dv])])
         st += heading("Zinsen", "Leitzinsen, Staatsanleihen, Risikoaufschläge") + [KeepTogether(tz)]
