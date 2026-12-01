@@ -546,7 +546,12 @@ def briefing_rates() -> list[dict]:
         if aaa:
             out.append({"name": "Aufschlag Österreich ggü. Euro-AAA 10J", "last": rnd((b["rendite"] - aaa["last"]) * 100, 1), "prev": None,
                         "yearAgo": None, "unit": "Bp.", "date": NOW.date().isoformat()})
-    for sid, n, u in (("DFF", "Fed Funds (effektiv)", "%"), ("DGS2", "US-Staatsanleihe 2J", "%"), ("DGS10", "US-Staatsanleihe 10J", "%"),
+    tnx = safe(lambda: yf.Ticker("^TNX").history(period="13mo")["Close"], None, "Briefing ^TNX")  # Yahoo: tagesaktueller als FRED
+    if tnx is not None and len(tnx):
+        tnx.index = pd.DatetimeIndex([pd.Timestamp(d.date()) for d in tnx.index])
+        add("US-Staatsanleihe 10J", tnx)
+    for sid, n, u in (("DFF", "Fed Funds (effektiv)", "%"), ("DGS2", "US-Staatsanleihe 2J", "%"),
+                      *((("DGS10", "US-Staatsanleihe 10J", "%"),) if not any(o["name"] == "US-Staatsanleihe 10J" for o in out) else ()),
                       ("BAMLC0A0CM", "Aufschlag Unternehmensanleihen USA (IG)", "%-Pkt."),
                       ("BAMLH0A0HYM2", "Aufschlag Hochzinsanleihen USA", "%-Pkt."), ("BAMLHE00EHYIOAS", "Aufschlag Hochzinsanleihen Euro", "%-Pkt.")):
         s_ = safe(lambda: fred_series(sid, start), None, f"Briefing {sid}")
