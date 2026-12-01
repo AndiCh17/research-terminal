@@ -314,7 +314,7 @@ def build(b, tx, out):
             d_ = (z["last"] - z["prev"]) * (1 if (z.get("unit") or "").startswith("Bp") else 100) if z.get("last") is not None and z.get("prev") is not None else None
             dv.append(d_)
             u_ = " %" if (z.get("unit") or "%") == "%" else ""
-            rz.append([P(z["name"] + ("" if u_ else f' ({z.get("unit")})')), de(z.get("last"), 2) + u_, de(z.get("prev"), 2) + u_,
+            rz.append([P(z["name"] + ("" if u_ else f' ({z.get("unit")})')), de(z.get("last"), 2) + u_, de(z.get("prev"), 2) + u_ if z.get("prev") is not None else "–",
                        ("+" if (d_ or 0) > 0 else "") + de(d_, 0) + " Bp" if d_ is not None else "–",
                        de(z.get("yearAgo"), 2) + u_ if z.get("yearAgo") is not None else "–",
                        datetime.fromisoformat(z["date"]).strftime("%d.%m.") if z.get("date") else "–"])
