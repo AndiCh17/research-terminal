@@ -2200,6 +2200,13 @@ function depAnalyse(rows=depRows){
     }
     if(rest>0) add(R.cls||(R.typ==="Fonds"||R.typ==="Zuordnung"?"Anleihen":"Sonstiges"), rest);
   });
+  // Güte der Durchsicht: Aktienanteil je Datengrundlage (exakt / gleicher Index / Näherung / nur Top-Positionen / nicht durchleuchtet)
+  const gq={}; pos.forEach(p=>{ const R=p.res; if(R.misch||R.aktien==null) return; const eq=p.amt*R.aktien/100; if(eq<=0) return;
+    let k="nicht durchleuchtet";
+    if(R.typ==="Aktie") k="Einzelaktie (exakt)";
+    else if(R.proxy&&etfLook(R.proxy)){ const HMq=(D.holdings&&D.holdings.meta)||{}, g=bestandGuete(HMq[R.proxy], String(R.proxy).startsWith("F:"));
+      k=g.c==="up"?"tatsächlicher Bestand":/Näherung/.test(g.t)?"Näherung (geschätzte Gewichte)":/^nur Top/.test(g.t)?"nur größte Positionen bekannt":"ETF auf denselben Index"; }
+    gq[k]=(gq[k]||0)+eq; });
   const items=[...expo.values()], W=items.reduce((a,e)=>a+e.v,0)||1;
   const grp=f=>{ const m={}; items.forEach(e=>{ const k=f(e.r)||"ohne Angabe"; m[k]=(m[k]||0)+e.v; }); return Object.entries(m).map(([k,v])=>[k,v/W*100]).sort((a,b)=>b[1]-a[1]); };
   const harm=k=>{ let sw=0,se=0; items.forEach(e=>{ const v=e.r[k]; if(v>0&&isFinite(v)){ sw+=e.v; se+=e.v/v; } }); return sw>W*.5&&se>0?sw/se:null; };
@@ -2222,7 +2229,7 @@ function depAnalyse(rows=depRows){
   const zerts=pos.filter(p=>p.res.zert).map(p=>({...p.res.zert, amt:p.amt}));
   if(bTot && Object.values(emit).some(v=>v/tot>0.2)) hints.push(`Ein Emittent stellt über 20 % des Depots (${esc(Object.entries(emit).sort((a,b)=>b[1]-a[1])[0][0])}).`);
   zerts.filter(z=>z.abst!=null&&z.abst<15).forEach(z=>hints.push(`Zertifikat <b>${esc(z.n)}</b>: nur ${fmt(z.abst,1)} % Abstand zur Barriere.`));
-  return {pos,tot,cls:Object.entries(cls).sort((a,b)=>b[1]-a[1]),eqTot,eqLook,sek,land,top,hints,pe:harm("pe"),fpe:harm("fpe"),dy,feg:wavg("feg",-50,100),up:wavg("up",-80,150),
+  return {pos,tot,guete:Object.entries(gq).sort((a,b)=>b[1]-a[1]),cls:Object.entries(cls).sort((a,b)=>b[1]-a[1]),eqTot,eqLook,sek,land,top,hints,pe:harm("pe"),fpe:harm("fpe"),dy,feg:wavg("feg",-50,100),up:wavg("up",-80,150),
     bonds, bTot, ladder, emit:Object.entries(emit).sort((a,b)=>b[1]-a[1]), kupon:bw(b=>b.kupon), rlz:bw(b=>b.y), zerts,
     cost:cW?cV/cW:null, costCover:cW/tot*100, costEur:cW?cV/100*(tot/cW):null, multi:items.filter(e=>e.src.size>=2).length, top1:top[0]||null};
 }
@@ -2561,6 +2568,7 @@ V.DEP = async () => {
       ${panel("Aktienteil nach Sektoren", A.sek.length?bars(A.sek,10):"–")}
       ${panel("Aktienteil nach Ländern", A.land.length?bars(A.land,10):"–")}
     </div>
+    ${A.guete.length&&A.eqTot?`<div style="margin-top:10px" id="depGuete">${panel("Datengrundlage des Aktien-Durchblicks", bars(A.guete.map(([k,v])=>[k,v/A.eqTot*100]),6)+`<div class="dim" style="font-size:11px;margin-top:8px">Anteil am Aktienteil des Depots. Sektoren, Länder, Einzeltitel und Kennzahlen sind bei „Näherung“ und „nur größte Positionen“ geschätzt bzw. unvollständig – dort nur als Tendenz lesen.${(()=>{ const a=A.guete.filter(([k])=>/Näherung|nur größte|nicht durch/.test(k)).reduce((x,[,v])=>x+v,0)/A.eqTot*100; return a>=1?` Betroffen: ${fmt(a,0)} % des Aktienteils.`:""; })()}</div>`)}</div>`:""}
     <div class="grid g32" style="margin-top:10px">
       ${panel("Größte Einzeltitel über alle Positionen", `<table><thead><tr><th class="l">Titel</th><th>Anteil am Depot</th><th>≈ €</th><th>in Positionen</th></tr></thead><tbody>${A.top.map(t=>`<tr class="click" data-sym="${esc(t.r.s)}"><td class="l nm">${esc(t.r.n)}</td><td>${fmt(t.pctDepot,2)} %</td><td>${fmt(t.pctDepot*A.tot/100,0)}</td><td>${t.n}</td></tr>`).join("")}</tbody></table>`)}
       <div class="grid">
@@ -2640,7 +2648,7 @@ V.DEP.after = el => {
         const cg=document.createElement("colgroup"); ws.forEach(w=>{ const c=document.createElement("col"); c.style.width=(w/tot*100).toFixed(1)+"%"; cg.appendChild(c); }); t.prepend(cg); }
       b.appendChild(cl); wrap.appendChild(b); }
     const st=[D.etfs&&D.etfs.updated, D.fonds&&D.fonds.updated].filter(Boolean).map(x=>new Date(x)).sort((a,b)=>b-a)[0];
-    printSheet(nm?`Depotauswertung – ${nm}`:"Depotauswertung", [wrap, el.querySelector("#depCmp"), ...[...el.querySelectorAll("#depPerf .panel, #depRes .panel, #depRes ~ .grid .panel")]],
+    printSheet(nm?`Depotauswertung – ${nm}`:"Depotauswertung", [wrap, el.querySelector("#depCmp"), ...[...el.querySelectorAll("#depPerf .panel, #depRes .panel, #depGuete .panel, #depRes ~ .grid .panel")]],
       {kunde:true, sub:depScen?"Bestandsauswertung mit Umschichtungsvariante":"Bestandsauswertung", datenstand:st?st.toLocaleDateString("de-AT"):undefined}); };
   el.querySelectorAll("[data-del]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const k=+a.dataset.del; depRows.splice(k,1);
     if(depScen){ const m={}; Object.entries(depScen.amt).forEach(([i,v])=>{ i=+i; if(i<k) m[i]=v; else if(i>k) m[i-1]=v; }); depScen.amt=m; } render(); });
