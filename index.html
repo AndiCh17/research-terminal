@@ -2008,6 +2008,41 @@ function isinFix(w){
   for(const [,bits] of cand){ const a=x.split(""); bits.forEach(p=>a[p]=OCR_ALT[a[p]]); const y=a.join(""); if(isinOk(y)) return y; }
   return null;
 }
+/* OCR-Abgleich mit allen hinterlegten Wertpapieren: verlesene ISINs und unbrauchbare Bezeichnungen über den Katalog retten */
+function isinDist(a,b){ // gewichtete Levenshtein-Distanz: typische OCR-Verwechslungen (0/O, 1/I, 8/B, 5/S …) zählen halb
+  const n=b.length; let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=a.length;i++){ const cur=[i]; let mn=i;
+    for(let j=1;j<=n;j++){ const x=a[i-1], y=b[j-1], sub=x===y?0:(OCR_ALT[x]===y||OCR_ALT[y]===x)?0.5:1;
+      cur[j]=Math.min(prev[j]+1, cur[j-1]+1, prev[j-1]+sub); if(cur[j]<mn) mn=cur[j]; }
+    if(mn>2) return 9; prev=cur; }
+  return prev[n];
+}
+let _catIdx=null;
+const catIdx=()=>_catIdx||(_catIdx=new Map(depCatalog().map(c=>[c.isin,c])));
+function isinNear(w){ // ISIN-ähnliches Wort → nächstgelegene hinterlegte ISIN (höchstens 1,5 „Fehler“)
+  const t=String(w).toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(t.length<9||t.length>13||(t.match(/\d/g)||[]).length<5) return null;
+  let best=null, bd=9;
+  if(t.length<=11){ // Ländercode abgeschnitten/verlesen („-00B4L5Y983“): mit dem Rest der ISIN vergleichen
+    for(const s of catIdx().keys()){ const d=isinDist(t.length===11?t.slice(1):t, s.slice(2)); if(d<bd){ bd=d; best=s; } }
+    if(t.length<11) return bd<=1?best:null;
+  }
+  for(const c of catIdx().values()){ const s=c.isin;
+    if(t.length===12){ let eq=0; for(let i=0;i<12;i++) if(t[i]===s[i]||OCR_ALT[t[i]]===s[i]) eq++; if(eq<9) continue; }
+    else if(!t.includes(s.slice(2,6))&&!t.includes(s.slice(6,10))) continue;
+    const d=isinDist(t,s); if(d<bd){ bd=d; best=s; if(!d) break; } }
+  return bd<=1.5?best:null;
+}
+const catToks=s=>new Set(normName(s).split(" ").filter(w=>w.length>1&&!/^(fonds|fund|ag|se|plc|inc|kag|the|und|of|r|a|t|v|vt|eur)$/.test(w)));
+let _catTok=null;
+function catByName(name){ // Bezeichnung → hinterlegtes Wertpapier über gemeinsame Wörter (für Auszüge ohne lesbare ISIN)
+  const q=catToks(name); if(q.size<2) return null;
+  if(!_catTok) _catTok=depCatalog().map(c=>[c, catToks(c.n.replace(/\([A-Z0-9.\-]+\)$/,""))]).filter(([,t])=>t.size>=2);
+  let best=null, bs=0;
+  for(const [c,t] of _catTok){ let k=0; t.forEach(w=>{ if(q.has(w)) k++; }); if(k<2) continue;
+    const sc=k/t.size*0.75+k/q.size*0.25; if(sc>bs){ bs=sc; best=c; } }
+  return bs>=0.7?best:null;
+}
 const DEP_DROP=/\b(WIENER\s*B(OE|Ö)RSE|XETRA[-\s]?FRANKFURT|(?<![-\w])XETRA(?![-\w])|TRADEGATE|STUTTGART|FRANKFURT|M(Ü|UE)NCHEN|BERLIN|D(Ü|UE)SSELDORF|HAMBURG|GETTEX|AT\/FONDS|DE\/FONDS|LU\/FONDS|IE\/FONDS|FONDS|STK|STÜCK|EUR|USD|CHF)\b|Produkteinstufung[:\s]*\d*|Laufzeitende[:\s]*[\d.]*|\d{1,2}\.\d{1,2}\.\d{2,4}|\d{1,2}:\d{2}(:\d{2})?/gi;
 function depName(t){ // Bezeichnung aus einer OCR-Zeile: Zahlen, Handelsplätze, Einheiten, Datum/Uhrzeit und Icon-Reste entfernen
   return String(t).replace(DEP_DROP," ").replace(/[-+]?\d{1,3}(?:[.,]\d{3})+(?:[.,]\d+)?\s*%?|[-+]?\d+[.,]\d+\s*%?|(?<![A-Za-z0-9])\d{5,}(?![A-Za-z0-9%])/g," ")
@@ -2031,19 +2066,35 @@ function depGuessKat(name, block){ // Kategorie-Vorschlag für Titel, die das Te
 }
 function parseDepot(text){
   const lines=String(text).split(/\r?\n/).map(l=>l.replace(/[|]/g," ").trim()).filter(Boolean), out=[];
-  const isinIn = L => { for(const w of L.split(/[\s;,\t]+/)){ const x=isinFix(w); if(x) return x; } return null; };
+  // ISIN in einer Zeile: hinterlegte Wertpapiere haben Vorrang; eine nur per Prüfziffer „passende“ ISIN gilt nur ohne O (sonst meist verlesene Nullen)
+  const isinIn = L => { const ws=L.split(/[\s;,\t:·•]+/).filter(Boolean), K=catIdx(); let fb=null;
+    for(const w of ws){ const x=isinFix(w); if(x){ if(K.has(x)) return x; if(!fb&&!/O/.test(x.slice(2))) fb=x; } }
+    for(const w of ws){ const x=isinNear(w); if(x) return x; }
+    for(let i=0;i<ws.length;i++) for(let k=2;k<=3&&i+k<=ws.length;k++){ const j=ws.slice(i,i+k).join(""); if(j.length>=11&&j.length<=14){ const x=isinFix(j); if(x&&K.has(x)) return x; const y=isinNear(j); if(y) return y; } } // ISIN durch Leerzeichen zerrissen
+    return fb; };
   const moneyIn = L => (L.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.])|\d{1,3}(?:,\d{3})*\.\d{2}(?![\d,.])/g)||[]).map(parseNum).filter(v=>isFinite(v)&&v>0);
   // Depotauszug: eine Position = ab der Zeile mit ISIN bis vor die nächste ISIN (Bezeichnung, Kurse und Kurswert stehen oft in Folgezeilen)
   const starts=[]; lines.forEach((L,i)=>{ const x=isinIn(L); if(x) starts.push([i,x]); });
   if(starts.length){
-    starts.forEach(([i,isin],k)=>{
-      const end=k+1<starts.length?starts[k+1][0]:Math.min(lines.length,i+4);
-      const blk=lines.slice(i,end).map((L,j)=>j===0?L.replace(new RegExp(isin.slice(0,2)+"[^\\s]{10}","i")," "):L);
+    const push=(isin,blk)=>{
       const money=blk.flatMap(moneyIn);
       const amt=money.length?Math.max(...money):0;   // Kurswert = größter Geldbetrag der Position (Kaufkurs, Änderung, Stück sind kleiner)
       const nm=blk.map(depName).filter(t=>/[A-Za-z]{3,}/.test(t)).sort((a,b)=>b.length-a.length)[0]||"";
-      const kat=depGuessKat(nm, blk.join(" "));
-      out.push({isin, name:nm.slice(0,80), amt, kat, katAuto:!!kat});
+      const c=isin&&catIdx().get(isin);              // bekannte ISIN → saubere Bezeichnung aus dem Katalog
+      const kat=c?"":depGuessKat(nm, blk.join(" "));
+      out.push({isin, name:(c?c.n:nm).slice(0,80), amt, kat, katAuto:!!kat, ocr:nm.slice(0,80)});
+    };
+    // Aufbau erkennen: steht die ISIN unter Bezeichnung/Kurswert (Mein ELBA, viele Banken) oder darüber?
+    const hasMoney=a=>a.some(L=>moneyIn(L).length), f0=starts[0][0], fl=starts[starts.length-1][0];
+    const above = !moneyIn(lines[f0]).length && hasMoney(lines.slice(Math.max(0,f0-3),f0)) && (!hasMoney(lines.slice(fl+1)) || moneyIn(lines[f0-1]||"").length>0);
+    starts.forEach(([i,isin],k)=>{
+      const from=above?(k?starts[k-1][0]+1:Math.max(0,i-4)):i, end=above?i+1:(k+1<starts.length?starts[k+1][0]:Math.min(lines.length,i+4));
+      const blk=lines.slice(from,end).map(L=>isinIn(L)===isin?L.replace(/\S*\d\S*\d\S*(?=\s|$)/," "):L).filter(L=>!/^(Bezeichnung|Wertpapier|Titel|ISIN)\b/i.test(L));
+      // ISIN einer Folgeposition nicht lesbar? Zeile mit eindeutig anderem bekanntem Wertpapier + Betrag beginnt eine eigene Position
+      let cur=[isin, []];
+      blk.forEach((L,j)=>{ const c=j>0&&moneyIn(L).length&&catByName(depName(L));
+        if(c && c.isin!==cur[0] && !out.some(o=>o.isin===c.isin) && !starts.some(s=>s[1]===c.isin)){ push(...cur); cur=[c.isin, [L]]; } else cur[1].push(L); });
+      push(...cur);
     });
     return out;
   }
@@ -2052,7 +2103,9 @@ function parseDepot(text){
     const money=moneyIn(L), nums=(L.match(/\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?/g)||[]).map(parseNum).filter(v=>isFinite(v)&&v>0);
     const amt = money.length ? Math.max(...money) : nums.length ? Math.max(...nums) : null;
     const name=depName(L);
-    if(name.length>6 && amt && amt>=50 && fundByName(name)) out.push({isin:"", name:name.slice(0,80), amt, kat:""});
+    if(name.length>6 && amt && amt>=50){ const c=catByName(name);
+      if(c) out.push({isin:c.isin, name:c.n.slice(0,80), amt, kat:"", ocr:name.slice(0,80)});
+      else if(fundByName(name)) out.push({isin:"", name:name.slice(0,80), amt, kat:""}); }
   }
   return out;
 }
@@ -2132,7 +2185,7 @@ function depAnalyse(rows=depRows){
     cost:cW?cV/cW:null, costCover:cW/tot*100, costEur:cW?cV/100*(tot/cW):null, multi:items.filter(e=>e.src.size>=2).length, top1:top[0]||null};
 }
 /* Screenshot für die Texterkennung aufbereiten: hochskalieren (kleine Schrift, Kommas!), Graustufen, Kontrast strecken */
-async function ocrPrep(file){
+async function ocrPrep(file, dark=false){
   const img=await createImageBitmap(file);
   const k=Math.max(1, Math.min(3, 3600/Math.max(img.width,1)));
   const c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k);
@@ -2143,6 +2196,8 @@ async function ocrPrep(file){
   for(let i=0;i<a.length;i+=4){ const y=(a[i]-lo)*sc; sum+=y; a[i]=y; }
   const inv = sum/(a.length/4) < 110; // dunkler Hintergrund (Dark Mode) -> invertieren
   for(let i=0;i<a.length;i+=4){ const y=inv?255-a[i]:a[i]; a[i]=a[i+1]=a[i+2]=y; }
+  if(dark){ // Gamma: graue Schrift (ISIN-Zeilen, Datum) wird dunkler und für die Erkennung deutlich besser lesbar
+    for(let i=0;i<a.length;i+=4){ const y=255*Math.pow(a[i]/255,2.2); a[i]=a[i+1]=a[i+2]=y; } }
   g.putImageData(d,0,0); return c;
 }
 async function depOcr(files, msg){
@@ -2155,8 +2210,15 @@ async function depOcr(files, msg){
     await w.setParameters({tessedit_pageseg_mode: "6", preserve_interword_spaces: "1"});
     for(const [i,f] of files.entries()){
       cur=i; msg(`Erkenne Bild ${i+1}/${files.length} …`);
-      const r=await w.recognize(await ocrPrep(f));
-      const rows=parseDepot(r.data.text); depRows.push(...rows); n+=rows.length;
+      const rows=parseDepot((await w.recognize(await ocrPrep(f,true))).data.text);
+      // 2. Durchgang ohne Abdunkeln – ergänzt Positionen, die im 1. Durchgang fehlen (im Test: 12 → 13 von 14, alle Beträge richtig)
+      msg(`Bild ${i+1}/${files.length}: zweiter Durchgang …`);
+      const rows2=parseDepot((await w.recognize(await ocrPrep(f))).data.text);
+      rows2.forEach(b=>{ const a=b.isin&&rows.find(r=>r.isin===b.isin);
+        if(!a){ if(b.isin||!rows.some(r=>normName(r.name)===normName(b.name))) rows.push(b); }
+        else if(!a.amt&&b.amt) a.amt=b.amt; });
+      const fresh=rows.filter(r=>!r.isin||!depRows.some(x=>x.isin===r.isin)); // gleiche Position aus überlappenden Screenshots nur einmal
+      depRows.push(...fresh); n+=fresh.length;
     }
     await w.terminate();
     depMsg=`${n} Positionen erkannt – bitte prüfen.`; render();
