@@ -1297,7 +1297,7 @@ function yieldShift(stand){
 }
 function fundBond(f, rep){
   const ps=f&&f.ps, b=rep&&rep.bond, kz=f&&fundKz[f.name];
-  if(kz&&kz.d!=null) return {y:kz.y, d:kz.d, rlz:null, src:"eigene Kennzahl", stand:kz.stand, manual:true};
+  if(kz&&kz.d!=null) return {y:kz.y, d:kz.d, rlz:kz.rlz||null, kupon:kz.kupon, src:kz.src||"eigene Kennzahl", stand:kz.stand, manual:true};
   if(ps&&ps.duration!=null) return {y:ps.rendite, d:ps.duration, rlz:ps.rlz, src:"Produktblatt", stand:ps.stand, url:ps.url};
   if(b&&b.d!=null){ const st=b.stichtag||(rep&&rep.stichtag), sh=yieldShift(st);
     // berechnete Rendite zum Berichtsstichtag mit der Marktbewegung seither fortschreiben (Duration bleibt)
@@ -1847,9 +1847,48 @@ function berZins(){
           <p style="margin:0 0 6px"><b>Zinspolster</b> = um wie viel die Rendite steigen darf, bis ein Jahr Ertrag aufgezehrt ist (Rendite ÷ Duration).</p>
           <p style="margin:0 0 6px"><b>Ausgleich</b> = Zeit, bis der Kursverlust durch Erträge und – bei Anleihen – das Zurücklaufen auf 100 bis zur Tilgung wieder aufgeholt ist (siehe Erholungsgrafik).</p>
           <p style="margin:0 0 6px"><b>Eigene Kennzahlen</b>: Bei Fonds lassen sich Rendite und Duration überschreiben, z. B. mit den Werten aus dem internen Programm. Sie werden nur in diesem Browser gespeichert und gelten dann überall im Terminal.</p>
+          <p style="margin:0 0 6px"><b>Factsheets einlesen</b>: Monatliche Factsheets der KAG als PDF auswählen (mehrere auf einmal) – Ø Rendite, Duration, Kupon und Stichtag des Anleihenteils werden übernommen und gelten überall im Terminal. Läuft nur im Browser.
+            <br><label class="info" style="display:inline-block;margin-top:6px;padding:4px 10px;cursor:pointer">📄 Factsheets (PDF) einlesen<input type="file" id="fsImp" accept="application/pdf" multiple style="display:none"></label> <span class="dim" id="fsMsg" style="font-size:11.5px">${fsLast?`<span style="display:block;margin-top:6px;line-height:1.5">${fsLast}</span>`:""}${(()=>{ const n=Object.values(fundKz).filter(k=>k.src==="Factsheet KAG").length; return n?`${n} Fonds mit Factsheet-Kennzahlen`:""; })()}</span></p>
           <p style="margin:0" class="dim">Anleihen werden exakt neu bewertet (Kupon, Fälligkeit, Kurs), Fonds linear über die Duration genähert. Fonds-Werte laut KEPLER-Produktblatt bzw. aus dem RCM-Fondsbericht berechnet. Bei Halten bis zur Fälligkeit Rückzahlung zu 100 % (Emittentenrisiko ausgenommen).</p>`)}
       </div></div>
     ${hist?`<div style="margin-top:10px">${panel(histT, hist)}</div>`:""}`;
+}
+/* Factsheets der KAG (PDF) einlesen: Ø Rendite, Duration, Kupon, Restlaufzeit und Stichtag des Anleihenteils je Fonds –
+   läuft komplett im Browser (pdf.js), Ergebnis wie „eigene Kennzahlen“ nur in diesem Browser gespeichert. */
+async function pdfText(file){
+  if(!window.pdfjsLib){ await new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"; s.onload=ok; s.onerror=no; document.head.appendChild(s); });
+    pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js"; }
+  const doc=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise; let out="";
+  for(let p=1;p<=Math.min(doc.numPages,6);p++){ const c=await (await doc.getPage(p)).getTextContent(); let y=null;
+    c.items.forEach(it=>{ const yy=Math.round(it.transform[5]); out+=(y!==null&&Math.abs(yy-y)>3?"\n":" ")+it.str; y=yy; }); out+="\n"; }
+  return out;
+}
+function parseFactsheet(t){
+  const T=t.replace(/[ \t]+/g," "), num=x=>x==null?null:parseFloat(x.replace(/\./g,"").replace(",","."));
+  const g=(...rx)=>{ for(const r of rx){ const m=T.match(r); if(m) return num(m[1]); } return null; };
+  const y=g(/Ø\s*Rendite[^\n\d]{0,60}?\(%\)\s*(-?\d+,\d+)/i, /Rendite\s*(?:auf Verfall|zum Verfall|im Portfolio)[^\n\d]{0,20}(-?\d+,\d+)\s*%?/i, /Yield to (?:Maturity|Worst)[^\n\d]{0,20}(-?\d+[.,]\d+)/i);
+  const d=g(/Ø\s*(?:modifizierte\s*)?Duration[^\n\d]{0,40}?\(Jahre\)\s*(-?\d+,\d+)/i, /(?:Modified|Modifizierte)\s*Duration[^\n\d]{0,20}(-?\d+,\d+)/i, /Duration[^\n\d]{0,20}(-?\d+,\d+)\s*Jahre/i);
+  const kupon=g(/Ø\s*Kupon\s*\(%\)\s*(-?\d+,\d+)/i), rlz=g(/Ø\s*Restlaufzeit[^\n\d]{0,40}?\(Jahre\)\s*(\d+,\d+)/i);
+  const st=(T.match(/Stichtag\s*(\d\d\.\d\d\.\d{4})/i)||T.match(/(?:per|Stand)\s*(\d\d\.\d\d\.\d{4})/i)||[])[1]||null;
+  const isins=[...new Set((T.match(/\b[A-Z]{2}[A-Z0-9]{9}\d\b/g)||[]).filter(isinOk))];
+  const title=(T.split("\n").map(l=>l.trim()).find(l=>/\((R|A|T|VT)\)\s*$/.test(l)&&/[A-Za-z]{4}/.test(l))||"").replace(/\s*\((R|A|T|VT)\)\s*$/,"");
+  return {y, d, kupon, rlz, stand:st, isins, title};
+}
+let fsLast="";
+async function importFactsheets(files, msg){
+  const F=(D.fonds&&D.fonds.fonds)||[], ok=[], bad=[];
+  for(const [i,file] of [...files].entries()){
+    msg(`Lese Factsheet ${i+1}/${files.length} …`);
+    try{ const r=parseFactsheet(await pdfText(file));
+      const f=F.find(x=>(x.isins||[]).some(z=>r.isins.includes(z)))||(r.title&&fundByName(r.title));
+      if(!f){ bad.push(`${file.name}: Fonds nicht gefunden`); continue; }
+      if(r.y==null&&r.d==null){ bad.push(`${file.name}: keine Rendite/Duration gefunden`); continue; }
+      fundKz[f.name]={...(fundKz[f.name]||{}), ...(r.y!=null?{y:r.y}:{}), ...(r.d!=null?{d:r.d}:{}), kupon:r.kupon, rlz:r.rlz, stand:r.stand||new Date().toLocaleDateString("de-AT"), src:"Factsheet KAG"};
+      ok.push(`${f.name}: Rendite ${r.y!=null?fmt(r.y,2)+" %":"–"}, Duration ${r.d!=null?fmt(r.d,2):"–"}${r.stand?" (Stichtag "+r.stand+")":""}`);
+    }catch(e){ bad.push(`${file.name}: ${e.message||e}`); }
+  }
+  saveFundKz();
+  return {ok, bad};
 }
 function berZinsAfter(el){
   const models = berPos.map((p,i)=>({...p, i, m:posModel(p)})).filter(x=>x.m).map(x=>({...x, ...x.m}));
@@ -1864,6 +1903,9 @@ function berZinsAfter(el){
     const kp=el.querySelector("#kPdf"); if(kp) kp.onclick=()=>{ if(!km.length){ alertMsg("Zuerst Positionen hinzufügen."); return; } kPdf(km); };
     return;
   }
+  const fi=el.querySelector("#fsImp"); if(fi) fi.onchange=async()=>{ const m=el.querySelector("#fsMsg"); const r=await importFactsheets(fi.files, t=>{ m.textContent=t; });
+    berPos.forEach(p=>{ const k=fundKz[p.name]; if(k&&k.src==="Factsheet KAG"){ if(k.y!=null) p.yld=k.y; if(k.d!=null) p.dur=k.d; p.sub=`Factsheet KAG, Stichtag ${k.stand}`; } });
+    fsLast=`<b>${r.ok.length} von ${fi.files.length} Factsheets übernommen</b>${r.ok.length?"<br>"+r.ok.map(esc).join("<br>"):""}${r.bad.length?`<br><span class="dn">Nicht übernommen:</span><br>`+r.bad.map(esc).join("<br>"):""}`; render(); };
   const sc=el.querySelector("#scen"); if(sc&&models.length) scenarioChart(sc, models);
   const rc=el.querySelector("#recov"); if(rc&&models.length) recoveryChart(rc, models, berDy/100);
   el.querySelectorAll("#recT button").forEach(b=>b.onclick=()=>{ berRecLong=b.dataset.v==="true"; recoveryChart(rc, models, berDy/100); el.querySelectorAll("#recT button").forEach(x=>x.classList.toggle("on",x===b)); });
