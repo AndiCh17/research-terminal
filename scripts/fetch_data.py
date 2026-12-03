@@ -1675,6 +1675,14 @@ def parse_kepler_sheet(pdf: bytes) -> dict:
            "gebuehr": grab(r"Verwaltungsgebühr\s+(\d+,\d+)\s*%"), "aga": grab(r"Ausgabeaufschlag \(AGA\)\s+(\d+,\d+)\s*%")}
     m = re.search(r"FONDSKENNZAHLEN\s+(\d\d\.\d\d\.\d{4})", t)
     out["stand"] = m.group(1) if m else None
+    # Fondspreise (tagesaktuell, je Tranche): „AT0000722558 (T)  EUR  208,49“
+    m = re.search(r"FONDSPREISE\s+(\d\d\.\d\d\.\d{4})(.*?)(?:LETZTE AUSSCHÜTTUNG|$)", t, re.S)
+    if m:
+        pr = {i: (lab, num(v)) for i, lab, v in re.findall(r"\b([A-Z]{2}[A-Z0-9]{9}\d)\s*\(([A-Z]{1,3})\)\s+[A-Z]{3}\s+([\d\.]+,\d+)", m.group(2))}
+        if pr:
+            out["preise"] = {i: v for i, (_, v) in pr.items()}
+            out["preis_lab"] = {i: lab for i, (lab, _) in pr.items()}
+            out["preis_stand"] = m.group(1)
     m = re.search(r"TOP 5 POSITIONEN\s+(\d\d\.\d\d\.\d{4})(.*?)(?:FONDSPREISE|LETZTE AUSSCHÜTTUNG|$)", t, re.S)
     if m:
         out["top5"] = [[n.strip(), num(w)] for n, w in re.findall(r"\n\s*([^\n]*?[A-Za-z][^\n]*?)\s+(\d{1,2},\d{2})\s*%", m.group(2))][:5]
@@ -1686,12 +1694,12 @@ def kepler_sheets(fonds: list[dict], reps: dict | None = None) -> dict:
     """Produktblätter aller KEPLER-Fonds (öffentlicher Download der KAG), wöchentlich aktualisiert."""
     cache = load(DATA / "kepler_sheets.json") or {}
     reps = reps or {}
-    left = 60 if MODE == "nightly" else 8
+    left = 60 if MODE == "nightly" else 12
     for f in sorted(fonds, key=lambda f_: (cache.get(f_["name"]) or {}).get("checked", "")):
         if f.get("kag") != "KEPLER-FONDS KAG" or not f.get("isins"):
             continue
         c = cache.get(f["name"]) or {}
-        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).days < 7:
+        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).total_seconds() < 20 * 3600:  # täglich: Fondspreise
             continue
         if left <= 0:
             break
@@ -1731,17 +1739,46 @@ def build_funds():
     d1 = history_block(tick, period="1y") if tick else {}
     w5 = history_block(tick, period="max", interval="1wk") if tick else {}  # gesamte Historie (Drawdown), Chart auf 5 J. gekürzt
     sheets = safe(lambda: kepler_sheets(fonds, reps), {}, "KEPLER-Produktblätter") or {}
-    n_px = n_fee = 0
+    # KEPLER-Rechenwerte aus den Produktblättern sammeln (tagesaktuell) – ergänzen Yahoo, wo dort Kurse fehlen oder hängen
+    kn = load(DATA / "kepler_nav.json") or {}
+    for ps in sheets.values():
+        if ps.get("preise") and ps.get("preis_stand"):
+            dd = datetime.strptime(ps["preis_stand"], "%d.%m.%Y").date().isoformat()
+            for i, v in ps["preise"].items():
+                kn.setdefault(i, {})[dd] = v
+    save(DATA / "kepler_nav.json", kn, quiet=True)
+    n_px = n_fee = n_kep = 0
     for f in fonds:
         ps = sheets.get(f["name"])
         if ps and ps.get("stand"):
             f["ps"] = {k: v for k, v in ps.items() if k != "checked"}
         y = syms.get(f["name"]) or {}
-        if y.get("sym"):
-            perf = perf_fields(d1.get(y["sym"]), w5.get(y["sym"]))
+        c, w, src = (d1.get(y["sym"]), w5.get(y["sym"]), "Yahoo") if y.get("sym") else (None, None, None)
+        if f.get("kag") == "KEPLER-FONDS KAG" and ps and ps.get("preise"):
+            labs = ps.get("preis_lab") or {}
+            ki = y.get("isin") if y.get("isin") in kn else next((i for i in ps["preise"] if labs.get(i) == "T"), None) or next(iter(ps["preise"]), None)
+            pts = pd.Series({pd.Timestamp(d): v for d, v in (kn.get(ki) or {}).items()}).sort_index() if ki else pd.Series(dtype=float)
+            if len(pts):
+                if c is not None and len(c) and getattr(c.index, "tz", None) is not None:
+                    c = c.tz_localize(None) if hasattr(c, "tz_localize") else c
+                if c is not None and len(c) and ki == y.get("isin"):
+                    new_ = pts[pts.index > c.index[-1]]
+                    if len(new_):
+                        c = pd.concat([c, new_]).sort_index()
+                        w = pd.concat([w, new_.iloc[-1:]]).sort_index() if w is not None and len(w) else w
+                        src = "Yahoo + KEPLER-Produktblatt"
+                elif c is None or not len(c):
+                    c, w, src = pts, None, "KEPLER-Produktblatt"
+                    y = {**y, "isin": ki, "lab": labs.get(ki)}
+                if src and "KEPLER" in src:
+                    n_kep += 1
+        if c is not None and 0 < len(c) <= 2 and src == "KEPLER-Produktblatt":  # erst wenige Tage gesammelt: nur aktueller Rechenwert
+            f.update(px=rnd(float(c.iloc[-1])), pxd=iso_date(c.index[-1]), nav_isin=y.get("isin"), nav_lab=y.get("lab"), nav_src=src)
+        if c is not None and len(c) > 2:
+            perf = perf_fields(c, w)
             if perf.get("px"):
-                lab = ((reps.get(f["name"]) or {}).get("tlab") or {}).get(y["isin"]) or y.get("lab")
-                f.update(perf, nav_sym=y["sym"], nav_isin=y["isin"], nav_lab=lab,
+                lab = ((reps.get(f["name"]) or {}).get("tlab") or {}).get(y.get("isin")) or y.get("lab")
+                f.update(perf, nav_sym=y.get("sym"), nav_isin=y.get("isin"), nav_lab=lab, nav_src=src,
                          nav_thes=_thes_rank(lab, y.get("qn", "")) <= 1)
                 n_px += 1
         g = (reps.get(f["name"]) or {}).get("gebuehr")
@@ -1751,7 +1788,7 @@ def build_funds():
             n_fee += 1
     cat["updated"] = NOW.isoformat()
     save(DATA / "fonds.json", cat)
-    log(f"Fonds: {len(fonds)}, mit NAV {n_px}, mit Verwaltungsgebühr {n_fee}")
+    log(f"Fonds: {len(fonds)}, mit NAV {n_px} (davon mit KEPLER-Produktblatt {n_kep}), mit Verwaltungsgebühr {n_fee}")
 
 
 def build_etfs():
@@ -2495,7 +2532,7 @@ def kepler_report_links(fonds: list[dict], reps: dict) -> dict[str, list[str]]:
         c = cache.get(f["name"]) or {}
         if cur.get("stichtag") and (NOW.replace(tzinfo=None) - d_(cur["stichtag"])).days < 213:
             continue
-        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).days < 7:
+        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).total_seconds() < 20 * 3600:  # täglich: Fondspreise
             continue
         if left[0] <= 0:
             break
@@ -4269,7 +4306,7 @@ def quality_check() -> dict:
         n_ = f["name"]
         m_ = meta.get("F:" + n_) or {}
         if f.get("isins") and not f.get("px"):
-            add("Fonds", n_, "kein Rücknahmepreis bei Yahoo")
+            add("Fonds", n_, "kein Rücknahmepreis (weder Yahoo noch Produktblatt)")
         a_ = age_days(f.get("pxd")) if f.get("pxd") else None
         if a_ is not None and a_ > 7:
             add("Fonds", n_, f"letzter Rücknahmepreis vom {f['pxd']} – älter als eine Woche")
