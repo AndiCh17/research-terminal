@@ -2408,7 +2408,8 @@ function docFacts(t){ // Produktart, Kennzahlen, laufende Kosten, Rendite, Risik
     if(src&&(src.y1!=null||src.y3!=null)) o.perf={y1:src.y1, y3:src.y3, y5:src.y5}; }
   if(R.typ==="Fonds"){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===R.label), rep=D.holdings&&D.holdings.meta&&D.holdings.meta["F:"+R.label];
     const fe=fondsFee(f), fb=fundBond(f,rep), aq=R.aktien!=null?R.aktien:(f&&f.aktien);
-    o.art="Der Fonds"; o.name=R.label; o.cost=fe?fe.v:null; o.aga=f&&f.ps&&f.ps.aga!=null?f.ps.aga:null;
+    o.art="Der Fonds"; o.name=R.label; o.cost=fe?fe.v:null; o.aga=f&&f.ps&&f.ps.aga!=null?f.ps.aga:(f&&f.aga!=null?f.aga:null);
+    if(f&&f.laufzeit_bis){ o.ende=String(f.laufzeit_bis); o.kenn.push(`Laufzeitfonds bis ${f.laufzeit_bis}`); }
     o.aq=aq; if(aq!=null&&aq>=1) o.kenn.push(`Aktienanteil rund ${fmt(aq,0)} %`);
     if(fb&&fb.y!=null){ o.yld=fb.y; o.kenn.push(`Rendite des Anleihenteils rund ${P(fb.y)} p.a.`); }
     if(fb&&fb.d!=null) o.kenn.push(`Duration ${fmt(fb.d,1)} Jahre`);

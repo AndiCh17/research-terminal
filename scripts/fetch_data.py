@@ -1803,13 +1803,82 @@ def rcm_factsheets(fonds: list[dict]) -> dict:
     return cache
 
 
+VOEIG_LIST = "https://www.voeig.at/voeig/internet_4.nsf/syspages/A4D15CA178A6723BC12575450038A2E0/$file/{ym}_Performanceliste%20Publikum.pdf"
+_VOEIG_RE = re.compile(r"^(?P<name>.+?)\s+\((?P<cls>[A-Z]{1,3})\)\s+(?P<typ>A|T|VTA|VTI)\s+EUR\s+RAI\s+(?P<start>\d\d\.\d\d\.\d{4})\s+(?P<aga>\d+,\d{2})(?:\s+(?P<fee>\d+,\d{2}))?.*?\b(?P<isin>AT[A-Z0-9]{9}\d)\s*$")
+
+
+def auto_rcm_laufzeitfonds() -> list[dict]:
+    """Neue Laufzeitfonds der Raiffeisen KAG automatisch erkennen: monatliche Performanceliste der VÖIG (öffentlich, alle österreichischen
+    Publikumsfonds mit ISIN, KAG, Tranche, Ausgabeaufschlag, Verwaltungsgebühr). Erfasst „Raiffeisen Laufzeitfonds …“ und „Raiffeisen-Mehrwert …“."""
+    old = load(DATA / "auto_fonds.json") or {}
+    if old.get("checked") and (NOW - datetime.fromisoformat(old["checked"])).days < 7 and MODE != "nightly":
+        return old.get("fonds", [])
+    txt, ym_ok = None, None
+    for back in range(0, 4):
+        y, m = NOW.year, NOW.month - back
+        while m <= 0:
+            y, m = y - 1, m + 12
+        ym = f"{y}{m:02d}"
+        try:
+            r = HTTP.get(VOEIG_LIST.format(ym=ym), timeout=90)
+        except Exception:
+            continue
+        if r.status_code == 200 and r.content.startswith(b"%PDF"):
+            import subprocess
+            import tempfile
+            with tempfile.NamedTemporaryFile(suffix=".pdf") as tf:
+                tf.write(r.content)
+                tf.flush()
+                txt = subprocess.run(["pdftotext", "-layout", tf.name, "-"], capture_output=True, timeout=180, text=True).stdout
+            ym_ok = ym
+            break
+    if not txt:
+        return old.get("fonds", [])
+    funds: dict[str, dict] = {}
+    for ln in txt.splitlines():
+        mm = _VOEIG_RE.match(ln.strip())
+        if not mm or not re.search(r"Laufzeitfonds|Mehrwert", mm["name"]) or not isin_ok(mm["isin"]):
+            continue
+        nm = re.sub(r"\s+", " ", mm["name"]).strip()
+        yr = re.search(r"\b(20\d\d)\b", nm)
+        if yr and int(yr.group(1)) < NOW.year:
+            continue  # Laufzeit bereits zu Ende
+        f = funds.setdefault(nm, {"name": nm, "kag": "Raiffeisen KAG", "kat": "Anleihen", "aktien": 0, "isins": [], "region": None, "match": nm,
+                                  "tranchen": {}, "laufzeit": True, "auto": "VÖIG-Performanceliste", "start": mm["start"],
+                                  "laufzeit_bis": int(yr.group(1)) if yr else None})
+        lab = f"{mm['cls']} {mm['typ']}"
+        f["tranchen"][mm["isin"]] = lab
+        if lab == "R T" or (lab.startswith("R ") and "aga" not in f):
+            f["aga"] = float(mm["aga"].replace(",", "."))
+            if mm["fee"]:
+                f["gebuehr_voeig"] = float(mm["fee"].replace(",", "."))
+    for f in funds.values():  # Reihenfolge: (R)(T), (R)(A), dann übrige Klassen
+        f["isins"] = sorted(f["tranchen"], key=lambda i: (_thes_rank(f["tranchen"][i]), f["tranchen"][i]))
+    out = sorted(funds.values(), key=lambda f: f["name"])
+    save(DATA / "auto_fonds.json", {"checked": NOW.isoformat(), "liste": ym_ok, "fonds": out}, quiet=True)
+    log(f"  RCM-Laufzeitfonds laut VÖIG-Liste {ym_ok}: {len(out)}")
+    return out
+
+
+def fonds_catalog() -> tuple[dict, list[dict]]:
+    """Fondskatalog = manual/fonds.json + automatisch erkannte RCM-Laufzeitfonds (ohne Doppelte)."""
+    cat = json.loads((ROOT / "manual" / "fonds.json").read_text(encoding="utf-8"))
+    fonds = cat.get("fonds", [])
+    known = {i for f in fonds for i in (f.get("isins") or [])} | {f["name"].lower() for f in fonds}
+    auto = safe(auto_rcm_laufzeitfonds, [], "RCM-Laufzeitfonds") or []
+    for f in auto:
+        if f["name"].lower() in known or set(f["isins"]) & known:
+            continue
+        fonds.append(f)
+    cat["fonds"] = fonds
+    return cat, fonds
+
+
 def build_funds():
     """Fondskatalog mit NAV-Performance (Yahoo „0P…") und Verwaltungsgebühr aus dem letzten Bericht anreichern."""
-    fk = ROOT / "manual" / "fonds.json"
-    if not fk.exists():
+    if not (ROOT / "manual" / "fonds.json").exists():
         return
-    cat = json.loads(fk.read_text(encoding="utf-8"))
-    fonds = cat.get("fonds", [])
+    cat, fonds = fonds_catalog()
     reps = load(DATA / "fund_reports.json", {}) or {}
     syms = safe(lambda: fund_symbols(fonds, reps), {}, "Fonds-Symbole") or {}
     tick = sorted({v["sym"] for v in syms.values() if v.get("sym")})
@@ -1863,7 +1932,7 @@ def build_funds():
                 f.update(perf, nav_sym=y.get("sym"), nav_isin=y.get("isin"), nav_lab=lab, nav_src=src,
                          nav_thes=rk_ <= 2, nav_rt=rk_ == 0)
                 n_px += 1
-        g = (reps.get(f["name"]) or {}).get("gebuehr")
+        g = (reps.get(f["name"]) or {}).get("gebuehr") or ({"R": f["gebuehr_voeig"]} if f.get("gebuehr_voeig") is not None else None)
         if g:
             f["gebuehr"] = g
             f["gebuehr_quelle"] = (reps.get(f["name"]) or {}).get("typ")
@@ -2525,6 +2594,53 @@ def parse_kvg_text(txt: str) -> dict:
     return {"stichtag": st, "items": items, "tranchen": [], "gebuehr": {}, "tlab": {}}
 
 
+FVS_DOC = "https://www.fvs.com/de/de/{isin}/document/{typ}"
+_POS_FVS = re.compile(r"^(?P<isin>[A-Z]{2}[A-Z0-9]{9}\d)\s+(?P<name>.+?)\s+(?:(?P<cur>EUR|USD|GBP|GBp|CHF|JPY|HKD|DKK|SEK|NOK|CAD|AUD|CNY|KRW|TWD|SGD|INR|BRL|MXN|ZAR|PLN|CZK|HUF)\s+)?(?P<qty>[\d\.]+)\s+(?P<px>[\d\.]+,\d+)\s+(?P<val>[\d\.]+,\d{2})\s+(?P<pct>\d{1,3},\d{2})\s*$")
+
+
+def parse_fvs_report(pdf: bytes, sub: str) -> dict:
+    """Halbjahres-/Jahresbericht von Flossbach von Storch (Luxemburger Umbrella): Vermögensaufstellung des Teilfonds `sub`
+    – „ISIN Wertpapiere Whg Bestand Kurs Kurswert %-Anteil“, gegliedert in Aktien, Anleihen, Zertifikate (z. B. Gold-ETC)."""
+    import subprocess
+    import tempfile
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as tf:
+        tf.write(pdf)
+        tf.flush()
+        txt = subprocess.run(["pdftotext", "-layout", tf.name, "-"], capture_output=True, timeout=180, text=True).stdout
+    head = txt[:3000]
+    typ = "Halbjahresbericht" if "Halbjahresbericht" in head else "Jahresbericht"
+    m = re.search(r"(?:Halbjahresbericht|Jahresbericht) zum (\d{1,2})\.\s*([A-Za-zäÄ]+)\s+(\d{4})", head)
+    st = f"{int(m.group(1)):02d}.{_MON_DE[m.group(2).lower()]:02d}.{m.group(3)}" if m and m.group(2).lower() in _MON_DE else None
+    SUB = "FLOSSBACH VON STORCH - " + sub.upper()
+    lines = txt.splitlines()
+    items, grp, inside, seen, lastcur = [], "", False, set(), "EUR"
+    for i, ln in enumerate(lines):
+        t = ln.strip()
+        if t.startswith("FLOSSBACH VON STORCH - ") and not re.search(r"\s{3,}\d+$", t):  # Seitenkopf eines Teilfonds (nicht das Inhaltsverzeichnis)
+            inside = t == SUB
+            continue
+        if not inside:
+            continue
+        if t.startswith("Vermögensaufstellung zum"):
+            continue
+        h = re.match(r"^(Aktien|Anleihen|Verzinsliche Wertpapiere|Zertifikate|Investmentfondsanteile|Wandelanleihen)\b", t)
+        if h and not _ISIN_RE.search(t):
+            grp = {"Verzinsliche Wertpapiere": "Anleihen", "Wandelanleihen": "Anleihen", "Investmentfondsanteile": "Investmentanteile"}.get(h.group(1), h.group(1))
+        if re.fullmatch(r"EUR|USD|GBP|CHF|JPY|HKD|DKK|SEK|NOK|CAD|AUD|CNY", t):  # Währungszwischenüberschrift (Anleihen)
+            lastcur = t
+            continue
+        mm = _POS_FVS.match(t)
+        if not mm or not isin_ok(mm["isin"]) or mm["isin"] in seen:
+            continue
+        seen.add(mm["isin"])
+        g = grp or "Aktien"
+        if g == "Zertifikate" and re.search(r"GOLD|SILVER|SILBER|PHYSICAL", mm["name"], re.I):
+            g = "Zertifikate (Gold/Rohstoff)"  # zählt nicht als Anleihe
+        items.append({"isin": mm["isin"], "name": re.sub(r"\s+", " ", mm["name"]).strip(), "tick": "", "code": "", "cur": mm["cur"] or lastcur,
+                      "w": float(mm["pct"].replace(",", ".")), "grp": g, "px": float(mm["px"].replace(".", "").replace(",", "."))})
+    return {"stichtag": st, "items": items, "tranchen": [], "gebuehr": {}, "tlab": {}, "typ": typ}
+
+
 def parse_any_report(pdf: bytes) -> dict:
     """Raiffeisen- oder KEPLER-Format erkennen und die Vermögensaufstellung lesen."""
     import pypdf
@@ -2650,9 +2766,9 @@ def kepler_report_links(fonds: list[dict], reps: dict) -> dict[str, list[str]]:
 def load_fund_reports() -> dict:
     """Berichte aller Fonds mit ISIN laden (Cache: nur neue Berichte werden geladen und gelesen)."""
     from concurrent.futures import ThreadPoolExecutor
-    fonds = json.loads((ROOT / "manual" / "fonds.json").read_text(encoding="utf-8")).get("fonds", [])
+    fonds = fonds_catalog()[1]
     cache = load(DATA / "fund_reports.json") or {}
-    todo = [f for f in fonds if f.get("isins") and f.get("kag") != "KEPLER-FONDS KAG"]  # Raiffeisen KAG und andere deutsche/österr. KAGs (avl)
+    todo = [f for f in fonds if f.get("isins") and f.get("kag") not in ("KEPLER-FONDS KAG", "Flossbach von Storch")]  # Raiffeisen KAG und andere deutsche/österr. KAGs (avl)
 
     def one(f):
         old = cache.get(f["name"]) or {}
@@ -2688,6 +2804,9 @@ def load_fund_reports() -> dict:
     pcache = load(DATA / "report_pdfs.json") or {}
     cand: dict[str, list[dict]] = {}
     srcs = [(f["name"], u) for f in fonds for u in (f.get("berichte") or [])]
+    for f in fonds:  # Flossbach von Storch: aktueller Jahres- und Halbjahresbericht (feste Adresse, monatlich neu gelesen)
+        if f.get("kag") == "Flossbach von Storch" and f.get("isins"):
+            srcs += [(f["name"], FVS_DOC.format(isin=f["isins"][0], typ=t) + f"#m{NOW:%Y%m}") for t in ("sar", "ar")]
     srcs += [(n, u) for n, us in tt_report_links(fonds).items() for u in us]
     srcs += [(n, u) for n, us in kepler_report_links(fonds, cache).items() for u in us]
     for p_ in sorted((ROOT / "manual" / "berichte").glob("*.pdf")) if (ROOT / "manual" / "berichte").exists() else []:
@@ -2714,7 +2833,8 @@ def load_fund_reports() -> dict:
                         log(f"  Bericht {u.rsplit('/', 1)[-1]}: nicht abrufbar (HTTP {resp.status_code if resp is not None else '-'})")
                         continue  # später erneut versuchen
                     raw = resp.content
-                rp = parse_any_report(raw)
+                ff = next((x for x in fonds if x["name"] == fname), None) if fname else None
+                rp = parse_fvs_report(raw, (ff.get("match") or ff["name"]).replace("Flossbach von Storch - ", "")) if "fvs.com" in u and ff else parse_any_report(raw)
                 pcache[u] = {**{k: rp.get(k) for k in ("stichtag", "items", "tranchen", "typ", "gebuehr", "tlab")}, "pv": 2}
             except Exception as ex:
                 log(f"  Bericht {u.rsplit('/', 1)[-1]}: nicht lesbar ({ex})")
