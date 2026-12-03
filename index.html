@@ -296,6 +296,21 @@ tr.click:hover td{background:var(--hl)}
   .tile{padding:8px 10px}
   .more{width:100%}
   #modalBox{width:calc(100vw - 20px)!important;max-height:85vh}
+  /* Handy: weniger Spalten, Schaltflächen wischbar statt mehrzeilig */
+  .btns{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%}
+  .btns::-webkit-scrollbar{display:none}
+  .btns button{flex:0 0 auto}
+  .newsHome .news li:nth-child(n+7){display:none}
+  .news .meta{font-size:10.5px}
+  #ut .nm{min-width:140px!important;max-width:170px!important}
+  #ut.ut-perf th:nth-child(3),#ut.ut-perf td:nth-child(3),#ut.ut-perf th:nth-child(5),#ut.ut-perf td:nth-child(5),
+  #ut.ut-perf th:nth-child(6),#ut.ut-perf td:nth-child(6),#ut.ut-perf th:nth-child(10),#ut.ut-perf td:nth-child(10),
+  #ut.ut-perf th:nth-child(11),#ut.ut-perf td:nth-child(11){display:none}
+  #ut.ut-look th:nth-child(3),#ut.ut-look td:nth-child(3),#ut.ut-look th:nth-child(6),#ut.ut-look td:nth-child(6),
+  #ut.ut-look th:nth-child(8),#ut.ut-look td:nth-child(8),#ut.ut-look th:nth-child(11),#ut.ut-look td:nth-child(11),
+  #ut.ut-look th:nth-child(13),#ut.ut-look td:nth-child(13),#ut.ut-look th:nth-child(14),#ut.ut-look td:nth-child(14){display:none}
+  #ut td[colspan]{display:table-cell!important}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px solid var(--line2)}
 /* Passwort-Sperre */
@@ -540,9 +555,9 @@ const noData = what => `<div class="empty">Noch keine ${what}. Läuft der GitHub
 
 function quoteTable(rows, opt={}){
   if(!rows||!rows.length) return noData("Kurse");
-  return `<div class="scroll"><table><thead><tr><th>${opt.first||"Name"}</th><th>Kurs</th><th>Δ %</th>${opt.ytd!==false?"<th>YTD</th>":""}<th class="l">60T</th></tr></thead><tbody>
+  return `<div class="scroll"><table><thead><tr><th>${opt.first||"Name"}</th><th>Kurs</th><th>Δ %</th>${opt.ytd!==false?"<th>YTD</th>":""}<th class="l hm">60T</th></tr></thead><tbody>
   ${rows.map(r=>`<tr${opt.click?` class="click" data-sym="${esc(r.sym)}"`:opt.gp?` class="click" data-gp="${esc(r.sym)}"`:""}><td class="nm">${opt.sym?`<span class="sym">${esc(r.sym)}</span> `:""}${esc(r.name)}</td>
-    <td>${fmt(r.price, r.price<10?4:2)}</td><td class="${cls(r.chgPct)}">${pct(r.chgPct)}</td>${opt.ytd!==false?`<td class="${cls(r.ytd)}">${pct(r.ytd,1)}</td>`:""}<td class="l">${spark(r.spark,80,18)}</td></tr>`).join("")}
+    <td>${fmt(r.price, r.price<10?4:2)}</td><td class="${cls(r.chgPct)}">${pct(r.chgPct)}</td>${opt.ytd!==false?`<td class="${cls(r.ytd)}">${pct(r.ytd,1)}</td>`:""}<td class="l hm">${spark(r.spark,80,18)}</td></tr>`).join("")}
   </tbody></table></div>`;
 }
 function newsList(items, n=20, showTicker=true){
@@ -593,7 +608,7 @@ V.HOME = async () => {
       <div><div style="color:var(--dn);font-weight:600;font-size:12px;margin:0 0 4px">▼ Gefallen</div>${moverTable(mv.dn,"Keine Verlierer im Filter.")}</div>
     </div>${(D.news&&D.news.movers&&D.news.movers.length)?`<button class="more" onclick="go('TOP')">Nachrichten zu den Top-Movern →</button>`:""}`, ctl)}</div>
   <div class="grid g32" style="margin-top:10px">
-    ${panel("Top-Schlagzeilen", newsList([...(n.general||[]),...(n.tickers||[])].sort((a,b)=>(b.published||"").localeCompare(a.published||"")),14), `<small>FinBERT-Stimmung</small>`)}
+    ${panel("Top-Schlagzeilen", `<div class="newsHome">`+newsList([...(n.general||[]),...(n.tickers||[])].sort((a,b)=>(b.published||"").localeCompare(a.published||"")),14)+`</div>`, `<small>FinBERT-Stimmung</small>`)}
     <div class="grid">
     ${panel("Makro-Kompass", keys.length?`<div class="tiles" style="grid-template-columns:1fr 1fr">${keys.map(macroTile).join("")}</div>`:noData("Makrodaten"))}
     ${ed?panel(`Marktupdate KW ${esc(ed.kw)}`, `<div style="color:var(--txt2);max-height:190px;overflow:hidden">${rich(kern.length>600?kern.slice(0,600)+" …":kern)}</div><button class="more" onclick="go('MKT')">Ganzes Marktupdate öffnen</button>`) :""}
@@ -610,8 +625,8 @@ V.HOME.after = el => {
 
 V.WEI = () => {
   const m=D.market||{};
-  const t = rows => !rows?.length ? noData("Kurse") : `<div class="scroll"><table><thead><tr><th>Name</th><th>Symbol</th><th>Kurs</th><th>Δ</th><th>Δ %</th><th>YTD</th><th>1 Jahr</th><th>Stand</th><th class="l">60 Tage</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr class="click" data-gp="${esc(r.sym)}"><td class="nm">${esc(r.name)}</td><td class="dim">${esc(r.sym)}</td><td>${fmt(r.price,r.price<10?4:2)}</td><td class="${cls(r.chg)}">${fmt(r.chg,r.price<10?4:2)}</td><td class="${cls(r.chgPct)}">${pct(r.chgPct)}</td><td class="${cls(r.ytd)}">${pct(r.ytd,1)}</td><td class="${cls(r.y1)}">${pct(r.y1,1)}</td><td class="dim">${r.date?new Date(r.date).toLocaleDateString("de-AT"):"–"}</td><td class="l">${spark(r.spark,120,22)}</td></tr>`).join("")}</tbody></table></div>`;
+  const t = rows => !rows?.length ? noData("Kurse") : `<div class="scroll"><table><thead><tr><th>Name</th><th class="hm">Symbol</th><th>Kurs</th><th class="hm">Δ</th><th>Δ %</th><th>YTD</th><th>1 Jahr</th><th class="hm">Stand</th><th class="l hm">60 Tage</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr class="click" data-gp="${esc(r.sym)}"><td class="nm">${esc(r.name)}</td><td class="dim hm">${esc(r.sym)}</td><td>${fmt(r.price,r.price<10?4:2)}</td><td class="${cls(r.chg)} hm">${fmt(r.chg,r.price<10?4:2)}</td><td class="${cls(r.chgPct)}">${pct(r.chgPct)}</td><td class="${cls(r.ytd)}">${pct(r.ytd,1)}</td><td class="${cls(r.y1)}">${pct(r.y1,1)}</td><td class="dim hm">${r.date?new Date(r.date).toLocaleDateString("de-AT"):"–"}</td><td class="l hm">${spark(r.spark,120,22)}</td></tr>`).join("")}</tbody></table></div>`;
   return `<div class="grid">${panel("World Equity Indices", t(m.indices), `<small>Zeile anklicken = großer Chart</small>`)}${panel("Devisen, Rohstoffe, Krypto", t(m.markets))}</div>`;
 };
 
@@ -1530,7 +1545,7 @@ V.ETF = async () => {
     ?`Durchblick: Kennzahlen der Einzeltitel (Yahoo Finance), gewichtet mit ihrem Anteil. <b>ETFs</b>: tägliche Positionslisten der Anbieter (Xtrackers, SPDR, iShares-Berichte), sonst Liste eines ETFs auf denselben Index bzw. Näherung. <b>Fonds</b>: Vermögensaufstellung des letzten Halbjahres- bzw. Rechenschaftsberichts (Stichtag in „Bestand“), ETFs im Fonds werden weiter zerlegt. Aktienquote bei Aktien-ETFs 100 %. Anleihenteil: Produktblatt der KAG (KEPLER) bzw. aus dem Bericht berechnet. Keine Anlageempfehlung.`
     :`Performance ohne Kosten der Bank und ohne Ausgabeaufschlag. <b>ETFs</b>: Börsenkurse (Xetra) in Handelswährung, TER und Volumen laut Yahoo Finance; MF = Meldefonds Österreich. <b>Fonds</b>: Rücknahmepreise der thesaurierenden Tranche (Gesamtentwicklung), wo bei Yahoo verfügbar, bei KEPLER ergänzt um den tagesaktuellen Rechenwert laut Produktblatt; Kosten = effektive Verwaltungsgebühr laut Bericht bzw. Produktblatt – die laufenden Kosten laut KID sind höher. Max. Drawdown über die gesamte verfügbare Historie (Maus über den Wert: Zeitraum). Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.`;
   return panel(`ETFs &amp; Fonds <span class="dim">· ${rows.length} von ${all.length}</span>`, modeBtns+filters+`
-    <div class="scroll"><table id="ut"><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${n}" class="dim" style="text-align:center;padding:18px">Keine Treffer – Filter lockern.</td></tr>`}</tbody></table></div>
+    <div class="scroll"><table id="ut" class="${look?"ut-look":"ut-perf"}"><thead><tr>${head}</tr></thead><tbody>${body||`<tr><td colspan="${n}" class="dim" style="text-align:center;padding:18px">Keine Treffer – Filter lockern.</td></tr>`}</tbody></table></div>
     <p class="dim" style="font-size:11px;margin-top:8px">${note}</p>`, `<small>${nE} ETFs · ${nF} Fonds</small>`);
 };
 V.ETF.after = el => {
