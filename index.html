@@ -2258,6 +2258,153 @@ function depCompare(A,B){
     ${row("Titel in mehreren Positionen",A.multi,B.multi,v=>v==null?"–":fmt(v,0),false)}
   </tbody></table>`;
 }
+/* ===== MiFID-Dokumentation der Umschichtung: Textbausteine + Kennzahlen, je Kauf ein Protokolltext =====
+   Stil wie Andis Beratungsprotokolle: Fließtext, unter 1.000 Zeichen, beginnt mit „… wird empfohlen“, nie „folgt der Empfehlung“
+   (deckt ein hauseigener Textbaustein ab). Nichts wird gespeichert – nur in diesem Browserfenster. */
+let depDoc = {};
+const DOC_GRUND = [
+  ["kosten","Kosten senken"], ["rendite","Rendite/Ertrag"], ["risiko","Risiko anpassen"], ["streuung","Streuung verbessern"],
+  ["planbar","Planbare Laufzeit"], ["ziel","Anlageziel/Risikoprofil"], ["esg","Nachhaltigkeit"]
+];
+function depTrades(){
+  if(!depScen) return null;
+  const sells=[], buys=[];
+  depRows.forEach((r,i)=>{ const b=depScen.amt[i]!=null?depScen.amt[i]:r.amt, d=(b||0)-(r.amt||0); if(Math.abs(d)<1) return;
+    const R=depResolve(r); (d<0?sells:buys).push({r, R, d:Math.abs(d), voll:d<0&&!b}); });
+  depScen.add.forEach(r=>{ if((r.amt||0)>=1) buys.push({r, R:depResolve(r), d:r.amt}); });
+  const sold=sells.reduce((a,x)=>a+x.d,0), bought=buys.reduce((a,x)=>a+x.d,0);
+  return {sells, buys, sold, bought, zufluss:Math.max(0,bought-sold)};
+}
+const docKey = t => (t.r.isin||t.r.name||"").toUpperCase();
+function docFacts(t){ // Produktart, Kennzahlen, laufende Kosten, Rendite, Risiken – nur aus den Daten des Terminals
+  const R=t.R, r=t.r, P=v=>fmt(v,2).replace(/,00$/,"")+" %";
+  const o={art:"Das Produkt", name:R.label&&R.typ!=="Zuordnung"&&R.typ!=="unbekannt"?R.label:r.name, kenn:[], cost:null, yld:null, aga:null, risk:"", ende:null, typ:R.typ};
+  if(R.typ==="Fonds"){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===R.label), rep=D.holdings&&D.holdings.meta&&D.holdings.meta["F:"+R.label];
+    const fe=fondsFee(f), fb=fundBond(f,rep), aq=R.aktien!=null?R.aktien:(f&&f.aktien);
+    o.art="Der Fonds"; o.name=R.label; o.cost=fe?fe.v:null; o.aga=f&&f.ps&&f.ps.aga!=null?f.ps.aga:null;
+    if(aq!=null&&aq>=1) o.kenn.push(`Aktienanteil rund ${fmt(aq,0)} %`);
+    if(fb&&fb.y!=null){ o.yld=fb.y; o.kenn.push(`Rendite des Anleihenteils rund ${P(fb.y)} p.a.`); }
+    if(fb&&fb.d!=null) o.kenn.push(`Duration ${fmt(fb.d,1)} Jahre`);
+    if(fe) o.kenn.push(`Verwaltungsgebühr ${P(fe.v)} p.a.`);
+    const bondy=fb&&fb.d!=null, eq=(aq||0)>=30;
+    o.risk = (eq?"Es bestehen Kursschwankungs- und Verlustrisiken an den Aktienmärkten":"Es bestehen Kursschwankungsrisiken")
+      + (bondy?`; steigende Zinsen können zu Kursrückgängen führen (rund ${fmt(fb.d,1)} % je Prozentpunkt Zinsanstieg), dazu Bonitäts- und Emittentenrisiken`:"") + ".";
+  } else if(R.typ==="ETF"){ const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.isin===(R.proxy||R.isinE));
+    o.art="Der ETF"; o.name=R.label; o.cost=e&&e.ter!=null?e.ter:null; o.aga=0;
+    if(e&&e.kategorie) o.kenn.push(e.kategorie);
+    const L=R.proxy&&etfLook(R.proxy); if(L&&L.items&&L.items.length>=50) o.kenn.push(`breit gestreut über mehr als ${fmt(Math.floor(L.items.length/50)*50,0)} Titel`);
+    if(o.cost!=null) o.kenn.push(`laufende Kosten (TER) ${P(o.cost)} p.a.`);
+    if(e&&e.ertrag) o.kenn.push(e.ertrag);
+    o.risk = R.cls==="Rohstoffe/Gold" ? "Es bestehen Kursschwankungsrisiken des Basiswerts sowie Währungsrisiken; laufende Erträge fallen nicht an."
+      : "Es bestehen Kursschwankungs- und Verlustrisiken an den Aktienmärkten sowie Währungsrisiken.";
+  } else if(R.typ==="Zertifikat"){ const z=R.zert;
+    o.art="Das Zertifikat"; o.name=`${z.n}`; o.ende=z.faellig;
+    if(z.typ) o.kenn.push(`Typ ${z.typ}`);
+    if(z.basis) o.kenn.push(`Basiswert ${String(z.basis).slice(0,60)}`);
+    if(z.kupon!=null) o.kenn.push(`Kupon ${P(z.kupon)}`);
+    if(z.maxp!=null&&!z.maxnext){ o.yld=z.maxp; o.kenn.push(`${z.bonusmin?"Mindestrendite":"maximale Rendite"} ${P(z.maxp)} p.a. zum aktuellen Kurs`); }
+    if(z.barriere) o.kenn.push(`Barriere ${String(z.barriere).replace(/\s+/g," ").slice(0,30)}${z.abst!=null?` (Abstand ${fmt(z.abst,1)} %)`:""}`);
+    if(z.schutz!=null) o.kenn.push(`Kapitalschutz ${fmt(z.schutz,0)} %`);
+    if(z.faellig) o.kenn.push(`Laufzeit bis ${z.faellig}`);
+    o.risk = "Es besteht das Emittentenrisiko; Zertifikate unterliegen nicht der Einlagensicherung. "
+      + (z.schutz!=null&&z.schutz>=100?"Der Kapitalschutz gilt zum Laufzeitende, während der Laufzeit sind Kursschwankungen möglich."
+        : z.barriere||z.abst!=null?"Bei Verletzung der Barriere bzw. Kursverlusten des Basiswerts sind Verluste bis zum Totalverlust möglich."
+        : "Während der Laufzeit sind Kursschwankungen möglich; die Rückzahlung hängt von der Bonität der Emittentin ab.");
+  } else if(R.typ==="Anleihe"){ const b=R.bond;
+    o.art="Die Anleihe"; o.name=b.name||b.emittent||r.name; o.ende=b.faellig; o.aga=0;
+    if(b.kupon!=null) o.kenn.push(`Kupon ${P(b.kupon)}`);
+    const y=b.rendite!=null?b.rendite:null; if(y!=null){ o.yld=y; o.kenn.push(`Rendite rund ${P(y)} p.a.`); }
+    if(b.faellig) o.kenn.push(`Laufzeit bis ${b.faellig}`);
+    o.risk = `Es besteht das Emittentenrisiko${b.wohnbau?"":"; die Anleihe unterliegt nicht der Einlagensicherung"}; bei einem Verkauf vor Laufzeitende können Zinsanstiege zu Kursverlusten führen, die Rückzahlung erfolgt zu 100 % am Laufzeitende.`;
+  } else if(R.typ==="Aktie"){ const w=R.row;
+    o.art="Die Aktie"; o.name=w.n; o.cost=0; o.aga=0;
+    if(w.sec) o.kenn.push(`Sektor ${w.sec}`);
+    if(w.pe>0) o.kenn.push(`KGV ${fmt(w.pe,1)}`);
+    if(w.dy!=null) o.kenn.push(`Dividendenrendite ${P(w.dy)}`);
+    o.risk = "Es bestehen Kursschwankungs- und Verlustrisiken bis zum Totalverlust; als Einzeltitel ist das Risiko höher als bei einem breit gestreuten Investment.";
+  } else o.risk="Es bestehen Kursschwankungs- und Verlustrisiken.";
+  return o;
+}
+const docShort = n => String(n||"").replace(/\s*\((R|A|T|VT|RZ|I)\)/g,"").replace(/\s+UCITS ETF.*$/i," ETF").replace(/\s+/g," ").trim();
+function docText(t, T, A, B){
+  const st=depDoc[docKey(t)]||{}, F=docFacts(t), eur=st.eur!==false, P2=v=>fmt(v,2).replace(/,00$/,"")+" %";
+  if(st.y!=null&&F.yld==null){ F.yld=st.y; F.kenn.splice(F.typ==="Anleihe"?1:0,0,`Rendite rund ${P2(st.y)} p.a.`); } // von Hand ergänzte Rendite (z. B. aus dem Kaufkurs)
+  const g=new Set(st.g||[]), parts=[];
+  parts.push(`${F.art} ${docShort(F.name)}${t.r.isin?` (${t.r.isin})`:""} wird empfohlen.`);
+  // Mittelherkunft
+  const src=T.sells.slice().sort((a,b)=>b.d-a.d).map(s=>docShort(docFacts(s).name));
+  const quelle = src.length ? `Die Mittel stammen aus dem ${T.sells.every(s=>s.voll)?"Verkauf":"Teilverkauf"} von ${src.slice(0,2).join(" und ")}${src.length>2?` sowie ${src.length-2} weiteren Positionen`:""}${T.zufluss>1?" und zusätzlichen Mitteln":""}.`
+    : "Die Veranlagung erfolgt aus zusätzlichen Mitteln.";
+  parts.push(quelle);
+  // Begründung aus Textbausteinen + Kennzahlen
+  const oldCost=(()=>{ let w=0,v=0; T.sells.forEach(s=>{ const c=docFacts(s).cost; if(c!=null){ w+=s.d; v+=s.d*c; } }); return w?v/w:null; })();
+  const oldY=(()=>{ let w=0,v=0; T.sells.forEach(s=>{ const y=docFacts(s).yld; if(y!=null){ w+=s.d; v+=s.d*y; } }); return w?v/w:null; })();
+  const aq=X=>{ const h=X&&X.cls.find(([c])=>c==="Aktien"); return h?h[1]/X.tot*100:0; };
+  const why=[];
+  if(g.has("kosten")) why.push(F.cost!=null&&oldCost!=null&&F.cost<oldCost ? `die laufenden Kosten sinken von ${P2(oldCost)} auf ${P2(F.cost)} p.a.` : "die Veranlagung wird kosteneffizienter");
+  if(g.has("rendite")) why.push(F.yld!=null ? `die aktuelle Rendite beträgt rund ${P2(F.yld)} p.a.${oldY!=null?` (bisher rund ${P2(oldY)})`:""}` : "der laufende Ertrag wird gestärkt");
+  if(g.has("risiko")&&A&&B){ const a=aq(A), b=aq(B); why.push(Math.abs(b-a)<0.5?"das Risikoprofil des Depots bleibt ausgewogen":`die Aktienquote des Depots ${b<a?"sinkt":"steigt"} von rund ${fmt(a,0)} % auf ${fmt(b,0)} %`); }
+  if(g.has("streuung")) why.push(A&&B&&A.top1&&B.top1&&B.top1.pctDepot<A.top1.pctDepot-0.3 ? `die Streuung verbessert sich, der größte Einzeltitel macht künftig ${fmt(B.top1.pctDepot,1)} % statt ${fmt(A.top1.pctDepot,1)} % des Depots aus` : "die Streuung des Depots wird verbessert");
+  if(g.has("planbar")) why.push(F.ende?`Laufzeit und Rückzahlung bis ${F.ende} sind planbar`:"Ertrag und Laufzeit werden planbarer");
+  if(g.has("ziel")) why.push("das Depot wird an Anlageziel, Anlagehorizont und Risikobereitschaft des Kunden angepasst");
+  if(g.has("esg")) why.push("der Nachhaltigkeitspräferenz des Kunden wird Rechnung getragen");
+  if(why.length) parts.push(`Ziel der Umschichtung: ${why.join(", ")}.`);
+  if(g.has("rendite")&&F.yld!=null) F.kenn=F.kenn.filter(k=>!/Rendite/.test(k)||/Mindest|maximale/.test(k)); // Rendite steht schon in der Begründung
+  if(g.has("kosten")&&F.cost!=null&&oldCost!=null&&F.cost<oldCost) F.kenn=F.kenn.filter(k=>!/gebühr|TER/i.test(k));
+  const kSatz=n=>`Kennzahlen: ${F.kenn.slice(0,n).join(", ").replace(/\.$/,"")}.`;
+  if(F.kenn.length) parts.push(kSatz(4));
+  // Kosten-Nutzen nach Art. 54 Abs. 11 DelVO 2017/565
+  const aga=st.aga!=null?st.aga:(F.aga!=null?F.aga:0), sp=st.sp!=null?st.sp:0;
+  const share=T.bought?t.d/T.bought:1, soldPart=T.sold*share;
+  const once=t.d*aga/100+soldPart*sp/100, save=F.cost!=null&&oldCost!=null?t.d*(oldCost-F.cost)/100:null;
+  const kz=[aga?`Ausgabeaufschlag ${P2(aga)}`:"", sp?`Verkaufsspesen ${P2(sp)}`:""].filter(Boolean).join(", ");
+  const onceTxt = eur ? `von rund ${fmt(Math.round(once/10)*10,0)} €${kz?` (${kz})`:""}` : `(${kz})`;
+  if(!once) parts.push("Für die Umschichtung fallen keine Ausgabeaufschläge oder Verkaufsspesen an.");
+  else if(save!=null&&save>0){ const yrs=once/save;
+    parts.push(`Den einmaligen Umschichtungskosten ${onceTxt} stehen ${eur?`um rund ${fmt(Math.round(save),0)} € p.a. `:"um "+P2(oldCost-F.cost)+" p.a. "}geringere laufende Kosten gegenüber${yrs<=15?`; sie sind nach rund ${fmt(yrs,yrs<3?1:0)} Jahren ausgeglichen`:""}, der Nutzen überwiegt damit die Kosten.`); }
+  else parts.push(`Den einmaligen Umschichtungskosten ${onceTxt} steht als Nutzen ${why.length?"die beschriebene Verbesserung des Depots":"die Anpassung des Depots an die Anlageziele"} gegenüber, die die Kosten rechtfertigt.`);
+  parts.push(F.risk);
+  if(st.kest) parts.push("Durch den Verkauf werden Kursgewinne bzw. -verluste realisiert, die steuerlich (KESt) wirksam werden.");
+  let txt=parts.join(" ");
+  // über 1.000 Zeichen: Kennzahlen kürzen, Herkunft verkürzen, zuletzt Kennzahlensatz weglassen
+  const ki=()=>parts.findIndex(p=>p.startsWith("Kennzahlen:"));
+  if(txt.length>1000&&ki()>=0&&F.kenn.length>2){ parts[ki()]=kSatz(2); txt=parts.join(" "); }
+  if(txt.length>1000&&src.length){ parts[1]="Die Mittel stammen aus der Umschichtung bestehender Positionen."; txt=parts.join(" "); }
+  if(txt.length>1000&&ki()>=0){ parts.splice(ki(),1); txt=parts.join(" "); }
+  return txt;
+}
+function docPanel(A,B){
+  const T=depTrades(); if(!T||!T.buys.length) return "";
+  const cards=T.buys.map((t,j)=>{ const k=docKey(t), st=depDoc[k]||(depDoc[k]={g:["ziel"]}), F=docFacts(t);
+    const txt=st.edit!=null?st.edit:docText(t,T,A,B), n=txt.length;
+    return `<div style="border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${esc(docShort(F.name))}</b><span class="dim">Kauf ${fmt(t.d,0)} €</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0" class="noprint">${DOC_GRUND.map(([id,l])=>`<label class="chip" style="display:inline-flex;gap:4px;align-items:center;border:1px solid ${st.g.includes(id)?"var(--amber)":"var(--bd)"};border-radius:12px;padding:2px 9px;font-size:12px;cursor:pointer"><input type="checkbox" data-dg="${j}" value="${id}"${st.g.includes(id)?" checked":""} style="margin:0">${l}</label>`).join("")}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;margin-bottom:6px" class="noprint">
+        <label>Ausgabeaufschlag <input data-daga="${j}" type="number" step="0.25" min="0" value="${st.aga!=null?st.aga:(F.aga!=null?F.aga:0)}" style="width:62px"> %</label>
+        ${F.yld==null&&/Anleihe|Zertifikat/.test(F.typ)?`<label title="Rendite fehlt in den Daten – z. B. aus dem Kaufkurs ergänzen">Rendite <input data-dy="${j}" type="number" step="0.01" value="${st.y!=null?st.y:""}" placeholder="fehlt" style="width:62px;border-color:var(--amber)"> % p.a.</label>`:""}
+        <label>Verkaufsspesen <input data-dsp="${j}" type="number" step="0.05" min="0" value="${st.sp!=null?st.sp:0}" style="width:62px"> %</label>
+        <label><input type="checkbox" data-deur="${j}"${st.eur!==false?" checked":""}> Beträge in €</label>
+        <label><input type="checkbox" data-dkest="${j}"${st.kest?" checked":""}> Steuerhinweis (KESt)</label></div>
+      <textarea data-dtxt="${j}" rows="9" style="width:100%;font-size:13px;line-height:1.45">${esc(txt)}</textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-top:4px" class="noprint">
+        <span class="${n>1000?"dn":"dim"}">${fmt(n,0)} / 1.000 Zeichen${st.edit!=null?" · von Hand geändert":""}</span>
+        <span>${st.edit!=null?`<button class="info" data-dreset="${j}" style="padding:3px 9px;font-size:11.5px">Neu aus Bausteinen</button> `:""}<button class="info" data-dcopy="${j}" style="padding:3px 10px;font-size:11.5px">Kopieren</button></span></div></div>`; }).join("");
+  return `<div style="margin-top:10px" id="depDoc">${panel("MiFID-Dokumentation der Umschichtung", `<p class="dim" style="font-size:11.5px;margin:0 0 10px">Je Kauf ein Protokolltext aus Textbausteinen und den Kennzahlen des Terminals (Kosten-Nutzen nach Art. 54 Abs. 11 DelVO 2017/565, Risiken). Gründe anhaken, Ausgabeaufschlag und Spesen prüfen, Text bei Bedarf direkt anpassen. Wird nicht gespeichert.</p>${cards}`)}</div>`;
+}
+function docBind(el, A, B){
+  const T=depTrades(); if(!T) return;
+  const st=j=>depDoc[docKey(T.buys[+j])], redraw=()=>{ const box=el.querySelector("#depDoc"); if(!box) return; const y=window.scrollY; box.outerHTML=docPanel(A,B); docBind(el,A,B); window.scrollTo(0,y); };
+  el.querySelectorAll("[data-dg]").forEach(c=>c.onchange=()=>{ const s=st(c.dataset.dg); s.g=c.checked?[...new Set([...s.g,c.value])]:s.g.filter(x=>x!==c.value); s.edit=null; redraw(); });
+  el.querySelectorAll("[data-daga]").forEach(c=>c.onchange=()=>{ st(c.dataset.daga).aga=+c.value||0; st(c.dataset.daga).edit=null; redraw(); });
+  el.querySelectorAll("[data-dy]").forEach(c=>c.onchange=()=>{ st(c.dataset.dy).y=c.value===""?null:+c.value; st(c.dataset.dy).edit=null; redraw(); });
+  el.querySelectorAll("[data-dsp]").forEach(c=>c.onchange=()=>{ st(c.dataset.dsp).sp=+c.value||0; st(c.dataset.dsp).edit=null; redraw(); });
+  el.querySelectorAll("[data-deur]").forEach(c=>c.onchange=()=>{ st(c.dataset.deur).eur=c.checked; st(c.dataset.deur).edit=null; redraw(); });
+  el.querySelectorAll("[data-dkest]").forEach(c=>c.onchange=()=>{ st(c.dataset.dkest).kest=c.checked; st(c.dataset.dkest).edit=null; redraw(); });
+  el.querySelectorAll("[data-dtxt]").forEach(c=>c.oninput=()=>{ st(c.dataset.dtxt).edit=c.value; const s=c.parentElement.querySelector(".noprint span"); if(s){ s.textContent=`${fmt(c.value.length,0)} / 1.000 Zeichen · von Hand geändert`; s.className=c.value.length>1000?"dn":"dim"; } });
+  el.querySelectorAll("[data-dreset]").forEach(b=>b.onclick=()=>{ st(b.dataset.dreset).edit=null; redraw(); });
+  el.querySelectorAll("[data-dcopy]").forEach(b=>b.onclick=async()=>{ const ta=el.querySelector(`[data-dtxt="${b.dataset.dcopy}"]`); try{ await navigator.clipboard.writeText(ta.value); }catch(e){ ta.select(); document.execCommand("copy"); } b.textContent="Kopiert ✓"; setTimeout(()=>b.textContent="Kopieren",1500); });
+}
 /* --- Wertentwicklung der einzelnen Positionen (Kursverlauf + Kennzahlen) --- */
 let depHistRange = "1J"; const depLong=()=>depHistRange==="10J"||depHistRange==="Max";
 function depSeries(R){
@@ -2366,7 +2513,7 @@ V.DEP = async () => {
     ${depScen?(()=>{ const a=depRows.reduce((x,r)=>x+(r.amt||0),0), b=depScenRows().reduce((x,r)=>x+(r.amt||0),0); return `<tr><td class="l" colspan="2"><b>Summe</b>${Math.abs(b-a)>0.5?` <span class="dim">· ${b>a?"Zufluss":"Entnahme"} ${fmt(Math.abs(b-a),0)} €</span>`:` <span class="dim">· reine Umschichtung</span>`}</td><td><b>${fmt(a,0)}</b></td><td><b>${fmt(b,0)}</b></td><td colspan="4"><button class="info noprint" id="scenAdd" style="padding:3px 10px;font-size:12px">+ neue Position im Szenario</button> <span class="dim noprint" style="font-size:11px">${fmt(depCatalog().length,0)} hinterlegte Wertpapiere zur Auswahl</span><datalist id="depAll"></datalist></td></tr>`; })():""}
     </tbody></table></div>` : `<div class="dim" style="padding:10px 0">Noch keine Positionen. Screenshot (z. B. mit Win+Umschalt+S) aufnehmen und hier mit <b>Strg+V</b> einfügen – oder eine Excel-Liste kopieren und ebenfalls Strg+V drücken.</div>`;
   const B = depScen ? depAnalyse(depScenRows()) : null;
-  const res = A ? (B ? `<div style="margin-top:10px" id="depCmp">${panel("Vorher / Nachher – Umschichtungssimulation", depCompare(A,B))}</div>` : "") + depPerfPanel() + `<div class="grid g3" style="margin-top:10px" id="depRes">
+  const res = A ? (B ? `<div style="margin-top:10px" id="depCmp">${panel("Vorher / Nachher – Umschichtungssimulation", depCompare(A,B))}</div>` + docPanel(A,B) : "") + depPerfPanel() + `<div class="grid g3" style="margin-top:10px" id="depRes">
       ${panel("Aufteilung nach Anlageklasse", bars(A.cls.map(([k,v])=>[k,v/A.tot*100]),8)+`<div class="dim" style="font-size:11px;margin-top:8px">Depotwert ${fmt(A.tot,0)} € · Aktienanteil ${fmt(A.eqTot/A.tot*100,0)} % · davon durchleuchtet ${fmt(A.eqTot?A.eqLook/A.eqTot*100:0,0)} %</div>`)}
       ${panel("Aktienteil nach Sektoren", A.sek.length?bars(A.sek,10):"–")}
       ${panel("Aktienteil nach Ländern", A.land.length?bars(A.land,10):"–")}
@@ -2404,6 +2551,7 @@ V.DEP = async () => {
     ${posTbl}`) + res;
 };
 V.DEP.after = el => {
+  if(depScen){ const A=depAnalyse(), B=depAnalyse(depScenRows()); if(A&&B) docBind(el,A,B); }
   { const hc=el.querySelector("#depHistChart"); if(hc){ const yrs={"1J":1,"3J":3,"5J":5,"10J":10,"Max":100}[depHistRange], t0=Date.now()-yrs*365.25*864e5;
       const ser=depPerfItems().map((it,i)=>{ const s=(depSeries(it.R)||[]).map(d=>[+new Date(d[0]),d[1]]).filter(d=>d[0]>=t0-7*864e5&&d[1]>0); if(s.length<3) return null;
         return {name:(it.R.label||it.r.name).slice(0,40), color:DEP_COL[i%DEP_COL.length], data:s.map(d=>[d[0], d[1]/s[0][1]*100])}; }).filter(Boolean);
