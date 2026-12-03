@@ -346,7 +346,7 @@ footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px sol
     </nav>
     <form class="cmd" id="cmdForm" autocomplete="off">
       <span>&gt;</span>
-      <input id="cmd" placeholder="Befehl, Ticker oder ISIN … z. B. AAPL, AT0000937503, ECO, HELP" spellcheck="false">
+      <input id="cmd" placeholder="Aktie, ETF, Fonds, ISIN oder Befehl … z. B. AAPL, MSCI World, Global Income, ECO" spellcheck="false">
       <button class="go" type="submit">GO</button>
       <div class="sugg" id="sugg"></div>
     </form>
@@ -3027,6 +3027,11 @@ function runCmd(raw){
   const p=raw.trim().toUpperCase().split(/\s+/).filter(Boolean); if(!p.length) return;
   if(p.length===1 && ISIN_RE.test(p[0])) return isinGo(p[0]);
   if(p.length===1 && ALIAS[p[0]]) return go(ALIAS[p[0]]);
+  if(p.length>1 && !ALIAS[p[p.length-1]]){ // mehrere Wörter: zuerst passender ETF- oder Fondsname
+    const hit=t=>p.every(w=>t.toUpperCase().includes(w));
+    const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>hit(x.name)); if(e) return isinGo(e.isin);
+    const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>hit(x.name)&&(x.nav_isin||x.isins[0])); if(f) return isinGo(f.nav_isin||f.isins[0]);
+  }
   const last=p[p.length-1]; const sym = ALIAS[last] ? p.slice(0,-1).join(" ") : p.join(" ");
   if(!sym) return go(ALIAS[last]);
   const mk=[...((D.market||{}).indices||[]),...((D.market||{}).markets||[])];
@@ -3051,12 +3056,22 @@ function suggest(){
     ((D.fonds&&D.fonds.fonds)||[]).forEach(f=>f.isins.forEach(i=>add(i,"Fonds · "+f.name)));
     ((D.universe&&D.universe.rows)||[]).forEach(r=>add(r.i,"Aktie · "+(r.n||r.s)));
   }
+  // ETFs und Fonds nach Name bzw. Ticker – Auswahl öffnet den Einblick (über die ISIN)
+  if(q.length>=2){
+    if(!D.fonds||!D.etfs){ Promise.all(["etfs","fonds"].map(k=>lazy(k))).then(()=>{ if(inp.value.trim().toUpperCase()===q) suggest(); }); }
+    const words=q.split(/\s+/).filter(Boolean), hit=t=>words.every(w=>t.includes(w));
+    let n=0; const cap=list.length<4?5:3;
+    ((D.etfs&&D.etfs.etfs)||[]).forEach(e=>{ if(n>=cap||seen.has(e.isin)) return; const t=((e.ticker||"")+" "+e.name).toUpperCase();
+      if((e.ticker||"").toUpperCase().startsWith(q)||(q.length>2&&hit(t))){ seen.add(e.isin); list.push([e.name, "ETF · "+(e.ticker||"")+" · "+e.isin, e.isin]); n++; } });
+    ((D.fonds&&D.fonds.fonds)||[]).forEach(f=>{ const i0=f.nav_isin||f.isins[0]; if(n>=cap*2||!i0||seen.has(i0)) return;
+      if(q.length>2&&hit(f.name.toUpperCase())){ seen.add(i0); list.push([f.name, "Fonds · "+f.kag+" · "+i0, i0]); n++; } });
+  }
   for (const [a,b] of [...cmds,...mk,...wl,...un]) {
-    if (list.length>=10) break;
+    if (list.length>=12) break;
     if (seen.has(a)) continue;
     if (a.toUpperCase().startsWith(q)||(q.length>1&&(b||"").toUpperCase().includes(q))) { seen.add(a); list.push([a,b]); }
   }
-  sIdx=-1; sg.innerHTML=list.map(([a,b])=>`<div data-v="${esc(a)}"><b>${esc(a)}</b><span>${esc(b||"")}</span></div>`).join("");
+  sIdx=-1; sg.innerHTML=list.map(([a,b,v])=>`<div data-v="${esc(v||a)}"><b>${esc(a)}</b><span>${esc(b||"")}</span></div>`).join("");
   sg.style.display=list.length?"block":"none";
   sg.querySelectorAll("div").forEach(d=>d.onmousedown=e=>{e.preventDefault(); inp.value=""; sg.style.display="none"; runCmd(d.dataset.v);});
 }
