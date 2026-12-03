@@ -1391,14 +1391,14 @@ function printFundSheet(id){
 }
 /* Fonds-Einblick: Kurs & Kennzahlen, Aufteilung, Währungen, alle größten Positionen (inkl. Anleihen, Subfonds) + Aktien-Durchblick */
 const KIND = {aktie:["Aktie","var(--blue)"], anleihe:["Anleihe","var(--cyan)"], fonds:["Fonds","var(--violet)"]};
-function fondsInsight(f, rep){
+function fondsInsight(f, rep, o={}){
   const fe=fondsFee(f), kpi=(l,v)=>`<div class="tile" style="cursor:default;padding:8px 10px"><div class="t"><span>${l}</span></div><div class="v" style="font-size:17px">${v}</div></div>`;
   const P=v=>v==null?"–":`<span class="${cls(v)}">${pct(v,1)}</span>`;
   const tiles=`<div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(125px,1fr));margin-bottom:10px">
     ${kpi("Rücknahmepreis",f.px?`${fmt(f.px,2)}<div class="dim" style="font-size:11px;font-weight:400">${f.pxd?new Date(f.pxd).toLocaleDateString("de-AT"):""}</div>`:"–")}${kpi("seit Jahresbeginn",P(f.ytd))}${kpi("1 Jahr",P(f.y1))}${kpi("3 Jahre p.a.",P(f.y3))}
     ${kpi("Volatilität 1 J.",f.vola!=null?fmt(f.vola,1)+" %":"–")}${kpi("Max. Drawdown (gesamt)",mddVal(f)!=null?`<span class="dn">${pct(mddVal(f),1)}</span><div class="dim" style="font-size:10.5px;font-weight:400;margin-top:2px">${esc(mddInfo(f))}</div>`:"–")}${kpi("Verwaltungsgeb.",fe?feeTxt(fe):(f.ps&&f.ps.gebuehr!=null?fmt(f.ps.gebuehr,2)+" %":"–"))}${kpi("Aktienquote",rep?fmt(rep.aktien,0)+" %":"–")}
     ${f.ps&&f.ps.vola5!=null?kpi("Volatilität 5 J.",fmt(f.ps.vola5,2)+" %"):""}${f.ps&&f.ps.mdd5!=null?kpi("Max. Drawdown 5 J.",`<span class="dn">−${fmt(f.ps.mdd5,2)} %</span>`):""}${f.ps&&f.ps.sharpe5!=null?kpi("Sharpe-Ratio 5 J.",fmt(f.ps.sharpe5,2)):""}</div>${f.ps?`<div class="dim" style="font-size:10.5px;margin:-6px 0 10px">5-Jahres-Kennzahlen laut Produktblatt der KAG per ${esc(f.ps.stand||"")}${f.ps.url?` · <a href="${esc(f.ps.url)}" target="_blank" rel="noopener">Produktblatt ↗</a>`:""}</div>`:""}`;
-  const chart=f.hist1y?`<div class="dim" style="font-size:11px;margin-bottom:4px">RÜCKNAHMEPREIS 1 JAHR <span style="text-transform:none">(${esc(f.nav_isin||"")}${f.nav_lab?" · "+esc(f.nav_lab):""}${f.pxd?", Stand "+esc(f.pxd):""}${f.nav_src&&/KEPLER/.test(f.nav_src)?", Quelle "+esc(f.nav_src):""}, ${f.nav_thes?"thesaurierend – Gesamtentwicklung":f.nav_thes===false?"keine thesaurierende Tranche bei Yahoo – ohne Ausschüttungen":"ohne Ausschüttungen"})</span></div><div class="fchart" data-fn="${esc(f.name)}" style="margin-bottom:10px"></div>`:"";
+  const chart=!o.page&&f.hist1y?`<div class="dim" style="font-size:11px;margin-bottom:4px">RÜCKNAHMEPREIS 1 JAHR <span style="text-transform:none">(${esc(f.nav_isin||"")}${f.nav_lab?" · "+esc(f.nav_lab):""}${f.pxd?", Stand "+esc(f.pxd):""}${f.nav_src&&/KEPLER/.test(f.nav_src)?", Quelle "+esc(f.nav_src):""}, ${f.nav_thes?"thesaurierend – Gesamtentwicklung":f.nav_thes===false?"keine thesaurierende Tranche bei Yahoo – ohne Ausschüttungen":"ohne Ausschüttungen"})</span></div><div class="fchart" data-fn="${esc(f.name)}" style="margin-bottom:10px"></div>`:"";
   if(!rep) return tiles+chart+bondSection(null, f.name)+`<div class="dim">Für diesen Fonds ist noch kein Halbjahres-/Rechenschaftsbericht hinterlegt – Positionen und Aufteilung folgen, sobald ein Bericht gefunden wird.</div>
     <div style="margin-top:8px"><button class="info" data-kzv="F:${esc(f.name)}" style="padding:4px 10px">⊕ Vergleich</button></div>`;
   const rest=Math.max(0,100-(rep.aktien||0)-(rep.anleihen||0)-(rep.fonds||0));
@@ -1522,7 +1522,7 @@ V.ETF = async () => {
       ${nf?`<button class="info" id="ureset">Filter zurücksetzen (${nf})</button>`:""}</div>`;
   const h=(k,l,c="",t="")=>`<th class="${c}" data-k="${k}"${t?` title="${esc(t)}"`:""}>${l}${uSort.k===k?(uSort.d>0?" ▲":" ▼"):""}</th>`;
   const P=v=>`<td class="${cls(v)}">${v!=null?pct(v,1):"–"}</td>`;
-  const nameTd=r=>`<td class="l nm" style="min-width:210px;max-width:300px;white-space:normal;line-height:1.3">${esc(r.name)}<br><span class="dim" style="font-size:11px">${esc(r.sub)}</span></td>
+  const nameTd=r=>`<td class="l nm" style="min-width:210px;max-width:300px;white-space:normal;line-height:1.3"><a href="#FND/${encodeURIComponent(r.id)}" data-fnd="${esc(r.id)}" title="Eigene Seite öffnen">${esc(r.name)}</a><br><span class="dim" style="font-size:11px">${esc(r.sub)}</span></td>
     <td class="l" style="white-space:nowrap;line-height:1.3"><span class="chip" style="font-size:10.5px">${r.typ}</span><br><span class="dim" style="font-size:11px">${esc(r.anb)}</span></td>
     <td class="l dim" style="white-space:normal;min-width:110px;max-width:160px;line-height:1.3">${esc(r.kat)}</td>`;
   const act=r=>`<td style="white-space:nowrap"><a href="#" data-kzv="${esc(r.kzv)}" title="In den Vergleich (Chart & Kennzahlen)">⊕ Vergleich</a> · <a href="#" data-uo="${esc(r.id)}">${uOpen===r.id?"▾":"▸"} Einblick</a></td>`;
@@ -1561,7 +1561,7 @@ V.ETF.after = el => {
   el.querySelectorAll("[data-uo]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); uOpen = uOpen===a.dataset.uo?null:a.dataset.uo; rr(); });
   el.querySelectorAll(".fchart").forEach(c=>{ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===c.dataset.fn); if(f&&f.hist1y) lineChart(c, f.hist1y, {base:true, h:170, unit:"EUR"}); });
   el.querySelectorAll("[data-fetf]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); fondsEtfOpen = fondsEtfOpen===a.dataset.fetf?null:a.dataset.fetf; rr(); });
-  el.querySelectorAll("[data-fsub]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); uf={...UF0}; uOpen="F:"+a.dataset.fsub; render(); setTimeout(()=>{ const r=[...document.querySelectorAll("[data-uo]")].find(x=>x.dataset.uo===uOpen); if(r) r.scrollIntoView({block:"center"}); },60); });
+  el.querySelectorAll("[data-fsub]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); go("FND","F:"+a.dataset.fsub); });
   el.querySelectorAll("[data-etfprint]").forEach(b=>b.onclick=()=>{ const id=b.dataset.etfprint; const x=((D.etfs&&D.etfs.etfs)||[]).find(e=>e.isin===id);
     if(!x){ printFundSheet(id); return; }
     const info=document.createElement("div"); info.className="panel"; info.innerHTML=`<div class="ph"><h2>Stammdaten & Wertentwicklung</h2></div><div class="pb"><div class="kv">
@@ -1571,6 +1571,66 @@ V.ETF.after = el => {
     const ins=document.createElement("div"); ins.className="panel"; ins.innerHTML=`<div class="ph"><h2>Durchblick</h2></div><div class="pb">${etfInsight(x)}</div>`;
     printSheet(x.name, [info, ins]); });
   el.querySelectorAll("[data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); kzvAdd(cmpKey(a.dataset.cmp)); go("CMP"); });
+};
+
+/* ============================================================ Eigene Seite je Fonds / ETF (#FND/<ISIN> bzw. #FND/F:<Name>) */
+let fndId=null, fndRange="1J";
+function fndResolve(id){
+  if(!id) return null;
+  if(String(id).startsWith("F:")){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===id.slice(2)); return f?{typ:"Fonds", id, f, rep:((D.holdings&&D.holdings.meta)||{})[id]}:null; }
+  const x=((D.etfs&&D.etfs.etfs)||[]).find(e=>e.isin===id); if(x) return {typ:"ETF", id, x};
+  const HM=(D.holdings&&D.holdings.meta)||{};
+  const f=((D.fonds&&D.fonds.fonds)||[]).find(z=>z.isins.includes(id)||((HM["F:"+z.name]||{}).tranchen||[]).includes(id));
+  return f?{typ:"Fonds", id:"F:"+f.name, f, rep:HM["F:"+f.name]}:null;
+}
+const fndSeries=(o,r)=>{ const h1=o.hist1y, h5=o.hist5y, hm=o.histMax; return r==="1J"?(h1&&h1.length>10?h1:h5):r==="5J"?(h5||h1):longOr(hm,h5)||h1; };
+V.FND = async () => {
+  await Promise.all(["etfs","fonds","holdings","universe","macro"].map(k=>lazy(k)));
+  const R=fndResolve(fndId);
+  if(!R) return panel("Fonds / ETF", `<div class="dim">Nicht gefunden: ${esc(fndId||"")}. <a href="#ETF" data-go="ETF">Zur Liste ETFs &amp; Fonds</a></div>`);
+  const o=R.typ==="ETF"?R.x:R.f, kzv=R.typ==="ETF"?"E:"+R.x.isin:R.id;
+  const ranges=[["1J","1 Jahr",o.hist1y],["5J","5 Jahre",o.hist5y],["Max","Max.",o.histMax]].filter(([, ,h])=>h&&h.length>10);
+  if(!ranges.some(([k])=>k===fndRange)) fndRange=ranges.length?ranges[0][0]:"1J";
+  const kv=(l,v)=>v==null||v===""?"":`<div><span>${l}</span>${v}</div>`;
+  let sub, stamm, body;
+  if(R.typ==="ETF"){ const x=R.x;
+    sub=`${esc(x.isin)}${x.ticker?" · "+esc(x.ticker):""} · ETF · ${esc(ETF_ANB(x.name))}`;
+    stamm=kv("Kategorie",esc(x.kategorie||""))+kv("Ertrag",esc(x.ertrag||""))+kv("TER",x.ter!=null?fmt(x.ter,2)+" %":null)+kv("Volumen",x.aum?big(x.aum):null)
+      +kv("Meldefonds AT",x.meldefonds===true?"ja":x.meldefonds===false?"nein":"offen")+kv("Kurs",x.px!=null?fmt(x.px,2):null)
+      +kv("1 Monat",pct(x.m1,1))+kv("seit Jahresbeginn",pct(x.ytd,1))+kv("1 Jahr",pct(x.y1,1))+kv("3 Jahre p.a.",pct(x.y3,1))+kv("5 Jahre p.a.",pct(x.y5,1))
+      +kv("Vola 1 J.",x.vola!=null?fmt(x.vola,1)+" %":null)+kv("Max. Drawdown (gesamt)",mddHtml(x,false));
+    body=etfInsight(x);
+  } else { const f=R.f, rep=R.rep, fe=fondsFee(f), fb=fundBond(f,rep), tr=f.tranchen||{};
+    sub=`${esc(f.nav_isin||f.isins[0]||"ISIN noch nicht hinterlegt")}${f.nav_lab?" · "+esc(f.nav_lab):""} · Fonds · ${esc(f.kag||"")}`;
+    const isins=(f.isins||[]).map(i=>`${esc(i)}${tr[i]?` <span class="dim">(${esc(tr[i])})</span>`:""}${i===f.nav_isin?' <span class="up" title="Kursreihe aus dieser Tranche">●</span>':""}`).join("<br>");
+    const aga=f.ps&&f.ps.aga!=null?f.ps.aga:f.aga;
+    stamm=kv("Art",esc(`${f.kat||""}${f.region?" · "+f.region:""}`))+kv("Tranchen / ISIN",isins||"–")+kv("Laufzeitfonds bis",f.laufzeit_bis?esc(String(f.laufzeit_bis)):null)
+      +kv("Verwaltungsgebühr",fe?feeTxt(fe):(f.ps&&f.ps.gebuehr!=null?fmt(f.ps.gebuehr,2)+" %":null))+kv("Ausgabeaufschlag",aga!=null?fmt(aga,2)+" %":null)
+      +kv("Aktienquote",rep&&rep.aktien!=null?fmt(rep.aktien,0)+" %":(f.aktien!=null?fmt(f.aktien,0)+" % (Vorgabe)":null))
+      +kv("Anleihenteil",fb?`${fb.y!=null?fmt(fb.y,2)+" % Rendite · ":""}Duration ${fmt(fb.d,1)} <span class="dim">(${esc(fb.src)}${fb.stand?" per "+esc(fb.stand):""})</span>`:null)
+      +kv("Bericht",rep?`${esc(rep.quelle)} per ${esc(rep.stichtag||"")}${rep.url?` · <a href="${esc(rep.url)}" target="_blank" rel="noopener">PDF ↗</a>`:""}`:"noch keiner")
+      +kv("Factsheet",f.fs&&f.fs.url?`<a href="${esc(f.fs.url)}" target="_blank" rel="noopener">PDF ↗</a>${f.fs.stand?` <span class="dim">per ${esc(f.fs.stand)}</span>`:""}`:null)
+      +kv("Produktblatt",f.ps&&f.ps.url?`<a href="${esc(f.ps.url)}" target="_blank" rel="noopener">PDF ↗</a>${f.ps.stand?` <span class="dim">per ${esc(f.ps.stand)}</span>`:""}`:null)
+      +kv("Kursquelle",f.nav_src?esc(f.nav_src):null);
+    body=(rep||f.hist1y||f.px)?fondsInsight(f,rep,{page:true}):`<div class="dim">Für diesen Fonds liegen noch weder Kurse noch ein Bericht vor.</div>`;
+  }
+  const btn=`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto"><button class="info" data-kzv="${esc(kzv)}" style="padding:4px 10px">⊕ Vergleich</button>
+    <button class="info" data-etfprint="${esc(R.typ==="ETF"?R.x.isin:R.id)}" style="padding:4px 10px">🖨 Steckbrief / PDF</button>
+    <button class="info" data-go="ETF" style="padding:4px 10px">← ETFs &amp; Fonds</button></div>`;
+  const head=`<div style="display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px"><div><div style="font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:700;line-height:1.2">${esc(o.name)}</div>
+    <div class="dim" style="font-size:12px;margin-top:3px">${sub}</div></div>${btn}</div>`;
+  const chart=ranges.length?`<div class="btns" id="frng" style="margin-bottom:6px">${ranges.map(([k,l])=>`<button data-r="${k}" class="${k===fndRange?"on":""}">${l}</button>`).join("")}</div><div id="fndchart"></div>
+    <div class="dim" style="font-size:10.5px;margin-top:4px">${R.typ==="ETF"?"Börsenkurs in Handelswährung":`Rücknahmepreis ${esc(R.f.nav_isin||"")}${R.f.nav_lab?" ("+esc(R.f.nav_lab)+")":""}${R.f.nav_thes?", thesaurierend – Gesamtentwicklung":""}`}</div>`:`<div class="dim">Noch keine Kursreihe.</div>`;
+  return panel(R.typ==="ETF"?"ETF":"Fonds", head+`<div class="grid g2" style="align-items:start"><div>${chart}</div><div class="kv">${stamm}</div></div>`)
+    + panel("Einblick", body);
+};
+V.FND.after = el => {
+  const R=fndResolve(fndId); if(!R) return;
+  const o=R.typ==="ETF"?R.x:R.f, c=el.querySelector("#fndchart"), d=c&&fndSeries(o,fndRange);
+  if(c&&d) lineChart(c, d, {base:true, h:230, unit:R.typ==="ETF"?(o.cur||""):"EUR"});
+  el.querySelectorAll("#frng button").forEach(b=>b.onclick=()=>{ fndRange=b.dataset.r; render(); });
+  el.querySelectorAll("[data-go]").forEach(b=>b.onclick=ev=>{ ev.preventDefault(); go(b.dataset.go); });
+  V.ETF.after(el);
 };
 
 /* --- In welchen ETFs steckt die Aktie --- */
@@ -2984,13 +3044,14 @@ async function render(){
 function go(view, sym, eco){
   state.view=view; if(sym&&view!=="GP") state.sym=sym; if(eco) ecoSel=eco;
   if(view==="GP"&&sym) gpSym=sym;
-  const h = "#"+view+(view==="DES"&&state.sym?"/"+encodeURIComponent(state.sym):view==="GP"&&gpSym?"/"+encodeURIComponent(gpSym):"");
+  if(view==="FND"&&sym) fndId=sym;
+  const h = "#"+view+(view==="DES"&&state.sym?"/"+encodeURIComponent(state.sym):view==="GP"&&gpSym?"/"+encodeURIComponent(gpSym):view==="FND"&&fndId?"/"+encodeURIComponent(fndId):"");
   if(location.hash!==h) history.pushState(null,"",h);
   render(); window.scrollTo(0,0);
 }
 function fromHash(){
   const [v,s]=location.hash.slice(1).split("/");
-  state.view = V[v] ? v : "HOME"; if(s){ if(v==="GP") gpSym=decodeURIComponent(s); else state.sym=decodeURIComponent(s); }
+  state.view = V[v] ? v : "HOME"; if(s){ const d=decodeURIComponent(location.hash.slice(2+v.length)); if(v==="GP") gpSym=decodeURIComponent(s); else if(v==="FND") fndId=d; else state.sym=decodeURIComponent(s); }
 }
 window.addEventListener("popstate",()=>{fromHash();render();});
 
@@ -3113,6 +3174,7 @@ document.addEventListener("click", ev => { const c=ev.target.closest&&ev.target.
 document.addEventListener("click", ev => { const a=ev.target.closest&&ev.target.closest("[data-berfund]"); if(!a) return; ev.preventDefault();
   const n=a.dataset.berfund, f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===n), b=fundBond(f,((D.holdings&&D.holdings.meta)||{})["F:"+n]); if(!b||b.d==null) return;
   if(!berPos) berPos=[]; berPos.push({kind:"dur", name:`${n} (${b.src}${b.stand?" "+b.stand:""})`, dur:b.d, yld:b.y||0}); berTab="zins"; go("BER"); });
+document.addEventListener("click", ev => { const a=ev.target.closest&&ev.target.closest("[data-fnd]"); if(!a) return; ev.preventDefault(); go("FND", a.dataset.fnd); });
 document.addEventListener("click", ev => { const a=ev.target.closest&&ev.target.closest("[data-kzv]"); if(!a) return; ev.preventDefault(); kzvAdd(a.dataset.kzv); go("CMP"); });
 
 /* ============================================================ Befehlszeile */
@@ -3123,10 +3185,10 @@ let isinMiss=null;
 async function isinGo(isin){
   await Promise.all(["etfs","fonds","holdings","universe","macro"].map(k=>lazy(k)));
   const etf=((D.etfs&&D.etfs.etfs)||[]).find(e=>e.isin===isin);
-  if(etf){ uf={...UF0}; uOpen=isin; return go("ETF"); }
+  if(etf) return go("FND", isin);
   const HM=(D.holdings&&D.holdings.meta)||{};
   const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.isins.includes(isin)||((HM["F:"+x.name]||{}).tranchen||[]).includes(isin));
-  if(f){ uf={...UF0}; uOpen="F:"+f.name; return go("ETF"); }
+  if(f) return go("FND", "F:"+f.name);
   const r=((D.universe&&D.universe.rows)||[]).find(x=>x.i===isin);
   const sym=(r&&r.s)||((D.holdings&&D.holdings.isin)||{})[isin];
   if(sym) return go("DES", sym);
