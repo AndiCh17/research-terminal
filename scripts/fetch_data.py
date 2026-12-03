@@ -1917,9 +1917,10 @@ def build_funds():
                         c = pd.concat([c, new_]).sort_index()
                         w = pd.concat([w, new_.iloc[-1:]]).sort_index() if w is not None and len(w) else w
                         src = "Yahoo + KEPLER-Produktblatt"
-                elif c is None or not len(c):
+                elif c is None or not len(c) or (NOW.replace(tzinfo=None) - c.index[-1].to_pydatetime().replace(tzinfo=None)).days > 30:
+                    # Yahoo fehlt oder hängt seit über einem Monat: aktuellen Rechenwert laut Produktblatt verwenden (Verlauf baut sich auf)
                     c, w, src = pts, None, "KEPLER-Produktblatt"
-                    y = {**y, "isin": ki, "lab": labs.get(ki)}
+                    y = {**y, "isin": ki, "lab": labs.get(ki), "sym": None}
                 if src and "KEPLER" in src:
                     n_kep += 1
         if c is not None and 0 < len(c) <= 2 and src == "KEPLER-Produktblatt":  # erst wenige Tage gesammelt: nur aktueller Rechenwert
