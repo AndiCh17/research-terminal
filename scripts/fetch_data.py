@@ -1842,6 +1842,9 @@ def name_key(n: str) -> str:
     return " ".join(t for t in w.split() if t not in NAME_STOP)
 
 
+_HOLD_CACHE: dict[str, bytes] = {}  # Anbieterdateien je Lauf nur einmal laden
+
+
 def read_holdings_full(e: dict) -> list[dict]:
     """Alle Positionen mit Name, ISIN, Börse und Gewicht in %."""
     import openpyxl
@@ -2172,7 +2175,7 @@ def build_holdings(uni_rows: list[dict], fund: dict):
     xrows = safe(lambda: extra_rows(extra, {r["s"] for r in uni_rows}), [], "Zusatztitel") or []
     log(f"  ISIN-Zuordnung Aktien: {len(isin_map)}")
     save(DATA / "holdings.json", {"updated": NOW.isoformat(), "bySymbol": by_sym, "top": tops, "meta": meta, "isin": isin_map,
-                                  "extra": xrows, "ov": safe(ov_maps, {}, "Überschneidungs-Bestände") or {}, "uni_add": sorted(_YH_SYMS), "v": 10, "berichte": sum(1 for k in meta if k.startswith("F:"))})
+                                  "extra": xrows, "ov": safe(ov_maps, {}, "Überschneidungs-Bestände") or {}, "uni_add": sorted(_YH_SYMS), "v": 11, "berichte": sum(1 for k in meta if k.startswith("F:"))})
 
 
 # ----------------------------------------------------------------- Fondsberichte & Factsheets (echte Bestände)
@@ -4219,7 +4222,7 @@ def main():
     _need = {e["isin"] for e in json.loads((ROOT / "manual" / "etfs.json").read_text(encoding="utf-8")).get("etfs", []) if e.get("holdings")}
     _manual = {f.stem for f in (ROOT / "manual" / "bestaende").glob("*.*") if not f.name.startswith(".")} if (ROOT / "manual" / "bestaende").exists() else set()
     _man_new = any((_h.get("meta", {}).get(i) or {}).get("art") != "liste" for i in _manual)  # neue heruntergeladene Bestandsliste
-    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 10 or not _need <= set(_h.get("meta", {})) or _man_new:
+    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 11 or not _need <= set(_h.get("meta", {})) or _man_new:
         safe(lambda: build_holdings(uni_list, fund), None, "ETF-Positionen")
         safe(build_funds, None, "Fonds (Gebühren aus neuen Berichten)")
 
