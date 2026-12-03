@@ -1854,8 +1854,9 @@ function berZins(){
           <p style="margin:0 0 6px"><b>Zinspolster</b> = um wie viel die Rendite steigen darf, bis ein Jahr Ertrag aufgezehrt ist (Rendite ÷ Duration).</p>
           <p style="margin:0 0 6px"><b>Ausgleich</b> = Zeit, bis der Kursverlust durch Erträge und – bei Anleihen – das Zurücklaufen auf 100 bis zur Tilgung wieder aufgeholt ist (siehe Erholungsgrafik).</p>
           <p style="margin:0 0 6px"><b>Eigene Kennzahlen</b>: Bei Fonds lassen sich Rendite und Duration überschreiben, z. B. mit den Werten aus dem internen Programm. Sie werden nur in diesem Browser gespeichert und gelten dann überall im Terminal.</p>
-          <p style="margin:0 0 6px"><b>Factsheets einlesen</b>: Monatliche Factsheets der KAG als PDF auswählen (mehrere auf einmal) – Ø Rendite, Duration, Kupon und Stichtag des Anleihenteils werden übernommen und gelten überall im Terminal. Läuft nur im Browser.
-            <br><label class="info" style="display:inline-block;margin-top:6px;padding:4px 10px;cursor:pointer">📄 Factsheets (PDF) einlesen<input type="file" id="fsImp" accept="application/pdf" multiple style="display:none"></label> <span class="dim" id="fsMsg" style="font-size:11.5px">${fsLast?`<span style="display:block;margin-top:6px;line-height:1.5">${fsLast}</span>`:""}${(()=>{ const n=Object.values(fundKz).filter(k=>k.src==="Factsheet KAG").length; return n?`${n} Fonds mit Factsheet-Kennzahlen`:""; })()}</span></p>
+          <p style="margin:0 0 6px"><b>Factsheets einlesen</b>: Monatliche Factsheets der KAG als PDF auswählen (mehrere auf einmal) – Ø Rendite, Duration, Kupon und Stichtag des Anleihenteils werden übernommen und gelten überall im Terminal. Läuft nur im Browser. Alternativ den Button „📌 Fondsseite → Terminal“ in die Lesezeichenleiste ziehen und auf einer Fondsseite von raiffeisenfonds.at anklicken – die Kennzahlen der Seite werden übernommen.
+            <br><label class="info" style="display:inline-block;margin-top:6px;padding:4px 10px;cursor:pointer">📄 Factsheets (PDF) einlesen<input type="file" id="fsImp" accept="application/pdf" multiple style="display:none"></label>
+            <a class="info" href="${esc(KZ_BOOKMARKLET)}" onclick="event.preventDefault();alertMsg('Diesen Button in die Lesezeichenleiste ziehen – dann auf einer Fondsseite von raiffeisenfonds.at anklicken.')" style="display:inline-block;margin-top:6px;padding:4px 10px;text-decoration:none" title="In die Lesezeichenleiste ziehen">📌 Fondsseite → Terminal</a> <span class="dim" id="fsMsg" style="font-size:11.5px">${fsLast?`<span style="display:block;margin-top:6px;line-height:1.5">${fsLast}</span>`:""}${(()=>{ const n=Object.values(fundKz).filter(k=>k.src==="Factsheet KAG").length; return n?`${n} Fonds mit Factsheet-Kennzahlen`:""; })()}</span></p>
           <p style="margin:0" class="dim">Anleihen werden exakt neu bewertet (Kupon, Fälligkeit, Kurs), Fonds linear über die Duration genähert. Fonds-Werte laut KEPLER-Produktblatt bzw. aus dem RCM-Fondsbericht berechnet. Bei Halten bis zur Fälligkeit Rückzahlung zu 100 % (Emittentenrisiko ausgenommen).</p>`)}
       </div></div>
     ${hist?`<div style="margin-top:10px">${panel(histT, hist)}</div>`:""}`;
@@ -1880,6 +1881,30 @@ function parseFactsheet(t){
   const isins=[...new Set((T.match(/\b[A-Z]{2}[A-Z0-9]{9}\d\b/g)||[]).filter(isinOk))];
   const title=(T.split("\n").map(l=>l.trim()).find(l=>/\((R|A|T|VT)\)\s*$/.test(l)&&/[A-Za-z]{4}/.test(l))||"").replace(/\s*\((R|A|T|VT)\)\s*$/,"");
   return {y, d, kupon, rlz, stand:st, isins, title};
+}
+/* Lesezeichen-Helfer für raiffeisenfonds.at (Fondsdetailseite): liest im Browser des Beraters Rendite, Duration, Kupon und Stichtag
+   aus der geöffneten Seite und übergibt sie per Link ans Terminal – kein automatischer Abruf der Seite (Bot-Schutz wird respektiert). */
+const KZ_BOOKMARKLET = "javascript:"+encodeURIComponent(`(()=>{const t=document.body.innerText.replace(/\\u00a0/g," ").replace(/[ \\t]+/g," ");
+const f=(rx)=>{for(const r of rx){const m=t.match(r);if(m)return parseFloat(m[1].replace(/\\./g,"").replace(",","."));}return null;};
+const L="(?:\\\\s*\\\\(%\\\\))?[^%\\\\d\\\\n]{0,70}?\\\\n?\\\\s*";
+const y=f([new RegExp("Rendite[^\\\\n%]{0,40}?(?:next Call|Verfall|Restlaufzeit)"+L+"(-?\\\\d+,\\\\d+)","i"),new RegExp("Ø\\\\s*Rendite"+L+"(-?\\\\d+,\\\\d+)","i"),new RegExp("Yield to (?:Maturity|Worst)"+L+"(-?\\\\d+[.,]\\\\d+)","i")]);
+const d=f([new RegExp("(?:Ø\\\\s*)?(?:modifizierte\\\\s*)?Duration"+L+"(-?\\\\d+,\\\\d+)","i")]);
+const k=f([new RegExp("Ø\\\\s*Kupon"+L+"(-?\\\\d+,\\\\d+)","i")]), rl=f([new RegExp("Ø\\\\s*Restlaufzeit"+L+"(\\\\d+,\\\\d+)","i")]);
+const st=(t.match(/(?:Stichtag|Stand|per)[:\\s]*(\\d\\d\\.\\d\\d\\.\\d{4})/i)||[])[1]||null;
+const isins=[...new Set(t.match(/\\b[A-Z]{2}[A-Z0-9]{9}\\d\\b/g)||[])];
+const nm=((document.querySelector("h1")||{}).innerText||document.title).trim();
+if(y==null&&d==null){alert("Auf dieser Seite keine Rendite/Duration gefunden – bitte den Reiter mit den Kennzahlen öffnen.");return;}
+window.open("${location.origin+location.pathname}?kz="+encodeURIComponent(JSON.stringify({n:nm,isins:isins.slice(0,12),y:y,d:d,kupon:k,rlz:rl,stand:st,src:location.hostname})),"_blank");})()`);
+async function kzFromUrl(){
+  const q=new URLSearchParams(location.search).get("kz"); if(!q) return;
+  history.replaceState(null,"",location.pathname+location.hash);
+  let o; try{ o=JSON.parse(q); }catch(e){ alertMsg("Kennzahlen-Link nicht lesbar."); return; }
+  await lazy("fonds"); const F=(D.fonds&&D.fonds.fonds)||[];
+  const f=F.find(x=>(x.isins||[]).some(z=>(o.isins||[]).includes(z)))||(o.n&&fundByName(o.n));
+  if(!f){ alertMsg(`Fonds „${o.n||"?"}“ ist im Terminal nicht hinterlegt.`); return; }
+  fundKz[f.name]={...(fundKz[f.name]||{}), ...(o.y!=null?{y:+o.y}:{}), ...(o.d!=null?{d:+o.d}:{}), kupon:o.kupon, rlz:o.rlz, stand:o.stand||new Date().toLocaleDateString("de-AT"), src:"raiffeisenfonds.at"};
+  saveFundKz();
+  alertMsg(`${f.name}: Rendite ${o.y!=null?fmt(o.y,2)+" %":"–"}, Duration ${o.d!=null?fmt(o.d,2):"–"}${o.stand?" (Stand "+o.stand+")":""} übernommen.`);
 }
 let fsLast="";
 async function importFactsheets(files, msg){
@@ -3091,6 +3116,7 @@ document.getElementById("themeBtn").onclick = () => applyTheme(document.document
   const up = D.market?.updated || D.meta?.updated;
   document.getElementById("stamp").textContent = "Daten: " + (up ? dt(up) : "keine");
   tape(); fromHash(); render();
+  kzFromUrl();
   lazy("universe");  // im Hintergrund für Suche & Screener
   setInterval(async()=>{ D.tick={}; D.universe=D.history=D.calendar=D.marktupdate=D.bonds=D.etfs=D.holdings=D.long=null; await loadAll(); tape(); if(!["DES","SCR"].includes(state.view)) render(); }, 15*60*1000);
 })();
