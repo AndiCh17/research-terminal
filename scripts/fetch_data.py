@@ -1860,6 +1860,29 @@ def auto_rcm_laufzeitfonds() -> list[dict]:
     return out
 
 
+def tt_nav(isin: str) -> dict | None:
+    """Rücknahmepreis und Wertentwicklung (lfd. Jahr, 1 J., 3 J., OeKB-Methode) von der öffentlichen Fonds-Detailseite (Gewinn/TeleTrader)."""
+    import html as _h
+    r = HTTP.get(TT_FUND.format(isin=isin), timeout=30)
+    if r.status_code != 200:
+        return None
+    t = re.sub(r"\s+", " ", _h.unescape(re.sub(r"<[^>]+>", " ", r.content.decode("latin-1", "ignore"))))
+    if isin not in t:
+        return None
+    num = lambda x: float(x.replace(".", "").replace(",", "."))  # noqa: E731
+    m = re.search(r"Aktuell:\s*([\d\.]+,\d+)", t)
+    d = re.search(r"Kurszeit:\s*(\d\d)\.(\d\d)\.(\d{4})", t)
+    if not m or not d:
+        return None
+    out = {"px": num(m.group(1)), "pxd": f"{d.group(3)}-{d.group(2)}-{d.group(1)}"}
+    p = re.search(r"Wertentwicklung ytd 1 jahr 3 jahre .*?(-?\d+,\d+|-) (-?\d+,\d+|-) (-?\d+,\d+|-) ISIN:", t)
+    if p:
+        for k, v in zip(("ytd", "y1", "y3c"), p.groups()):
+            if v != "-":
+                out[k] = num(v)
+    return out
+
+
 def fonds_catalog() -> tuple[dict, list[dict]]:
     """Fondskatalog = manual/fonds.json + automatisch erkannte RCM-Laufzeitfonds (ohne Doppelte)."""
     cat = json.loads((ROOT / "manual" / "fonds.json").read_text(encoding="utf-8"))
@@ -1894,7 +1917,8 @@ def build_funds():
             for i, v in ps["preise"].items():
                 kn.setdefault(i, {})[dd] = v
     save(DATA / "kepler_nav.json", kn, quiet=True)
-    n_px = n_fee = n_kep = 0
+    n_px = n_fee = n_kep = n_tt = 0
+    ttn, tt_left = load(DATA / "tt_nav.json") or {}, [40]
     for f in fonds:
         ps = sheets.get(f["name"])
         if ps and ps.get("stand"):
@@ -1933,14 +1957,32 @@ def build_funds():
                 f.update(perf, nav_sym=y.get("sym"), nav_isin=y.get("isin"), nav_lab=lab, nav_src=src,
                          nav_thes=rk_ <= 2, nav_rt=rk_ == 0)
                 n_px += 1
+        # kein (aktueller) Kurs bei Yahoo bzw. im Produktblatt: Rücknahmepreis und Wertentwicklung von der öffentlichen Gewinn/TeleTrader-Seite
+        if (not f.get("px") or (f.get("pxd") and (NOW.date() - datetime.fromisoformat(f["pxd"]).date()).days > 7)) and f.get("isins") and tt_left[0] > 0:
+            tr = f.get("tranchen") or {}
+            for isin_ in sorted(f["isins"], key=lambda i: (_thes_rank(tr.get(i)), f["isins"].index(i)))[:2]:
+                tt_left[0] -= 1
+                tv = safe(lambda: tt_nav(isin_), None, f"TT-Kurs {f['name']}")
+                if tv:
+                    ttn.setdefault(isin_, {})[tv["pxd"]] = tv["px"]
+                    pts = sorted((ttn.get(isin_) or {}).items())
+                    f.update(px=rnd(tv["px"]), pxd=tv["pxd"], ytd=tv.get("ytd"), y1=tv.get("y1"),
+                             y3=rnd(((1 + tv["y3c"] / 100) ** (1 / 3) - 1) * 100, 1) if tv.get("y3c") is not None else None,
+                             nav_isin=isin_, nav_lab=tr.get(isin_), nav_src="Gewinn/TeleTrader", nav_thes=_thes_rank(tr.get(isin_)) <= 2,
+                             nav_rt=_thes_rank(tr.get(isin_)) == 0)
+                    if len(pts) >= 3:
+                        f["hist1y"] = [[d_, v_] for d_, v_ in pts[-260:]]
+                    n_tt += 1
+                    break
         g = (reps.get(f["name"]) or {}).get("gebuehr") or ({"R": f["gebuehr_voeig"]} if f.get("gebuehr_voeig") is not None else None)
         if g:
             f["gebuehr"] = g
             f["gebuehr_quelle"] = (reps.get(f["name"]) or {}).get("typ")
             n_fee += 1
+    save(DATA / "tt_nav.json", ttn, quiet=True)
     cat["updated"] = NOW.isoformat()
     save(DATA / "fonds.json", cat)
-    log(f"Fonds: {len(fonds)}, mit NAV {n_px} (davon mit KEPLER-Produktblatt {n_kep}), mit Verwaltungsgebühr {n_fee}")
+    log(f"Fonds: {len(fonds)}, mit NAV {n_px} (davon mit KEPLER-Produktblatt {n_kep}), über Gewinn/TeleTrader {n_tt}, mit Verwaltungsgebühr {n_fee}")
 
 
 def build_etfs():
