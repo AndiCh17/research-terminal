@@ -4299,7 +4299,7 @@ def quality_check() -> dict:
     for z in zr:
         if z.get("maxp") is not None and not (-60 < z["maxp"] < 60):
             n_ = (z.get("n") or z["isin"]) + f" ({z['isin']})"
-            if z.get("maxnext"):  # Express: Emittent annualisiert bis zum nächsten Bewertungstag (wenige Wochen) → Extremwerte
+            if z.get("maxnext") or "Express" in (z.get("typ") or "") + (z.get("n") or ""):  # Express: Emittent annualisiert bis zum nächsten Bewertungstag (wenige Wochen) → Extremwerte
                 add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – auf wenige Wochen bis zum nächsten Bewertungstag hochgerechnet", "info")
             elif z.get("seitw") is not None:
                 add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % nur bei Anstieg bis zum Cap – Seitwärtsrendite {z['seitw']} % p.a.", "info")
