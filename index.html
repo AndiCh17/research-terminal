@@ -2302,7 +2302,8 @@ function docFacts(t){ // Produktart, Kennzahlen, laufende Kosten, Rendite, Risik
     if(z.typ) o.kenn.push(`Typ ${z.typ}`);
     if(z.basis) o.kenn.push(`Basiswert ${String(z.basis).slice(0,60)}`);
     if(z.kupon!=null) o.kenn.push(`Kupon ${P(z.kupon)}`);
-    if(z.maxp!=null&&!z.maxnext){ o.yld=z.maxp; o.kenn.push(`${z.bonusmin?"Mindestrendite":"maximale Rendite"} ${P(z.maxp)} p.a. zum aktuellen Kurs`); }
+    if(z.seitw!=null){ o.yld=z.seitw; o.kenn.push(`Seitwärtsrendite ${P(z.seitw)} p.a.${z.maxp!=null?` (max. ${P(z.maxp)} bei Anstieg bis zum Cap)`:""}`); }
+    else if(z.maxp!=null&&!z.maxnext){ o.yld=z.maxp; o.kenn.push(`${z.bonusmin?"Mindestrendite":"maximale Rendite"} ${P(z.maxp)} p.a. zum aktuellen Kurs`); }
     if(z.barriere) o.kenn.push(`Barriere ${String(z.barriere).replace(/\s+/g," ").slice(0,30)}${z.abst!=null?` (Abstand ${fmt(z.abst,1)} %)`:""}`);
     if(z.schutz!=null) o.kenn.push(`Kapitalschutz ${fmt(z.schutz,0)} %`);
     if(z.faellig) o.kenn.push(`Laufzeit bis ${z.faellig}`);
@@ -2660,7 +2661,7 @@ V.ZERT = async () => {
     ${rows.slice(0,400).map(r=>`<tr><td class="l nm" style="max-width:280px">${esc(r.n)}${r.neu?' <span class="chip" style="color:var(--amber2)">Zeichnung</span>':""}${!r.neu&&r.frisch?' <span class="chip" style="color:var(--cyan)" title="seit '+esc(r.seit)+' in der Liste">neu</span>':""}<br><span class="dim" style="font-size:11px">${esc(r.isin)}</span></td><td class="l dim">${esc(r.typ)}</td><td class="l dim" style="min-width:150px;max-width:230px;white-space:normal;line-height:1.3">${esc(r.basis||"–")}</td>
       <td>${r.rlz!=null?fmt(Math.max(0,r.rlz),1)+" J.":"–"}<br><span class="dim" style="font-size:11px">${esc(r.faellig||"")}</span></td><td>${r.brief!=null?fmt(r.brief,2)+" %":r.geld!=null?fmt(r.geld,2)+" %":"–"}</td><td>${P(r.kupon)}</td><td>${r.schutz!=null?fmt(r.schutz,0)+" %":"–"}</td>
       <td class="${r.abst!=null?(r.abst<10?"dn":r.abst<20?"":"up"):""}">${r.abst!=null?fmt(r.abst,1)+" %":"–"}${r.verletzt==="ja"?' <span class="dn">verletzt</span>':""}</td>
-      <td title="${r.bonusmin?"Bonusrendite (ohne Cap): Mindestrendite bis Laufzeitende, solange die Barriere hält – darüber unbegrenzte Teilnahme. Aus Bonusbetrag und Briefkurs berechnet. ":""}${r.dstand?"Stand "+esc(r.dstand):""}">${r.bonusmin&&r.maxp!=null?'<span class="dim" style="font-size:10px">mind. </span>':""}${P(r.maxp)}${r.maxnext&&r.maxp!=null&&Math.abs(r.maxp)>=40?' <span class="dim" style="font-size:10px" title="Vom Emittenten auf die wenigen Wochen bis zum nächsten Bewertungstag hochgerechnet – nicht als Jahresrendite lesen">hochger.</span>':""}</td><td title="${r.maxnext?"bis zum nächsten Bewertungstag":"bis Laufzeitende"}">${r.bonusmin&&r.maxr!=null?'<span class="dim" style="font-size:10px">mind. </span>':""}${P(r.maxr)}${r.maxnext?' <span class="dim" style="font-size:10px">nächst. BT</span>':""}</td><td>${r.minp!=null?"≈ "+P(r.minp):'<span class="dim" title="kein Kapitalschutz – Verlust möglich">–</span>'}</td>
+      <td title="${r.bonusmin?"Bonusrendite (ohne Cap): Mindestrendite bis Laufzeitende, solange die Barriere hält – darüber unbegrenzte Teilnahme. Aus Bonusbetrag und Briefkurs berechnet. ":""}${r.dstand?"Stand "+esc(r.dstand):""}">${r.bonusmin&&r.maxp!=null?'<span class="dim" style="font-size:10px">mind. </span>':""}${P(r.maxp)}${r.maxnext&&r.maxp!=null&&Math.abs(r.maxp)>=40?' <span class="dim" style="font-size:10px" title="Vom Emittenten auf die wenigen Wochen bis zum nächsten Bewertungstag hochgerechnet – nicht als Jahresrendite lesen">hochger.</span>':""}${r.seitw!=null?`<br><span class="dim" style="font-size:10.5px" title="Seitwärtsrendite: Ertrag p.a., wenn der Basiswert bis zum Laufzeitende unverändert bleibt (aus dem Discount). Die max. Rendite gilt nur bei einem Anstieg bis zum Cap.">seitw. ${P(r.seitw)}</span>`:""}</td><td title="${r.maxnext?"bis zum nächsten Bewertungstag":"bis Laufzeitende"}">${r.bonusmin&&r.maxr!=null?'<span class="dim" style="font-size:10px">mind. </span>':""}${P(r.maxr)}${r.maxnext?' <span class="dim" style="font-size:10px">nächst. BT</span>':""}</td><td>${r.minp!=null?"≈ "+P(r.minp):'<span class="dim" title="kein Kapitalschutz – Verlust möglich">–</span>'}</td>
       <td class="l" style="white-space:nowrap">${r.pdf?`<a href="${esc(r.pdf)}" target="_blank" rel="noopener">Datenblatt ↗</a><br>`:""}<a href="${esc(r.url)}" target="_blank" rel="noopener" class="dim">Produktseite ↗</a></td></tr>`).join("")||`<tr><td class="l dim" colspan="12" style="padding:14px 8px">Keine Treffer – Filter lockern oder zurücksetzen.${z.rows.filter(r=>r.detail).length<z.rows.length*0.9?" Eckdaten (Basiswert, Renditen, Barriere) liegen erst für "+z.rows.filter(r=>r.detail).length+" von "+z.rows.length+" Produkten vor und werden laufend ergänzt.":""}</td></tr>`}</tbody></table></div>
     <p class="dim" style="font-size:11px;margin-top:8px">${rows.length>400?`${rows.length} Treffer, die ersten 400 angezeigt – bitte filtern. `:""}Quelle: raiffeisenzertifikate.at – Produktliste und Kurse täglich (neue Produkte kommen automatisch dazu, fällige fallen weg), Eckdaten und maximale Renditen je Produkt wöchentlich (Stand im Tooltip). <b>Max. Rendite</b> laut Emittent bei Kauf zum Briefkurs; <b>min. Rendite</b> nur bei Kapitalschutz als Näherung (Schutzbetrag plus ausstehende Fixkupons, Emittentenrisiko) – ohne Kapitalschutz ist ein Verlust bis zum Totalverlust möglich. Maßgeblich sind Endgültige Bedingungen und Basisinformationsblatt. Keine Anlageempfehlung.</p>`);
 };
@@ -2792,6 +2793,17 @@ window.addEventListener("popstate",()=>{fromHash();render();});
 let kzvSel = (()=>{ try{ return JSON.parse(localStorage.getItem("rt_kzv")||"[]"); }catch(e){ return []; } })();
 const kzvSave = () => { try{ localStorage.setItem("rt_kzv", JSON.stringify(kzvSel)); }catch(e){} };
 function kzvAdd(key){ if(key && !kzvSel.includes(key) && kzvSel.length<6){ kzvSel.push(key); kzvSave(); } }
+/* Güte der Bestandsdaten: wie verlässlich sind Gewichte, Sektoren, Länder und Kennzahlen dieses ETFs/Fonds? */
+function bestandGuete(m, isFonds){
+  if(!m||(!m.n&&!m.art)) return {t:"keine Bestandsdaten", c:"dn"};
+  const q=String(m.quelle||"");
+  if(isFonds||m.art==="bericht") return {t:"tatsächlicher Bestand"+(m.stichtag?" per "+m.stichtag:""), c:"up"};
+  if(m.art==="top10"||m.art==="factsheet") return {t:`nur Top ${m.n||10} (${fmt(m.wsum||0,0)} % des Fonds)`, c:"dn"};
+  if(m.art==="factsheet+bericht") return {t:`Top laut Factsheet${m.stichtag?" per "+m.stichtag:""}, Rest laut Bericht${m.rest_stichtag?" per "+m.rest_stichtag:""}`, c:""};
+  if(m.art==="index"||m.naeherung||/Näherung/i.test(q)) return {t:"Näherung (Index-Regeln bzw. ähnlicher Index)", c:"dn"};
+  if(/gleicher Index/i.test(q)) return {t:"Positionsliste eines ETFs auf denselben Index", c:""};
+  return {t:"Positionsliste dieses ETFs", c:"up"};
+}
 function kzvItem(key){
   const [t,...rest]=key.split(":"), id=rest.join(":");
   const U=(D.universe&&D.universe.rows)||[], E=(D.etfs&&D.etfs.etfs)||[], F=(D.fonds&&D.fonds.fonds)||[], HM=(D.holdings&&D.holdings.meta)||{};
@@ -2805,7 +2817,7 @@ function kzvItem(key){
     return {key, typ:"ETF", name:x.name, sub:x.ticker, isin:x.isin, kat:x.kategorie, land:L?f1(L.land):null, size:x.aum, ter:x.ter, melde:x.meldefonds===true?"ja":x.meldefonds===false?"nein":"offen",
       pe:L&&L.pe, fpe:L&&L.fpe, dy:L&&L.dy, feg:L&&L.feg, eg:L&&L.eg, up:L&&L.up, roe:L&&L.roe, verlust:L?`${L.nl} Titel · ${fmt(L.wl,1)} %`:null, aktien:100,
       npos:m.n||(L&&L.n), cover:L&&L.cover, sek:L?f1(L.sek):null, top3:tops.slice(0,3).map(([n,w])=>`${n} ${fmt(w,1)} %`).join(", "),
-      m1:x.m1, ytd:x.ytd, y1:x.y1, y3:x.y3, y5:x.y5, vola:x.vola, mdd:x.mdd, mddAll:x.mddAll, mddFrom:x.mddFrom, mddTo:x.mddTo, mddRec:x.mddRec, mddSince:x.mddSince, quelle:m.stichtag?`${m.quelle||"Bericht"} ${m.stichtag}`:(m.quelle||"Positionsliste"), items:L?L.items:[]}; }
+      guete:bestandGuete(m,false), m1:x.m1, ytd:x.ytd, y1:x.y1, y3:x.y3, y5:x.y5, vola:x.vola, mdd:x.mdd, mddAll:x.mddAll, mddFrom:x.mddFrom, mddTo:x.mddTo, mddRec:x.mddRec, mddSince:x.mddSince, quelle:m.stichtag?`${m.quelle||"Bericht"} ${m.stichtag}`:(m.quelle||"Positionsliste"), items:L?L.items:[]}; }
   if(t==="F"){ const f=F.find(z=>z.name===id); const rep=HM["F:"+id]; const L=rep?etfLook("F:"+id):null;
     const tops=(D.holdings&&D.holdings.top&&D.holdings.top["F:"+id])||[];
     const fe=fondsFee(f);
@@ -2813,7 +2825,7 @@ function kzvItem(key){
       m1:f&&f.m1, ytd:f&&f.ytd, y1:f&&f.y1, y3:f&&f.y3, y5:f&&f.y5, vola:f&&f.vola, mdd:f&&f.mdd, mddAll:f&&f.mddAll, mddFrom:f&&f.mddFrom, mddTo:f&&f.mddTo, mddRec:f&&f.mddRec, mddSince:f&&f.mddSince,
       pe:L&&L.pe, fpe:L&&L.fpe, dy:L&&L.dy, feg:L&&L.feg, eg:L&&L.eg, up:L&&L.up, roe:L&&L.roe, verlust:L?`${L.nl} Titel · ${fmt(L.wl,1)} %`:null,
       aktien:rep?rep.aktien:null, anleihen:rep?rep.anleihen:null, npos:rep&&rep.n, cover:L&&L.cover, sek:L?f1(L.sek):null,
-      top3:tops.slice(0,3).map(([n,w])=>`${n} ${fmt(w,1)} %`).join(", "), quelle:rep?`${rep.quelle} ${rep.stichtag}`:"kein Bestand verfügbar", items:L?L.items.map(([r,w])=>[r,w*(rep.aktien||100)/100]):[]}; }
+      top3:tops.slice(0,3).map(([n,w])=>`${n} ${fmt(w,1)} %`).join(", "), guete:rep?bestandGuete(rep,true):bestandGuete(null), quelle:rep?`${rep.quelle} ${rep.stichtag}`:"kein Bestand verfügbar", items:L?L.items.map(([r,w])=>[r,w*(rep.aktien||100)/100]):[]}; }
   return {key, name:key, miss:true};
 }
 /* Überschneidung: vollständige Aktienbestände beider Seiten (holdings.ov, auch Titel außerhalb des Universums, Zuordnung über
@@ -2850,10 +2862,10 @@ V.KZV = async () => {
     ["__Wachstum & Qualität"], ["erw. EPS-Wachstum", x=>P(x.feg)], ["Gewinn J/J", x=>P(x.eg)], ["Eigenkapitalrendite", x=>Pc(x.roe)], ["Kursziel-Potenzial", x=>P(x.up)],
     ["Analysten (1=Kauf … 5=Verkauf)", x=>S(x.ana)], ["Beta", x=>N(x.beta,2)], ["Titel mit Verlust", x=>S(x.verlust)],
     ["__Zusammensetzung"], ["Aktienquote", x=>x.aktien!=null?fmt(x.aktien,0)+" %":"–"], ["Anleihenquote", x=>x.anleihen?fmt(x.anleihen,0)+" %":"–"], ["Positionen", x=>x.npos?fmt(x.npos,0):"–"],
-    ["Abdeckung Kennzahlen", x=>x.cover!=null?fmt(x.cover,0)+" %":"–"], ["Größter Sektor", x=>S(x.sek)], ["Größte Positionen", x=>`<span style="white-space:normal">${S(x.top3)}</span>`],
+    ["Abdeckung Kennzahlen", x=>x.cover!=null?fmt(x.cover,0)+" %":"–"], ["Größter Sektor", x=>S(x.sek)], ["Größte Positionen", x=>`<span style="white-space:normal">${x.guete&&x.guete.c==="dn"&&/Näherung/.test(x.guete.t)?'<span class="dn" title="Gewichte geschätzt – siehe Güte der Bestandsdaten">≈ </span>':""}${S(x.top3)}</span>`],
     ["__Wertentwicklung"], ["1 Monat", x=>`<span class="${cls(x.m1)}">${P(x.m1)}</span>`], ["seit Jahresbeginn", x=>`<span class="${cls(x.ytd)}">${P(x.ytd)}</span>`], ["1 Jahr", x=>`<span class="${cls(x.y1)}">${P(x.y1)}</span>`],
     ["3 Jahre p.a.", x=>`<span class="${cls(x.y3)}">${P(x.y3)}</span>`], ["5 Jahre p.a.", x=>`<span class="${cls(x.y5)}">${P(x.y5)}</span>`], ["Volatilität 1 J.", x=>x.vola!=null?fmt(x.vola,1)+" %":"–"], ["Max. Drawdown (gesamt)", x=>mddHtml(x)],
-    ["__Datengrundlage"], ["Quelle / Stand", x=>`<span style="white-space:normal">${S(x.quelle)}</span>`]
+    ["__Datengrundlage"], ["Güte der Bestandsdaten", x=>x.guete?`<span class="${x.guete.c}" style="white-space:normal">${esc(x.guete.t)}</span>`:(x.typ==="Aktie"?"–":"–")], ["Quelle / Stand", x=>`<span style="white-space:normal">${S(x.quelle)}</span>`]
   ];
   const head = `<tr><th class="l" style="min-width:170px"></th>${its.map(x=>`<th class="l" style="min-width:150px;white-space:normal;vertical-align:bottom"><span style="color:var(--txt);font-weight:600">${esc(x.name)}</span><br><span class="dim">${esc(x.sub||"")}</span> <a href="#" data-krm="${esc(x.key)}" title="entfernen" style="color:var(--dn)">✕</a></th>`).join("")}</tr>`;
   const body = rows.map(([l,f])=> l.startsWith("__") ? `<tr><td colspan="${its.length+1}" class="l" style="padding-top:10px;color:var(--amber);font-size:10.5px;font-weight:650;letter-spacing:.6px;text-transform:uppercase">${l.slice(2)}</td></tr>`

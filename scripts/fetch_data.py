@@ -1329,7 +1329,18 @@ def build_certificates():
             bp, br = bonus_calc(r, d)
             if bp is not None:
                 maxp, maxr, bonus_min = bp, br, True
-        out.append({**r, "basis": d.get("Basiswert"), "land": d.get("Land / Region Basiswert"), "klasse": kl,
+        # Discount: max. Rendite gilt nur, wenn der Basiswert bis zum Cap steigt – realistischer ist die Seitwärtsrendite
+        # (Basiswert unverändert): Discount ÷ (100 − Discount), höchstens die max. Rendite, auf die Restlaufzeit annualisiert
+        seitw = None
+        dsc, rt = num(d.get("Discount (%)")), re.match(r"(\d\d)\.(\d\d)\.(\d{4})$", d.get("Rückzahlungstermin") or r.get("faellig") or "")
+        if "Discount" in (r.get("typ") or "") and dsc is not None and 0 <= dsc < 90 and rt:
+            t = (datetime(int(rt[3]), int(rt[2]), int(rt[1]), tzinfo=NOW.tzinfo) - NOW).days / 365.25
+            g = dsc / (100 - dsc) * 100
+            if maxr is not None:
+                g = min(g, maxr)
+            if t > 0.05:
+                seitw = rnd(((1 + g / 100) ** (1 / max(t, 0.25)) - 1) * 100, 2)
+        out.append({**r, "basis": d.get("Basiswert"), "seitw": seitw, "land": d.get("Land / Region Basiswert"), "klasse": kl,
                     "schutz": num(d.get("Kapitalschutzbetrag")), "kupon": num(d.get("Fixer Zinssatz jährlich")),
                     "barriere": d.get("Barriere"), "abst": num(d.get("Abstand zur Barriere")), "verletzt": d.get("Barriere verletzt"),
                     "cap": d.get("Cap"), "beob": d.get("Beobachtung Barriere"), "rueck": d.get("Rückzahlungsart"),
@@ -1891,6 +1902,8 @@ def filter_holdings(f: dict, uni_rows: list[dict], fund: dict) -> list[tuple[str
             continue
         if f.get("industry_re") and not re.search(f["industry_re"], str(d.get("ind") or ""), re.I):
             continue
+        if f.get("us_listed") and "." in r["s"]:  # nur US-Notierungen (inkl. ADRs wie TSM, ASML) – Yahoo-Symbole ohne Börsenkürzel
+            continue
         if f.get("theme") == "renew" and not (re.search(r"renewable|solar|wind", str(d.get("ind") or ""), re.I)
                                               or RENEW_RE.search(str(d.get("n") or ""))):
             continue
@@ -1922,7 +1935,38 @@ def filter_holdings(f: dict, uni_rows: list[dict], fund: dict) -> list[tuple[str
             w[k] = cap
         for k, v in free.items():
             w[k] = v + excess * v / fs
+    if f.get("cap_rule") == "mvis":
+        w = mvis_cap(w, cap or 10)
     return sorted(w.items(), key=lambda x: -x[1])
+
+
+def mvis_cap(w: dict, cap: float = 10, mid: float = 4.5, agg: float = 50) -> dict:
+    """MarketVector-Kappung (z. B. MVIS US Listed Semiconductor 10% Capped): höchstens 10 % je Titel und alle Titel
+    über 4,5 % zusammen höchstens 50 % – die übrigen werden auf 4,5 % gedeckelt, Überschüsse anteilig verteilt."""
+    w = dict(w)
+    for _ in range(30):
+        order = sorted(w, key=lambda k: -w[k])
+        big, s_ = [], 0.0
+        for k in order:
+            if w[k] <= mid:
+                break
+            if s_ + min(w[k], cap) <= agg + 1e-9:
+                big.append(k)
+                s_ += min(w[k], cap)
+            else:
+                break
+        lim = {k: (cap if k in big else mid) for k in w}
+        over = {k: v - lim[k] for k, v in w.items() if v > lim[k] + 1e-9}
+        if not over:
+            break
+        excess = sum(over.values())
+        for k in over:
+            w[k] = lim[k]
+        free = {k: v for k, v in w.items() if v < lim[k] - 1e-9}
+        fs = sum(free.values()) or 1
+        for k, v in free.items():
+            w[k] = v + excess * v / fs
+    return w
 
 
 _SYMC: dict = {}
@@ -4257,7 +4301,9 @@ def quality_check() -> dict:
             n_ = (z.get("n") or z["isin"]) + f" ({z['isin']})"
             if z.get("maxnext"):  # Express: Emittent annualisiert bis zum nächsten Bewertungstag (wenige Wochen) → Extremwerte
                 add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – auf wenige Wochen bis zum nächsten Bewertungstag hochgerechnet", "info")
-            elif z.get("verletzt") == "ja" or (z.get("brief") or 100) < 75 or (z.get("abst") is not None and z["abst"] < 0):
+            elif z.get("seitw") is not None:
+                add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % nur bei Anstieg bis zum Cap – Seitwärtsrendite {z['seitw']} % p.a.", "info")
+            elif str(z.get("verletzt") or "").lower().startswith("ja") or (z.get("brief") or 100) < 75 or (z.get("abst") is not None and z["abst"] < 0):
                 add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – Kurs {z.get('brief')} %, Basiswert deutlich gefallen; nur bei Erholung erreichbar", "info")
             elif z["maxp"] < 0:
                 add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – Kurs über dem maximalen Rückzahlungsbetrag", "info")

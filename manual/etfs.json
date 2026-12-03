@@ -507,9 +507,11 @@
      "industry_re": "semiconductor",
      "top": 25,
      "weight": "mcap",
-     "max_w": 10
+     "max_w": 10,
+     "us_listed": true,
+     "cap_rule": "mvis"
     },
-    "quelle": "Index-Näherung: 25 größte Halbleiterwerte im Universum, nach Marktwert mit Obergrenze gewichtet (Grundregel des MVIS US Listed Semiconductor 25)"
+    "quelle": "Index-Näherung nach den Regeln des MVIS US Listed Semiconductor 10% Capped: 25 größte in den USA notierte Halbleiterwerte (inkl. ADRs), höchstens 10 % je Titel, Titel über 4,5 % zusammen höchstens 50 %"
    }
   },
   {
