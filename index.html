@@ -339,7 +339,7 @@ footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px sol
     <a class="logo" href="#HOME" title="Übersicht"><img src="assets/icon.svg" alt="" width="30" height="30"><span>Glacier<br><b>Research</b></span></a>
     <nav class="nav" id="fkeys">
       <div class="ng" data-g="mkt"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M3 21h18"/></svg><span>Märkte</span></button><div class="ddm"><div class="gh">Märkte</div><button data-v="HOME">Übersicht</button><button data-v="WEI">Märkte</button><button data-v="MKT">Marktupdate</button><button data-v="ECO">Makro</button><button data-v="TOP">News</button><button data-v="CAL">Kalender</button></div></div>
-      <div class="ng" data-g="ana"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Analyse</span></button><div class="ddm"><div class="gh">Analyse</div><button data-v="DES">Aktie (Detail)</button><button data-v="SCR">Screener</button><button data-v="BRA">Branchen & Regionen</button><button data-v="CMP">Vergleich (Chart)</button><button data-v="KZV">Kennzahlenvergleich</button></div></div>
+      <div class="ng" data-g="ana"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Analyse</span></button><div class="ddm"><div class="gh">Analyse</div><button data-v="DES">Aktie (Detail)</button><button data-v="SCR">Screener</button><button data-v="BRA">Branchen & Regionen</button><button data-v="CMP">Vergleich (Chart & Kennzahlen)</button></div></div>
       <div class="ng" data-g="prod"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>Produkte</span></button><div class="ddm"><div class="gh">Produkte</div><button data-v="ETF">ETFs & Fonds</button><button data-v="ZERT">Zertifikate</button><button data-v="BANK">Bank- & Wohnbauanleihen</button><button data-v="GOVT">Bundesanleihen AT</button></div></div>
       <div class="ng" data-g="ber"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 8l-2 6h6zM19 8l-2 6h6z"/></svg><span>Beratung</span></button><div class="ddm"><div class="gh">Beratung</div><button data-v="DEP">Depotanalyse</button><button data-v="BER">Zinsen & Duration</button><button data-v="NET">Renditevergleich</button></div></div>
       <div class="ng" data-g="sys"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>System</span></button><div class="ddm"><div class="gh">System</div><button data-v="STATUS">Datenstatus</button><button data-v="HELP">Hilfe & Befehle</button></div></div>
@@ -706,7 +706,7 @@ V.DES = async () => {
       <span class="p">${fmt(t.price)} <small class="dim">${esc(t.currency||"")}</small></span>
       <span class="${cls(t.chgPct)}">${fmt(t.chg)} (${pct(t.chgPct)})</span>
       <span class="chip">${esc(t.exchange||"")}</span><span class="chip">${esc(t.sector||"–")}</span><span class="chip">${esc(t.country||"")}</span>${(()=>{ const ui=isinOf(t.symbol||state.sym); return ui?`<span class="chip" title="ISIN">${esc(ui)}</span>`:""; })()}
-      <span class="dim" style="margin-left:auto;font-size:11px">Stand ${dt(t.updated)}</span><button class="info" id="steckbrief" style="padding:4px 10px">🖨 Steckbrief / PDF</button> <button class="info" data-kzv="A:${esc(t.symbol||state.sym)}" style="padding:4px 10px">⊕ Kennzahlenvergleich</button></div>
+      <span class="dim" style="margin-left:auto;font-size:11px">Stand ${dt(t.updated)}</span><button class="info" id="steckbrief" style="padding:4px 10px">🖨 Steckbrief / PDF</button> <button class="info" data-kzv="A:${esc(t.symbol||state.sym)}" style="padding:4px 10px">⊕ Vergleich</button></div>
     <div class="grid g32">
       ${panel("Kursverlauf", `<div id="pxChart"></div>`, `<div class="btns" id="dr">${RANGES.map(r=>`<button data-r="${r}" class="${r===desRange?"on":""}">${r}</button>`).join("")}</div>`)}
       ${panel("Analysten & Stimmung", `<div class="kv" style="grid-template-columns:1fr">
@@ -756,7 +756,7 @@ const panelByTitle = (el, re) => [...el.querySelectorAll(".panel")].find(p=>re.t
 V.DES.after = el => {
   const sb=el.querySelector("#steckbrief"); if(sb) sb.onclick=()=>{ const t=D.tick[state.sym]||{};
     printSheet(`${t.name||state.sym} (${state.sym})`, [el.querySelector(".dhead"), panelByTitle(el,/Kursverlauf/), panelByTitle(el,/Analysten & Stimmung/), panelByTitle(el,/Kennzahlen/), panelByTitle(el,/Analystenmeinungen/), panelByTitle(el,/Branchenvergleich/), panelByTitle(el,/Unternehmen/)]); };
-  el.querySelectorAll("[data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); if(!cmpSel.includes(a.dataset.cmp)) cmpSel.push(a.dataset.cmp); try{localStorage.setItem("rt_cmp",JSON.stringify(cmpSel));}catch(e){} go("CMP"); });
+  el.querySelectorAll("[data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); kzvAdd(cmpKey(a.dataset.cmp)); go("CMP"); });
   const t=D.tick[state.sym]; if(!t) return;
   const draw=()=>{ const m=RMO[desRange]; const src = m>60 ? longOr(t.historyMax, t.history5y) : m>12 ? t.history5y : t.history1y;
     const cut=new Date(); cut.setMonth(cut.getMonth()-m); lineChart(el.querySelector("#pxChart"), (src||[]).filter(d=>new Date(d[0])>=cut), {base:true, h:290, unit:t.currency}); };
@@ -1019,7 +1019,6 @@ function multiChart(el, series, opt={}){
 }
 
 /* --- Vergleich (CMP) --- */
-let cmpSel = (()=>{ try { return JSON.parse(localStorage.getItem("rt_cmp")) || null; } catch(e){ return null; } })() || ["^GSPC","^GDAXI","^ATX"];
 let cmpRange = "1J", cmpEur = true;
 const IDX_CUR = {"^GSPC":"USD","^NDX":"USD","^DJI":"USD","^VIX":"USD","^STOXX50E":"EUR","^GDAXI":"EUR","^ATX":"EUR","^SSMI":"CHF","^FTSE":"GBP","^N225":"JPY","^HSI":"HKD","GC=F":"USD","SI=F":"USD","BZ=F":"USD","CL=F":"USD","HG=F":"USD","BTC-USD":"USD"};
 function fxSeries(cur, weekly){
@@ -1041,59 +1040,70 @@ async function cmpData(sym, weekly, long=false){
   if (et) return {name: et.name, cur: et.cur || "EUR", data: long ? longOr(et.histMax, et.hist5y) : weekly ? et.hist5y : et.hist1y};
   try { const t = await loadTicker(sym); return {name: `${t.symbol} ${t.name}`, cur: t.currency, data: long ? longOr(t.historyMax, t.history5y) : weekly ? t.history5y : t.history1y}; } catch(e) { return null; }
 }
+const cmpLabel = k => { const [t,...r]=k.split(":"), id=r.join(":");
+  if(t==="I"){ const h=D.history&&D.history.series&&D.history.series[id]; return h?h.name:id; }
+  if(t==="E"){ const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.isin===id); return e?(e.ticker||e.isin):id; }
+  if(t==="F") return id.length>32?id.slice(0,32)+"…":id;
+  return id; };
 V.CMP = async () => {
-  await lazy("history"); await lazy("universe"); await lazy("etfs"); await lazy("fonds");
-  return panel("Vergleich", `<div class="fbar" style="position:relative">
-      <input id="cmpAdd" placeholder="Titel, Index, Rohstoff, ETF oder Fonds (z. B. MSFT, DAX, Gold, Raiffeisen)" style="flex:1;min-width:200px">
+  await Promise.all(["history","universe","etfs","fonds","holdings"].map(k=>lazy(k)));
+  // frühere getrennte Auswahl (Chart) einmalig übernehmen
+  try{ const old=JSON.parse(localStorage.getItem("rt_cmp")||"null"); if(old&&old.length){ old.map(cmpKey).forEach(k=>kzvAdd(k)); localStorage.removeItem("rt_cmp"); } }catch(e){}
+  if(!kzvSel.length) ["I:^GSPC","I:^GDAXI","I:^ATX"].forEach(k=>kzvAdd(k));
+  const top = panel("Vergleich", `<div class="fbar" style="position:relative">
+      <input id="cmpAdd" placeholder="Hinzufügen: Aktie, ETF, Fonds, Index oder Rohstoff – Name, Ticker oder ISIN (max. 8)" style="flex:1;min-width:220px">
       <div class="sugg" id="cmpSug" style="top:32px"></div>
       <div class="btns" id="cr">${RANGES.map(x=>`<button data-r="${x}" class="${x===cmpRange?"on":""}">${x}</button>`).join("")}</div>
-      <label><input type="checkbox" id="cmpEur"${cmpEur?" checked":""}> in EUR umgerechnet</label></div>
-    <div class="fbar" id="cmpChips">${cmpSel.map((s,i)=>`<span class="chip" style="border-color:${PAL[i%PAL.length]};color:var(--txt)">${esc(s.startsWith("F:")?(s.length>34?s.slice(2,34)+"…":s.slice(2)):s)} <a href="#" data-rm="${esc(s)}" style="color:var(--dn);margin-left:4px">✕</a></span>`).join("")}</div>
+      <label><input type="checkbox" id="cmpEur"${cmpEur?" checked":""}> in EUR</label>
+      ${kzvSel.length?`<button class="info" id="cmpClr" style="padding:4px 10px">Leeren</button>`:""}</div>
+    <div class="fbar" id="cmpChips">${kzvSel.map((k,i)=>`<span class="chip" style="border-color:${PAL[i%PAL.length]};color:var(--txt)" title="${esc(k)}">${esc(cmpLabel(k))} <a href="#" data-crm="${esc(k)}" style="color:var(--dn);margin-left:4px">✕</a></span>`).join("")}</div>
     <div id="cmpChart"></div><div id="cmpNote" class="dim" style="font-size:11px;margin-top:8px"></div>`,
     `<small>alle Linien = 100 zu Beginn des Zeitraums</small>`);
+  return top + `<div id="kzvWrap" style="margin-top:10px">${await kzvSection()}</div>`;
 };
 V.CMP.after = async el => {
-  const save = () => { try { localStorage.setItem("rt_cmp", JSON.stringify(cmpSel)); } catch(e){} };
-  el.querySelectorAll("[data-rm]").forEach(a=>a.onclick=e=>{ e.preventDefault(); cmpSel=cmpSel.filter(x=>x!==a.dataset.rm); save(); render(); });
+  kzvBind(el);
+  el.querySelectorAll("[data-crm]").forEach(a=>a.onclick=e=>{ e.preventDefault(); kzvSel=kzvSel.filter(x=>x!==a.dataset.crm); kzvSave(); render(); });
+  const clr=el.querySelector("#cmpClr"); if(clr) clr.onclick=()=>{ kzvSel=[]; kzvSave(); render(); };
   el.querySelectorAll("#cr button").forEach(b=>b.onclick=()=>{ cmpRange=b.dataset.r; render(); });
   el.querySelector("#cmpEur").onchange = e => { cmpEur = e.target.checked; render(); };
   const inp = el.querySelector("#cmpAdd"), sg = el.querySelector("#cmpSug");
   inp.oninput = () => {
     const q = inp.value.trim().toUpperCase(); if(!q){ sg.style.display="none"; return; }
-    const hs = Object.entries((D.history&&D.history.series)||{}).map(([s,v])=>[s,v.name]);
-    const wl = ((D.market&&D.market.watchlist)||[]).map(r=>[r.sym,r.name]);
-    const un = ((D.universe&&D.universe.rows)||[]).filter(r=>r.det).map(r=>[r.s,r.n]);
-    const ef = ((D.etfs&&D.etfs.etfs)||[]).map(x=>[x.ticker,x.name]);
-    const fo = ((D.fonds&&D.fonds.fonds)||[]).filter(f=>f.hist1y).map(f=>["F:"+f.name, "Fonds · "+(f.nav_isin||"")]);
-    const seen=new Set(), list=[];
-    for (const [a,b] of [...hs,...ef,...fo,...wl,...un]) { if(list.length>=10) break; if(seen.has(a)) continue; if(a.toUpperCase().startsWith(q)||(q.length>1&&(b||"").toUpperCase().includes(q))){ seen.add(a); list.push([a,b]); } }
-    sg.innerHTML = list.map(([a,b])=>`<div data-v="${esc(a)}"><b>${esc(a)}</b><span>${esc(b||"")}</span></div>`).join("") || `<div class="dim">Nur Indizes, Märkte, ETFs, Fonds mit Kursreihe und Titel mit Detailseite</div>`;
+    const HM=(D.holdings&&D.holdings.meta)||{}, list=[], seen=new Set();
+    const push=(k,a,b)=>{ if(list.length<14 && !seen.has(k)){ seen.add(k); list.push([k,a,b]); } };
+    Object.entries((D.history&&D.history.series)||{}).forEach(([sy,v])=>{ if(sy.toUpperCase().startsWith(q)||(q.length>1&&(v.name||"").toUpperCase().includes(q))) push("I:"+sy, sy, "Index/Markt · "+(v.name||"")); });
+    ((D.etfs&&D.etfs.etfs)||[]).forEach(x=>{ if((x.ticker||"").toUpperCase().startsWith(q)||x.isin.startsWith(q)||(q.length>2&&x.name.toUpperCase().includes(q))) push("E:"+x.isin, x.ticker||x.isin, "ETF · "+x.name); });
+    ((D.fonds&&D.fonds.fonds)||[]).forEach(f=>{ if(f.isins.some(i=>i.startsWith(q))||(q.length>2&&f.name.toUpperCase().includes(q))) push("F:"+f.name, f.isins[0]||"", "Fonds · "+f.name+(f.hist1y?"":" (ohne Kursreihe)")+(HM["F:"+f.name]?"":" (ohne Bestand)")); });
+    ((D.universe&&D.universe.rows)||[]).forEach(r=>{ if(r.s.toUpperCase().startsWith(q)||(r.i&&r.i.startsWith(q))||(q.length>2&&(r.n||"").toUpperCase().includes(q))) push("A:"+r.s, r.s, "Aktie · "+(r.n||"")); });
+    sg.innerHTML=list.map(([k,a,b])=>`<div data-k="${esc(k)}"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")||`<div class="dim">Nichts gefunden</div>`;
     sg.style.display="block";
-    sg.querySelectorAll("[data-v]").forEach(d=>d.onmousedown=ev=>{ ev.preventDefault(); if(!cmpSel.includes(d.dataset.v) && cmpSel.length<8) cmpSel.push(d.dataset.v); save(); render(); });
+    sg.querySelectorAll("[data-k]").forEach(d=>d.onmousedown=ev=>{ ev.preventDefault(); kzvAdd(d.dataset.k); render(); });
   };
   inp.onblur = () => setTimeout(()=>sg.style.display="none",150);
   const mo = RMO[cmpRange], weekly = mo>12, long = mo>60;
   let cut = new Date(); cut.setMonth(cut.getMonth()-mo);
   const notes = [], ser = [], raw = [];
-  for (const [i,s] of cmpSel.entries()) { const d = await cmpData(s, weekly, long); if(!d || !d.data) { notes.push(`${s}: keine Daten`); continue; } raw.push([i,s,d]); }
-  if (long && raw.length>1) {  // gemeinsamer Start: ab dem jüngsten Reihenbeginn, damit alle bei 100 starten
+  for (const [i,k] of kzvSel.entries()) { const sym=cmpSym(k); const d = sym ? await cmpData(sym, weekly, long) : null; if(!d || !d.data) { notes.push(`${cmpLabel(k)}: keine Kursreihe`); continue; } raw.push([i,k,d]); }
+  if (long && raw.length>1) {
     const st = Math.max(...raw.map(([,,d])=>{ const f=d.data.find(p=>p[1]!=null); return f?+new Date(f[0]):0; }));
     if (st > +cut) { cut = new Date(st); notes.push(`Gemeinsamer Start ${cut.toLocaleDateString("de-AT")} (kürzeste verfügbare Historie).`); }
   }
-  for (const [i,s,d] of raw) {
+  for (const [i,k,d] of raw) {
     let pts = d.data.filter(p=>p[1]!=null && new Date(p[0])>=cut).map(p=>[new Date(p[0]).getTime(), p[1]]);
     if (cmpEur && d.cur && d.cur!=="EUR") {
       const fx = fxSeries(d.cur, weekly||long);
       if (fx) { const fm = fx.map(p=>[new Date(p[0]).getTime(), p[1]]); let j=0;
         pts = pts.map(p=>{ while(j<fm.length-1 && fm[j+1][0]<=p[0]) j++; return [p[0], p[1]/fm[j][1]]; }); }
-      else notes.push(`${s}: Währung ${d.cur} nicht umgerechnet`);
+      else notes.push(`${cmpLabel(k)}: Währung ${d.cur} nicht umgerechnet`);
     }
     if (pts.length<2) continue;
     const b = pts[0][1]; ser.push({name:d.name, color:PAL[i%PAL.length], data:pts.map(p=>[p[0], p[1]/b*100])});
   }
-  multiChart(el.querySelector("#cmpChart"), ser, {h:360, ref:100});
-  el.querySelector("#cmpNote").textContent = (cmpEur ? "Umrechnung mit den Tageskursen EUR/USD, EUR/GBP, EUR/CHF und USD/JPY. " : "In Originalwährung. ") + (cmpSel.some(x=>x.startsWith("F:"))?"Fonds: Rücknahmepreise (NAV) ohne Wiederveranlagung von Ausschüttungen. ":"") + "Kursindizes ohne Dividenden (außer DAX, der als Performanceindex Dividenden enthält). " + notes.join(" · ");
+  multiChart(el.querySelector("#cmpChart"), ser, {h:340, ref:100});
+  el.querySelector("#cmpNote").textContent = (cmpEur ? "Umrechnung mit den Tageskursen EUR/USD, EUR/GBP, EUR/CHF und USD/JPY. " : "In Originalwährung. ") + (kzvSel.some(x=>x.startsWith("F:"))?"Fonds: Rücknahmepreise der thesaurierenden Tranche (Gesamtentwicklung), wo verfügbar. ":"") + "Kursindizes ohne Dividenden (außer DAX). " + notes.join(" · ");
 };
+V.KZV = V.CMP; V.KZV.after = V.CMP.after;  // alter Name „Kennzahlenvergleich“ führt in den gemeinsamen Vergleich
 
 /* --- Österreichische Bundesanleihen (GOVT) --- */
 let govtSort = {k:"rlz", d:1}, govtAll = false;
@@ -1371,7 +1381,7 @@ function fondsInsight(f, rep){
     ${f.ps&&f.ps.vola5!=null?kpi("Volatilität 5 J.",fmt(f.ps.vola5,2)+" %"):""}${f.ps&&f.ps.mdd5!=null?kpi("Max. Drawdown 5 J.",`<span class="dn">−${fmt(f.ps.mdd5,2)} %</span>`):""}${f.ps&&f.ps.sharpe5!=null?kpi("Sharpe-Ratio 5 J.",fmt(f.ps.sharpe5,2)):""}</div>${f.ps?`<div class="dim" style="font-size:10.5px;margin:-6px 0 10px">5-Jahres-Kennzahlen laut Produktblatt der KAG per ${esc(f.ps.stand||"")}${f.ps.url?` · <a href="${esc(f.ps.url)}" target="_blank" rel="noopener">Produktblatt ↗</a>`:""}</div>`:""}`;
   const chart=f.hist1y?`<div class="dim" style="font-size:11px;margin-bottom:4px">RÜCKNAHMEPREIS 1 JAHR <span style="text-transform:none">(${esc(f.nav_isin||"")}${f.nav_lab?" · "+esc(f.nav_lab):""}${f.pxd?", Stand "+esc(f.pxd):""}${f.nav_src&&/KEPLER/.test(f.nav_src)?", Quelle "+esc(f.nav_src):""}, ${f.nav_thes?"thesaurierend – Gesamtentwicklung":f.nav_thes===false?"keine thesaurierende Tranche bei Yahoo – ohne Ausschüttungen":"ohne Ausschüttungen"})</span></div><div class="fchart" data-fn="${esc(f.name)}" style="margin-bottom:10px"></div>`:"";
   if(!rep) return tiles+chart+bondSection(null, f.name)+`<div class="dim">Für diesen Fonds ist noch kein Halbjahres-/Rechenschaftsbericht hinterlegt – Positionen und Aufteilung folgen, sobald ein Bericht gefunden wird.</div>
-    <div style="margin-top:8px">${f.hist1y?`<button class="info" data-cmp="F:${esc(f.name)}" style="padding:4px 10px">⊕ Vergleich</button> `:""}<button class="info" data-kzv="F:${esc(f.name)}" style="padding:4px 10px">⊕ Kennzahlenvergleich</button></div>`;
+    <div style="margin-top:8px"><button class="info" data-kzv="F:${esc(f.name)}" style="padding:4px 10px">⊕ Vergleich</button></div>`;
   const rest=Math.max(0,100-(rep.aktien||0)-(rep.anleihen||0)-(rep.fonds||0));
   const split=[["Aktien",rep.aktien||0],["Anleihen",rep.anleihen||0],["Fonds (ohne Durchblick)",rep.fonds||0],["Liquidität/Sonstiges",rest]].filter(([,v])=>v>0.05);
   const F=(D.fonds&&D.fonds.fonds)||[];
@@ -1385,7 +1395,7 @@ function fondsInsight(f, rep){
       <div><div class="dim" style="font-size:11px;margin-bottom:6px">AUFTEILUNG</div>${bars(split,5)}<div class="dim" style="font-size:11px;margin-top:6px">${fmt(np.aktie||0,0)} Aktien · ${fmt(np.anleihe||0,0)} Anleihen · ${fmt(np.fonds||0,0)} Fonds</div></div>
       <div><div class="dim" style="font-size:11px;margin-bottom:6px">WÄHRUNGEN</div>${rep.cur?bars(rep.cur,6):"–"}</div>
       <div><div class="dim" style="font-size:11px;margin-bottom:6px">BERICHT</div><div style="font-size:12.5px;line-height:1.7">${esc(rep.quelle)} per <b>${esc(rep.stichtag||"")}</b><br><a href="${esc(rep.url)}" target="_blank" rel="noopener">Bericht öffnen ↗</a><br>
-        ${f.hist1y?`<a href="#" data-cmp="F:${esc(f.name)}">⊕ Vergleich (Chart)</a><br>`:""}<a href="#" data-kzv="F:${esc(f.name)}">⊕ Kennzahlenvergleich</a></div></div></div>
+        <a href="#" data-kzv="F:${esc(f.name)}">⊕ Vergleich</a></div></div></div>
     ${rep.durch&&(rep.durch.exakt+rep.durch.naeherung+rep.durch.offen)>1?`<div style="margin-bottom:10px"><div class="dim" style="font-size:11px;margin-bottom:6px">DURCHBLICK DER ETF-/FONDSPOSITIONEN</div>${bars([["mit Bestand des ETFs zerlegt",rep.durch.exakt],["über ETF mit gleichem Index zerlegt (Näherung)",rep.durch.naeherung],["nicht zerlegt (Themen-/Spezial-ETFs)",rep.durch.offen]].filter(([,v])=>v>0.05),3)}</div>`:""}
     ${bondSection(rep, f.name)}
     ${posRows?`<div class="dim" style="font-size:11px;margin-bottom:6px">${(np.fonds||0)>10?"ALLE POSITIONEN":"GRÖSSTE POSITIONEN – ALLE ANLAGEKLASSEN"}</div><table style="margin-bottom:12px"><tbody>${posRows}</tbody></table>`:""}
@@ -1438,7 +1448,7 @@ function etfInsight(x){
       <div><div class="dim" style="font-size:11px;margin-bottom:6px">SEKTOREN</div>${L?bars(L.sek):"–"}</div>
       <div><div class="dim" style="font-size:11px;margin-bottom:6px">LÄNDER</div>${L?bars(L.land):"–"}</div>
     </div>
-    <button class="info" data-etfprint="${esc(x.isin)}" style="margin-top:8px;padding:4px 10px">🖨 Steckbrief / PDF</button> <button class="info" data-kzv="${esc(String(x.isin).startsWith("F:")?x.isin:"E:"+x.isin)}" style="margin-top:8px;padding:4px 10px">⊕ Kennzahlenvergleich</button>
+    <button class="info" data-etfprint="${esc(x.isin)}" style="margin-top:8px;padding:4px 10px">🖨 Steckbrief / PDF</button> <button class="info" data-kzv="${esc(String(x.isin).startsWith("F:")?x.isin:"E:"+x.isin)}" style="margin-top:8px;padding:4px 10px">⊕ Vergleich</button>
     <p class="dim" style="font-size:11px;margin:8px 0 0">${basis}. KGV als gewichtetes harmonisches Mittel über die Titel mit Gewinn (entspricht Fondskurs ÷ anteiligem Gewinn); Titel mit Verlust sind separat ausgewiesen, Dividendenrendite und Wachstum gewichtet gemittelt. Sektoren und Länder beziehen sich auf den zugeordneten Teil.</p>`;
 }
 /* ETFs & Fonds gemeinsam: eine Ansicht Performance, eine Durchblick – mit gemeinsamen Filtern */
@@ -1496,7 +1506,7 @@ V.ETF = async () => {
   const nameTd=r=>`<td class="l nm" style="min-width:210px;max-width:300px;white-space:normal;line-height:1.3">${esc(r.name)}<br><span class="dim" style="font-size:11px">${esc(r.sub)}</span></td>
     <td class="l" style="white-space:nowrap;line-height:1.3"><span class="chip" style="font-size:10.5px">${r.typ}</span><br><span class="dim" style="font-size:11px">${esc(r.anb)}</span></td>
     <td class="l dim" style="white-space:normal;min-width:110px;max-width:160px;line-height:1.3">${esc(r.kat)}</td>`;
-  const act=r=>`<td style="white-space:nowrap">${r.cmp?`<a href="#" data-cmp="${esc(r.cmp)}" title="Kursverlauf im Vergleich (CMP)">CMP</a> · `:""}<a href="#" data-kzv="${esc(r.kzv)}" title="In den Kennzahlenvergleich (KZV)">KZV</a> · <a href="#" data-uo="${esc(r.id)}">${uOpen===r.id?"▾":"▸"} Einblick</a></td>`;
+  const act=r=>`<td style="white-space:nowrap"><a href="#" data-kzv="${esc(r.kzv)}" title="In den Vergleich (Chart & Kennzahlen)">⊕ Vergleich</a> · <a href="#" data-uo="${esc(r.id)}">${uOpen===r.id?"▾":"▸"} Einblick</a></td>`;
   const insRow=(r,n)=>uOpen!==r.id?"":`<tr><td colspan="${n}" style="background:var(--panel2);text-align:left;white-space:normal;padding:14px"><div class="ins-wrap">${r.typ==="ETF"?etfInsight(r.x):(r.rep||r.f.hist1y?fondsInsight(r.f,r.rep):`<div class="dim">Für diesen Fonds liegen noch weder Kurse noch ein Bericht vor.</div>`)}</div></td></tr>`;
   const mf=r=>r.typ!=="ETF"?"":r.mf===true?` <span class="sent positive" style="font-size:9.5px" title="Meldefonds AT">MF</span>`:r.mf===false?` <span class="sent negative" style="font-size:9.5px" title="kein Meldefonds AT">kein MF</span>`:"";
   let head, body, n;
@@ -1541,7 +1551,7 @@ V.ETF.after = el => {
       <div><span>1 Jahr</span>${pct(x.y1,1)}</div><div><span>3 Jahre p.a.</span>${pct(x.y3,1)}</div><div><span>5 Jahre p.a.</span>${pct(x.y5,1)}</div><div><span>Vola 1 J.</span>${fmt(x.vola,1)} %</div><div><span>Max. Drawdown (gesamt)</span>${mddHtml(x,false)}</div></div></div>`;
     const ins=document.createElement("div"); ins.className="panel"; ins.innerHTML=`<div class="ph"><h2>Durchblick</h2></div><div class="pb">${etfInsight(x)}</div>`;
     printSheet(x.name, [info, ins]); });
-  el.querySelectorAll("[data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); if(!cmpSel.includes(a.dataset.cmp)) cmpSel.push(a.dataset.cmp); try{localStorage.setItem("rt_cmp",JSON.stringify(cmpSel));}catch(e){} go("CMP"); });
+  el.querySelectorAll("[data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); kzvAdd(cmpKey(a.dataset.cmp)); go("CMP"); });
 };
 
 /* --- In welchen ETFs steckt die Aktie --- */
@@ -2642,7 +2652,7 @@ V.DEP.after = el => {
     el.querySelectorAll("#dhr button").forEach(b=>b.onclick=()=>{ depHistRange=b.dataset.r; render(); }); }
   el.querySelectorAll("[data-dopen]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); depOpen = depOpen===a.dataset.dopen?null:a.dataset.dopen; const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); });
   el.querySelectorAll("[data-desgo]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); go("DES", a.dataset.desgo); });
-  el.querySelectorAll(".ins-wrap [data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); if(!cmpSel.includes(a.dataset.cmp)) cmpSel.push(a.dataset.cmp); try{localStorage.setItem("rt_cmp",JSON.stringify(cmpSel));}catch(e){} go("CMP"); });
+  el.querySelectorAll(".ins-wrap [data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); kzvAdd(cmpKey(a.dataset.cmp)); go("CMP"); });
   el.querySelectorAll(".fchart").forEach(c=>{ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===c.dataset.fn); if(f&&f.hist1y) lineChart(c, f.hist1y, {base:true, h:170, unit:"EUR"}); });
   el.querySelectorAll("[data-fetf]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); fondsEtfOpen = fondsEtfOpen===a.dataset.fetf?null:a.dataset.fetf; const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); });
   el.querySelectorAll("[data-etfprint]").forEach(b=>b.onclick=()=>printFundSheet(b.dataset.etfprint));
@@ -2874,7 +2884,20 @@ window.addEventListener("popstate",()=>{fromHash();render();});
 /* ============================================================ Kennzahlenvergleich (Aktien · ETFs · Fonds) */
 let kzvSel = (()=>{ try{ return JSON.parse(localStorage.getItem("rt_kzv")||"[]"); }catch(e){ return []; } })();
 const kzvSave = () => { try{ localStorage.setItem("rt_kzv", JSON.stringify(kzvSel)); }catch(e){} };
-function kzvAdd(key){ if(key && !kzvSel.includes(key) && kzvSel.length<6){ kzvSel.push(key); kzvSave(); } }
+function kzvAdd(key){ if(key && !kzvSel.includes(key) && kzvSel.length<8){ kzvSel.push(key); kzvSave(); } }
+/* Ein gemeinsamer Vergleich (Chart + Kennzahlen): Schlüssel I:Index/Markt, A:Aktie, E:ETF (ISIN), F:Fonds */
+function cmpKey(s){ // alte Chart-Symbole → Vergleichsschlüssel
+  if(/^[IAEF]:/.test(s)) return s;
+  if(D.history&&D.history.series&&D.history.series[s]) return "I:"+s;
+  const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.ticker===s); if(e) return "E:"+e.isin;
+  return "A:"+s;
+}
+function cmpSym(k){ // Vergleichsschlüssel → Kursreihe für den Chart
+  const [t,...r]=k.split(":"), id=r.join(":");
+  if(t==="E"){ const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.isin===id); return e&&e.ticker||null; }
+  if(t==="F") return k;
+  return id;
+}
 /* Güte der Bestandsdaten: wie verlässlich sind Gewichte, Sektoren, Länder und Kennzahlen dieses ETFs/Fonds? */
 function bestandGuete(m, isFonds){
   if(!m||(!m.n&&!m.art)) return {t:"keine Bestandsdaten", c:"dn"};
@@ -2933,9 +2956,8 @@ function kzvOverlap(a,b){
   b.items.forEach(([r,w])=>{ if(m2.has(r.s)){ const m=Math.min(m2.get(r.s)/wa, w/wb); ov+=m; common.push([r.n,m]); } });
   return {ov:ov*100, exact:false, common:common.sort((x,y)=>y[1]-x[1]).slice(0,5)};
 }
-V.KZV = async () => {
-  await Promise.all(["universe","etfs","fonds","holdings"].map(k=>lazy(k)));
-  const its = kzvSel.map(kzvItem);
+async function kzvSection(){
+  const its = kzvSel.filter(k=>!k.startsWith("I:")).map(kzvItem);
   const P=v=>pct(v,1), N=(v,d=1)=>fmt(v,d), Pc=v=>v!=null?fmt(v,1)+" %":"–", S=v=>v!=null&&v!==""?esc(String(v)):"–";
   const rows = [
     ["Typ", x=>S(x.typ)], ["ISIN", x=>S(x.isin)], ["Kategorie / Sektor", x=>S(x.kat)], ["Größtes Land", x=>S(x.land)],
@@ -2962,41 +2984,26 @@ V.KZV = async () => {
         <td class="l dim" style="white-space:normal">${o.common.map(([n,w])=>`${esc(n)} ${fmt(w*100,1)} %`).join(", ")||"–"}</td></tr>`).join("")}
       </tbody></table></div><p class="dim" style="font-size:11px;margin-top:6px"><b>Überschneidung</b> = Summe der jeweils kleineren Gewichte aller gemeinsamen Titel, bezogen auf den Aktienteil – der Teil des Vermögens, der in beiden gleich investiert ist. <b>Anteil in gemeinsamen Titeln</b>: wie viel vom ersten bzw. zweiten in Titeln steckt, die auch der andere hält (unabhängig von der Gewichtung). Grundlage sind die vollständigen Bestandslisten (Anbieterlisten, Halbjahres-/Rechenschaftsberichte; bei iShares-ETFs Top 10 laut Factsheet plus Rest laut Bericht), auch Titel außerhalb des Aktien-Universums – Zuordnung über ISIN bzw. Firmenname. Unterschiedliche Stichtage der Bestände möglich. „≈“: nur Näherung über die zugeordneten Titel.</p>`);
   }
-  const add = `<div class="fbar" style="position:relative"><input id="kzvAdd" placeholder="Aktie, ETF oder Fonds hinzufügen – Name, Ticker oder ISIN (max. 6)" style="flex:1;min-width:220px"><div class="sugg" id="kzvSug" style="top:32px"></div>
-    ${its.length?`<button class="info" id="kzvPdf" style="padding:5px 12px">🖨 PDF / Drucken</button><button class="info" id="kzvClr" style="padding:5px 12px">Leeren</button>`:""}</div>`;
-  return panel("Kennzahlenvergleich", add + (its.length ? `<div class="scroll"><table id="kzvT">${head}${body}</table></div>
-    <p class="dim" style="font-size:11px;margin-top:8px">ETFs und Fonds: Kennzahlen aus den Einzeltiteln, gewichtet (KGV als harmonisches Mittel über Titel mit Gewinn). Fonds nur mit Bestand laut Halbjahres-/Rechenschaftsbericht – ohne Bericht bleiben die Kennzahlen leer. Keine Anlageempfehlung.</p>`
-    : `<div class="empty">Noch nichts ausgewählt. Oben Aktien, ETFs oder Fonds hinzufügen – oder im Einblick eines ETFs/Fonds bzw. auf einer Aktienseite „⊕ Kennzahlenvergleich“ klicken.</div>`))
+  const btns = its.length?`<span style="margin-left:auto"><button class="info" id="kzvPdf" style="padding:4px 10px">🖨 PDF / Drucken</button></span>`:"";
+  return panel("Kennzahlen", its.length ? `<div class="scroll"><table id="kzvT">${head}${body}</table></div>
+    <p class="dim" style="font-size:11px;margin-top:8px">ETFs und Fonds: Kennzahlen aus den Einzeltiteln, gewichtet (KGV als harmonisches Mittel über Titel mit Gewinn). Fonds nur mit Bestand laut Halbjahres-/Rechenschaftsbericht – ohne Bericht bleiben die Kennzahlen leer. Indizes und Rohstoffe erscheinen nur im Chart. Keine Anlageempfehlung.</p>`
+    : `<div class="empty">Für Kennzahlen Aktien, ETFs oder Fonds hinzufügen (Indizes und Rohstoffe erscheinen nur im Chart).</div>`, btns)
     + (ovHtml?`<div style="margin-top:10px">${ovHtml}</div>`:"");
-};
-V.KZV.after = el => {
+}
+function kzvBind(el){
   el.querySelectorAll("[data-krm]").forEach(a=>a.onclick=e=>{ e.preventDefault(); kzvSel=kzvSel.filter(k=>k!==a.dataset.krm); kzvSave(); render(); });
-  const clr=el.querySelector("#kzvClr"); if(clr) clr.onclick=()=>{ kzvSel=[]; kzvSave(); render(); };
-  const pdf=el.querySelector("#kzvPdf"); if(pdf) pdf.onclick=()=>{ const ps=[...el.querySelectorAll(".panel")].map((p,i)=>{ const c=p.cloneNode(true); c.querySelectorAll(".fbar,[data-krm],.sugg").forEach(x=>x.remove()); if(i===0) c.querySelector(".ph")?.remove(); c.querySelectorAll("table").forEach(t=>t.classList.add("fit")); c.querySelectorAll("th,td").forEach(x=>x.style.minWidth=""); return c; });
-    const names=kzvSel.map(kzvItem).map(x=>x.typ==="Fonds"?x.name:(x.sub||x.name)).filter(Boolean);
-    printSheet(`Kennzahlenvergleich: ${names.slice(0,4).join(" · ")}${names.length>4?" …":""}`, ps, {sub:"Kennzahlenvergleich", landscape:kzvSel.length>3}); };
-  const inp=el.querySelector("#kzvAdd"), sg=el.querySelector("#kzvSug");
-  inp.oninput=()=>{
-    const q=inp.value.trim().toUpperCase(); if(!q){ sg.style.display="none"; return; }
-    const HM=(D.holdings&&D.holdings.meta)||{}, list=[], seen=new Set();
-    const push=(k,a,b)=>{ if(list.length<12 && !seen.has(k)){ seen.add(k); list.push([k,a,b]); } };
-    ((D.etfs&&D.etfs.etfs)||[]).forEach(x=>{ if((x.ticker||"").toUpperCase().startsWith(q)||x.isin.startsWith(q)||(q.length>2&&x.name.toUpperCase().includes(q))) push("E:"+x.isin, x.ticker||x.isin, "ETF · "+x.name); });
-    ((D.fonds&&D.fonds.fonds)||[]).forEach(f=>{ if(f.isins.some(i=>i.startsWith(q))||(q.length>2&&f.name.toUpperCase().includes(q))) push("F:"+f.name, f.isins[0]||"", "Fonds · "+f.name+(HM["F:"+f.name]?"":" (kein Bestand)")); });
-    ((D.universe&&D.universe.rows)||[]).forEach(r=>{ if(r.s.toUpperCase().startsWith(q)||(r.i&&r.i.startsWith(q))||(q.length>2&&(r.n||"").toUpperCase().includes(q))) push("A:"+r.s, r.s, "Aktie · "+(r.n||"")); });
-    sg.innerHTML=list.map(([k,a,b])=>`<div data-k="${esc(k)}"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("")||`<div class="dim">Nichts gefunden</div>`;
-    sg.style.display="block";
-    sg.querySelectorAll("[data-k]").forEach(d=>d.onmousedown=ev=>{ ev.preventDefault(); kzvAdd(d.dataset.k); render(); });
-  };
-  inp.onblur=()=>setTimeout(()=>sg.style.display="none",150);
-};
+  const pdf=el.querySelector("#kzvPdf"); if(pdf) pdf.onclick=()=>{ const ps=[...el.querySelectorAll("#kzvWrap .panel")].map((p,i)=>{ const c=p.cloneNode(true); c.querySelectorAll(".fbar,[data-krm],.sugg").forEach(x=>x.remove()); if(i===0) c.querySelector(".ph")?.remove(); c.querySelectorAll("table").forEach(t=>t.classList.add("fit")); c.querySelectorAll("th,td").forEach(x=>x.style.minWidth=""); return c; });
+    const names=kzvSel.filter(k=>!k.startsWith("I:")).map(kzvItem).map(x=>x.typ==="Fonds"?x.name:(x.sub||x.name)).filter(Boolean);
+    printSheet(`Kennzahlenvergleich: ${names.slice(0,4).join(" · ")}${names.length>4?" …":""}`, ps, {sub:"Kennzahlenvergleich", landscape:kzvSel.filter(k=>!k.startsWith("I:")).length>3}); };
+}
 document.addEventListener("click", ev => { const c=ev.target.closest&&ev.target.closest("[data-copy]"); if(c&&navigator.clipboard) navigator.clipboard.writeText(c.dataset.copy).catch(()=>{}); });
 document.addEventListener("click", ev => { const a=ev.target.closest&&ev.target.closest("[data-berfund]"); if(!a) return; ev.preventDefault();
   const n=a.dataset.berfund, f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===n), b=fundBond(f,((D.holdings&&D.holdings.meta)||{})["F:"+n]); if(!b||b.d==null) return;
   if(!berPos) berPos=[]; berPos.push({kind:"dur", name:`${n} (${b.src}${b.stand?" "+b.stand:""})`, dur:b.d, yld:b.y||0}); berTab="zins"; go("BER"); });
-document.addEventListener("click", ev => { const a=ev.target.closest&&ev.target.closest("[data-kzv]"); if(!a) return; ev.preventDefault(); kzvAdd(a.dataset.kzv); go("KZV"); });
+document.addEventListener("click", ev => { const a=ev.target.closest&&ev.target.closest("[data-kzv]"); if(!a) return; ev.preventDefault(); kzvAdd(a.dataset.kzv); go("CMP"); });
 
 /* ============================================================ Befehlszeile */
-const ALIAS={HOME:"HOME",WEI:"WEI",W:"HOME",WL:"HOME",MOV:"HOME",MOVER:"HOME",SCR:"SCR",SCREENER:"SCR",EQS:"SCR",ECO:"ECO",MACRO:"ECO",TOP:"TOP",N:"TOP",NEWS:"TOP",CAL:"CAL",KAL:"CAL",MKT:"MKT",MU:"MKT",CMP:"CMP",COMP:"CMP",BRA:"BRA",BRANCHEN:"BRA",IND:"BRA",ETF:"ETF",ETFS:"ETF",KZV:"KZV",KENNZAHLEN:"KZV",KENNZAHLENVERGLEICH:"KZV",FONDS:"ETF",FUND:"ETF",VERGLEICH:"CMP",GOVT:"GOVT",BOND:"GOVT",DEP:"DEP",DEPOT:"DEP",BER:"BER",BERATUNG:"BER",ZINS:"BER",DURATION:"BER",NET:"NET",NETTO:"NET",RENDITE:"NET",FESTGELD:"NET",ANLEIHEN:"GOVT",MARKTUPDATE:"MKT",EVTS:"CAL",DES:"DES",GP:"GP",HELP:"HELP",HILFE:"HELP",ZERT:"ZERT",ZERTIFIKATE:"ZERT",BANK:"BANK",WOHNBAU:"BANK",BANKANLEIHEN:"BANK",STATUS:"STATUS",STAT:"STATUS",DATEN:"STATUS",DATENSTATUS:"STATUS"};
+const ALIAS={HOME:"HOME",WEI:"WEI",W:"HOME",WL:"HOME",MOV:"HOME",MOVER:"HOME",SCR:"SCR",SCREENER:"SCR",EQS:"SCR",ECO:"ECO",MACRO:"ECO",TOP:"TOP",N:"TOP",NEWS:"TOP",CAL:"CAL",KAL:"CAL",MKT:"MKT",MU:"MKT",CMP:"CMP",COMP:"CMP",BRA:"BRA",BRANCHEN:"BRA",IND:"BRA",ETF:"ETF",ETFS:"ETF",KZV:"CMP",KENNZAHLEN:"CMP",KENNZAHLENVERGLEICH:"CMP",FONDS:"ETF",FUND:"ETF",VERGLEICH:"CMP",GOVT:"GOVT",BOND:"GOVT",DEP:"DEP",DEPOT:"DEP",BER:"BER",BERATUNG:"BER",ZINS:"BER",DURATION:"BER",NET:"NET",NETTO:"NET",RENDITE:"NET",FESTGELD:"NET",ANLEIHEN:"GOVT",MARKTUPDATE:"MKT",EVTS:"CAL",DES:"DES",GP:"GP",HELP:"HELP",HILFE:"HELP",ZERT:"ZERT",ZERTIFIKATE:"ZERT",BANK:"BANK",WOHNBAU:"BANK",BANKANLEIHEN:"BANK",STATUS:"STATUS",STAT:"STATUS",DATEN:"STATUS",DATENSTATUS:"STATUS"};
 const ISIN_RE=/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/;
 function isinOf(sym){ const r=((D.universe&&D.universe.rows)||[]).find(x=>x.s===sym); if(r&&r.i) return r.i; const m=(D.holdings&&D.holdings.isin)||{}; for(const k in m){ if(m[k]===sym && !k.startsWith("N:")) return k; } return null; }
 let isinMiss=null;
@@ -3032,7 +3039,7 @@ function runCmd(raw){
 const inp=document.getElementById("cmd"), sg=document.getElementById("sugg"); let sIdx=-1;
 function suggest(){
   const q=inp.value.trim().toUpperCase(); if(!q){sg.style.display="none";return;}
-  const cmds=[["HOME","Übersicht"],["WEI","Weltindizes"],["MOV","Top-Mover (Startseite)"],["SCR","Screener"],["ECO","Makro"],["TOP","News & Stimmung"],["BRA","Branchenvergleich"],["ETF","ETFs & Meldefonds"],["CMP","Vergleichschart"],["KZV","Kennzahlenvergleich Aktien/ETFs/Fonds (PDF)"],["GOVT","Bundesanleihen Österreich"],["DEP","Depotanalyse (Screenshot oder Liste)"],["BER","Beratung: Zinsänderungsrisiko, Langfrist-Chart"],["NET","Renditevergleich Anleihen & Festgeld"],["MKT","Marktupdate"],["CAL","Kalender"],["HELP","Hilfe"]];
+  const cmds=[["HOME","Übersicht"],["WEI","Weltindizes"],["MOV","Top-Mover (Startseite)"],["SCR","Screener"],["ECO","Makro"],["TOP","News & Stimmung"],["BRA","Branchenvergleich"],["ETF","ETFs & Meldefonds"],["CMP","Vergleich: Chart & Kennzahlen (Aktien, ETFs, Fonds, Indizes)"],["GOVT","Bundesanleihen Österreich"],["DEP","Depotanalyse (Screenshot oder Liste)"],["BER","Beratung: Zinsänderungsrisiko, Langfrist-Chart"],["NET","Renditevergleich Anleihen & Festgeld"],["MKT","Marktupdate"],["CAL","Kalender"],["HELP","Hilfe"]];
   const mk=[...((D.market||{}).indices||[]),...((D.market||{}).markets||[])].map(r=>[r.name,r.sym+" · Chart"]);
   const wl=((D.market&&D.market.watchlist)||[]).map(r=>[r.sym,r.name]);
   const un=((D.universe&&D.universe.rows)||[]).map(r=>[r.s,r.n]);
