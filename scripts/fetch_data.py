@@ -1732,6 +1732,77 @@ def kepler_sheets(fonds: list[dict], reps: dict | None = None) -> dict:
     return cache
 
 
+FS_COPY = "https://assets.finanzfluss.de/{sub}/documents/{isin}-factsheet.pdf"
+
+
+def parse_rcm_factsheet(pdf: bytes) -> dict:
+    """Monats-Factsheet der Raiffeisen KAG: Kennzahlen des Anleihenteils (Ø Rendite auf next Call, Duration, Kupon, Restlaufzeit) + Stichtag."""
+    import subprocess
+    import tempfile
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as tf:
+        tf.write(pdf)
+        tf.flush()
+        t = subprocess.run(["pdftotext", "-layout", tf.name, "-"], capture_output=True, timeout=60, text=True).stdout
+    t = re.sub(r"[ \t]+", " ", t)
+    num = lambda x: float(x.replace(".", "").replace(",", "."))  # noqa: E731
+
+    def g(*rx):
+        for r in rx:
+            m = re.search(r, t, re.I)
+            if m:
+                return num(m.group(1))
+        return None
+    st = re.search(r"Stichtag\s+(\d\d\.\d\d\.\d{4})", t)
+    return {k: v for k, v in {
+        "y": g(r"Ø\s*Rendite[^\n\d]{0,60}?\(%\)\s*(-?\d+,\d+)"),
+        "d": g(r"Ø\s*(?:modifizierte\s*)?Duration[^\n\d]{0,40}?\(Jahre\)\s*(-?\d+,\d+)"),
+        "kupon": g(r"Ø\s*Kupon\s*\(%\)\s*(-?\d+,\d+)"),
+        "rlz": g(r"Ø\s*Restlaufzeit[^\n\d]{0,40}?\(Jahre\)\s*(\d+,\d+)"),
+        "stand": st.group(1) if st else None}.items() if v is not None}
+
+
+def rcm_factsheets(fonds: list[dict]) -> dict:
+    """Kennzahlen der Raiffeisen-Anleihen- und Mischfonds aus den öffentlichen Factsheet-Kopien (finanzfluss.de, Original der KAG):
+    je Fonds die Tranche mit dem jüngsten Stichtag; wöchentlich geprüft."""
+    cache = load(DATA / "rcm_factsheets.json") or {}
+    left = 120 if MODE == "nightly" else 15
+    for f in fonds:
+        if "Raiffeisen" not in (f.get("kag") or "") or f.get("kat") not in ("Anleihen", "Misch", "Geldmarkt") or not f.get("isins"):
+            continue
+        c = cache.get(f["name"]) or {}
+        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).days < 7:
+            continue
+        if left <= 0:
+            break
+        best = None
+        order = ([c["isin"]] if c.get("isin") in f["isins"] else []) + [i for i in f["isins"][:6] if i != c.get("isin")]
+        for isin in order:
+            if left <= 0:
+                break
+            left -= 1
+            try:
+                r = HTTP.get(FS_COPY.format(sub="hippoverse", isin=isin), timeout=40)
+            except Exception:
+                continue
+            if r.status_code != 200 or not r.content.startswith(b"%PDF"):
+                continue
+            try:
+                kz = parse_rcm_factsheet(r.content)
+            except Exception:
+                continue
+            if kz.get("stand") and (kz.get("y") is not None or kz.get("d") is not None):
+                key = lambda k: datetime.strptime(k["stand"], "%d.%m.%Y")  # noqa: E731
+                if not best or key(kz) > key(best):
+                    best = {**kz, "isin": isin, "url": FS_COPY.format(sub="hippoverse", isin=isin)}
+                if (NOW.replace(tzinfo=None) - key(kz)).days < 45:
+                    break  # aktuell genug
+            time.sleep(0.3)
+        cache[f["name"]] = {**(best or {k: v for k, v in c.items() if k != "checked"}), "checked": NOW.isoformat()}
+    save(DATA / "rcm_factsheets.json", cache, quiet=True)
+    log(f"  Raiffeisen-Factsheets: {sum(1 for v in cache.values() if v.get('stand'))} Fonds mit Kennzahlen")
+    return cache
+
+
 def build_funds():
     """Fondskatalog mit NAV-Performance (Yahoo „0P…") und Verwaltungsgebühr aus dem letzten Bericht anreichern."""
     fk = ROOT / "manual" / "fonds.json"
@@ -1745,6 +1816,7 @@ def build_funds():
     d1 = history_block(tick, period="1y") if tick else {}
     w5 = history_block(tick, period="max", interval="1wk") if tick else {}  # gesamte Historie (Drawdown), Chart auf 5 J. gekürzt
     sheets = safe(lambda: kepler_sheets(fonds, reps), {}, "KEPLER-Produktblätter") or {}
+    rfs = safe(lambda: rcm_factsheets(fonds), {}, "Raiffeisen-Factsheets") or {}
     # KEPLER-Rechenwerte aus den Produktblättern sammeln (tagesaktuell) – ergänzen Yahoo, wo dort Kurse fehlen oder hängen
     kn = load(DATA / "kepler_nav.json") or {}
     for ps in sheets.values():
@@ -1758,6 +1830,9 @@ def build_funds():
         ps = sheets.get(f["name"])
         if ps and ps.get("stand"):
             f["ps"] = {k: v for k, v in ps.items() if k != "checked"}
+        fs_ = rfs.get(f["name"])
+        if fs_ and fs_.get("stand"):
+            f["fs"] = {k: v for k, v in fs_.items() if k != "checked"}
         y = syms.get(f["name"]) or {}
         c, w, src = (d1.get(y["sym"]), w5.get(y["sym"]), "Yahoo") if y.get("sym") else (None, None, None)
         if f.get("kag") == "KEPLER-FONDS KAG" and ps and ps.get("preise"):
