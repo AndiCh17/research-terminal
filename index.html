@@ -2566,7 +2566,7 @@ function depCatalog(){
   ((D.etfs&&D.etfs.etfs)||[]).forEach(e=>add(e.isin,e.name,"ETF"));
   // Fonds: nur Privatkunden-Tranchen – Raiffeisen (R) ausschüttend/thesaurierend, KEPLER (A)/(T); ohne Tranchenangabe im Bericht nur die erste ISIN
   const HMc=(D.holdings&&D.holdings.meta)||{};
-  ((D.fonds&&D.fonds.fonds)||[]).forEach(f=>{ const tl=(HMc["F:"+f.name]||{}).tlab||{}; const isins=f.isins||[];
+  ((D.fonds&&D.fonds.fonds)||[]).forEach(f=>{ const tl={...((HMc["F:"+f.name]||{}).tlab||{}), ...(f.tranchen||{})}; const isins=f.isins||[];
     const retail=Object.entries(tl).filter(([i,l])=>/^(R (A|T)|A|T)$/.test(l)).sort((a,b)=>a[1].localeCompare(b[1]));
     if(retail.length) retail.forEach(([i,l])=>add(i, `${f.name} ${l.split(" ").map(x=>`(${x})`).join(" ")}`, "Fonds · "+f.kag));
     else if(isins.length) add(isins[0], f.name, "Fonds · "+f.kag); });

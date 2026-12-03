@@ -1567,22 +1567,28 @@ def perf_fields(c: pd.Series | None, w: pd.Series | None) -> dict:
 
 
 def _thes_rank(lab: str | None, name: str = "") -> int:
-    """Rang für die NAV-Reihe: thesaurierende Retail-Tranche zuerst (Gesamtentwicklung inkl. Erträge), Ausschütter zuletzt.
-    0 = Retail T/VT, 1 = sonstige T/VT, 2 = unbekannt, 3 = Ausschütter."""
+    """Rang für die NAV-Reihe – Vorgabe: Privatkunden-Tranche (R) thesaurierend (T) zuerst.
+    0 = (R) T bzw. T ohne Klasse, 1 = (R) VTA/VT, 2 = andere Klasse thesaurierend (RZ, RD, I …), 3 = unbekannt, 4 = Ausschütter."""
     lab = (lab or "").upper().strip()
     if lab:
         parts = lab.split()
         typ, cls = parts[-1], parts[:-1]
-        if typ in ("T", "VT", "VTA", "VTI"):
-            return 0 if (not cls or cls == ["R"]) else 1
+        retail = not cls or cls == ["R"]
+        if typ == "T":
+            return 0 if retail else 2
+        if typ in ("VT", "VTA", "VTI"):
+            return 1 if retail else 2
         if typ == "A":
-            return 3
+            return 4
     n = f" {(name or '').upper()} "
-    if re.search(r"\((?:R\) \()?V?TA?\)|\bTHES|\bACC\b|\bVT\b", n):
-        return 0 if not re.search(r"\(I\)|\bI\b|\bINST", n) else 1
+    inst = re.search(r"\((?:I|RZ|RD|S)\)|\bINST", n)
+    if re.search(r"\((?:R\) \()?T\)|\bTHES|\bACC\b", n) and not re.search(r"\bVTA?\b", n):
+        return 2 if inst else 0
+    if re.search(r"\bVTA?\b", n):
+        return 2 if inst else 1
     if re.search(r"\(A\)|\bAUSSCH|\bDIS\b|\bINC\b", n):
-        return 3
-    return 2
+        return 4
+    return 3
 
 
 def fund_symbols(fonds: list[dict], reps: dict | None = None) -> dict[str, dict]:
@@ -1596,14 +1602,14 @@ def fund_symbols(fonds: list[dict], reps: dict | None = None) -> dict[str, dict]
         isins = [i for i in (f.get("isins") or []) if isin_ok(i)]
         if not isins:
             continue
-        tlab = (reps.get(f["name"]) or {}).get("tlab") or {}
+        tlab = {**((reps.get(f["name"]) or {}).get("tlab") or {}), **(f.get("tranchen") or {})}  # Tranchen laut fonds.json haben Vorrang
         order = sorted(isins, key=lambda i: (_thes_rank(tlab.get(i)), isins.index(i)))
         c = cache.get(f["name"]) or {}
         recent = c.get("d") and (NOW - datetime.fromisoformat(c["d"])).days < 30
         if c.get("sym") and c.get("isin") in isins:
             rk = _thes_rank(tlab.get(c["isin"]), c.get("qn", ""))
             # schon thesaurierend, oder bessere Tranche erst kürzlich vergeblich gesucht
-            if rk <= 1 or (c.get("v") == 2 and recent):
+            if rk == 0 or (c.get("v") == 3 and recent):  # (R)(T) gefunden bzw. kürzlich vergeblich danach gesucht
                 continue
         elif recent and not c.get("sym"):
             continue
@@ -1628,7 +1634,7 @@ def fund_symbols(fonds: list[dict], reps: dict | None = None) -> dict[str, dict]
                     break
             if found and (best is None or found["rk"] < best["rk"]):
                 best = found
-            if best and best["rk"] <= 1:
+            if best and best["rk"] == 0:
                 break
             found = None
             time.sleep(0.5)
@@ -1637,7 +1643,7 @@ def fund_symbols(fonds: list[dict], reps: dict | None = None) -> dict[str, dict]
         if best:
             best.pop("rk", None)
             best["lab"] = tlab.get(best["isin"])
-        cache[f["name"]] = {**(best or {}), "d": NOW.isoformat(), "v": 2}
+        cache[f["name"]] = {**(best or {}), "d": NOW.isoformat(), "v": 3}
         log(f"  Fonds-Kurs {f['name']}: {best['sym'] + ' (' + best['isin'] + ' ' + (best.get('lab') or '') + ')' if best else 'kein NAV bei Yahoo'}")
     save(DATA / "fund_yahoo.json", cache, quiet=True)
     return cache
@@ -1777,9 +1783,10 @@ def build_funds():
         if c is not None and len(c) > 2:
             perf = perf_fields(c, w)
             if perf.get("px"):
-                lab = ((reps.get(f["name"]) or {}).get("tlab") or {}).get(y.get("isin")) or y.get("lab")
+                lab = (f.get("tranchen") or {}).get(y.get("isin")) or ((reps.get(f["name"]) or {}).get("tlab") or {}).get(y.get("isin")) or y.get("lab")
+                rk_ = _thes_rank(lab, y.get("qn", ""))
                 f.update(perf, nav_sym=y.get("sym"), nav_isin=y.get("isin"), nav_lab=lab, nav_src=src,
-                         nav_thes=_thes_rank(lab, y.get("qn", "")) <= 1)
+                         nav_thes=rk_ <= 2, nav_rt=rk_ == 0)
                 n_px += 1
         g = (reps.get(f["name"]) or {}).get("gebuehr")
         if g:
@@ -4310,6 +4317,8 @@ def quality_check() -> dict:
         a_ = age_days(f.get("pxd")) if f.get("pxd") else None
         if a_ is not None and a_ > 7:
             add("Fonds", n_, f"letzter Rücknahmepreis vom {f['pxd']} – älter als eine Woche")
+        if f.get("nav_isin") and f.get("nav_rt") is False and f.get("kag") != "KEPLER-FONDS KAG":
+            add("Fonds", n_, f"Kursreihe nicht aus der Tranche (R)(T), sondern {f.get('nav_lab') or 'unbekannt'} ({f['nav_isin']})", "info")
         if f.get("nav_thes") is False:
             add("Fonds", n_, "Kursreihe einer ausschüttenden Tranche (keine thesaurierende bei Yahoo)", "info")
         if not m_:

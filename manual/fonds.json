@@ -606,10 +606,23 @@
    "kat": "Misch",
    "aktien": null,
    "isins": [
+    "AT0000A3A3L2",
+    "AT0000A3A3M0",
+    "AT0000A3A3N8",
+    "AT0000A3A3T5",
+    "AT0000A3Q812",
     "AT0000A3Q820"
    ],
    "region": null,
-   "match": "Raiffeisen Global Income II"
+   "match": "Raiffeisen Global Income II",
+   "tranchen": {
+    "AT0000A3A3L2": "R T",
+    "AT0000A3A3M0": "R A",
+    "AT0000A3A3N8": "R VTA",
+    "AT0000A3A3T5": "RZ T",
+    "AT0000A3Q812": "RD A",
+    "AT0000A3Q820": "RD VTA"
+   }
   },
   {
    "name": "Raiffeisen Global Strategic Opportunities",
