@@ -1765,7 +1765,7 @@ def rcm_factsheets(fonds: list[dict]) -> dict:
     """Kennzahlen der Raiffeisen-Anleihen- und Mischfonds aus den öffentlichen Factsheet-Kopien (finanzfluss.de, Original der KAG):
     je Fonds die Tranche mit dem jüngsten Stichtag; wöchentlich geprüft."""
     cache = load(DATA / "rcm_factsheets.json") or {}
-    left = 120 if MODE == "nightly" else 15
+    left = 220 if MODE == "nightly" else 90
     for f in fonds:
         if "Raiffeisen" not in (f.get("kag") or "") or f.get("kat") not in ("Anleihen", "Misch", "Geldmarkt") or not f.get("isins"):
             continue
