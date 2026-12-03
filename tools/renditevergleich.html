@@ -4,57 +4,52 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Renditevergleich Anleihen & Festgeld</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{if(new URLSearchParams(location.search).get("embed")==="terminal")document.documentElement.setAttribute("data-theme","terminal")}catch(e){}</script>
+<script>try{ const q=new URLSearchParams(location.search), d=document.documentElement;
+  if(q.get("embed")==="terminal") d.setAttribute("data-embed","terminal");
+  const t=localStorage.getItem("rt_theme"); if(t==="dark"||(!t&&matchMedia("(prefers-color-scheme: dark)").matches)) d.setAttribute("data-theme","dark"); }catch(e){}</script>
 <style>
+/* Design „Glacier“ wie im Research-Terminal (hell) bzw. „Glacier Nacht“ (dunkel) – Schriften lokal, keine externen Fonts */
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:300 700;font-display:swap;src:url(../fonts/space-grotesk-latin-wght-normal.woff2) format("woff2")}
 :root{
-  --bg:#ECEEF0; --surface:#FFFFFF; --surface-2:#F6F7F8; --ink:#2A2D30; --muted:#686D72; --line:#D6DADD;
-  --yellow:#FBF315; --on-yellow:#2A2D30; --net:#2A2D30; --tax:#9AA0A6; --cost:#CDD1D5; --warn:#B3261E;
-  --focus:#2A2D30;
+  --bg:#EDF1F4; --surface:#FFFFFF; --surface-2:#F3F6F8; --ink:#17242E; --muted:#4F5F6B; --line:#D9E1E7;
+  --yellow:#0E7C86; --on-yellow:#FFFFFF; --net:#2C3B46; --tax:#8A98A3; --cost:#D9E1E7; --warn:#C0352B; --focus:#0E7C86;
+  --accbg:rgba(14,124,134,.10); --elev:0 1px 2px rgba(16,42,67,.05),0 3px 10px -4px rgba(16,42,67,.07);
   color-scheme: light;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
   padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#232629; --surface:#2E3236; --surface-2:#383C41; --ink:#ECEDEE; --muted:#A5AAAF; --line:#474C52;
-    --net:#ECEDEE; --tax:#7E858C; --cost:#545A60; --warn:#FF8A80; --focus:#FBF315; color-scheme:dark;
-  }
-}
 :root[data-theme="dark"]{
-  --bg:#232629; --surface:#2E3236; --surface-2:#383C41; --ink:#ECEDEE; --muted:#A5AAAF; --line:#474C52;
-  --net:#ECEDEE; --tax:#7E858C; --cost:#545A60; --warn:#FF8A80; --focus:#FBF315; color-scheme:dark;
+  --bg:#0E181F; --surface:#14212A; --surface-2:#1A2A34; --ink:#E3EDF2; --muted:#93A6B1; --line:#24353F;
+  --yellow:#2BB5BF; --on-yellow:#04161A; --net:#C9D6DD; --tax:#6F818C; --cost:#24353F; --warn:#F08A6E; --focus:#2BB5BF;
+  --accbg:rgba(43,181,191,.13); --elev:0 1px 2px rgba(0,0,0,.25); color-scheme:dark;
 }
-/* Eingebettet im Research-Terminal: dessen dunkle Optik übernehmen */
-@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(../fonts/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0,U+2C60-2C7F,U+A720-A7FF}
-:root[data-theme="terminal"]{
-  --bg:#0b0d10; --surface:#11141a; --surface-2:#161a21; --ink:#e7e9ee; --muted:#9aa2ae; --line:#252b34;
-  --yellow:#ffa630; --on-yellow:#000; --net:#c9ced6; --tax:#646d79; --cost:#2c333d; --warn:#f87171; --focus:#ffa630;
-  color-scheme:dark;
-}
-:root[data-theme="terminal"] body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:13.5px;-webkit-font-smoothing:antialiased}
-:root[data-theme="terminal"] .wrap{max-width:none;padding:14px 14px 32px}
-:root[data-theme="terminal"] header.top{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
-:root[data-theme="terminal"] .brandline{display:none}
-:root[data-theme="terminal"] #title{font-size:19px;color:var(--yellow)}
-:root[data-theme="terminal"] h2{font-size:11.5px;font-weight:650;letter-spacing:.7px;text-transform:uppercase;color:var(--yellow)}
-:root[data-theme="terminal"] .panel,:root[data-theme="terminal"] .globals,:root[data-theme="terminal"] .item{border-radius:6px}
-:root[data-theme="terminal"] .item{border-left-width:3px;border-left-color:var(--yellow)}
-:root[data-theme="terminal"] .item.deposit{border-left-color:var(--tax)}
-:root[data-theme="terminal"] .rung .num b{font-size:21px}
-:root[data-theme="terminal"] table{font-size:13px}
-:root[data-theme="terminal"] thead th{color:var(--muted);font-size:11px;letter-spacing:.4px;text-transform:uppercase;font-weight:600}
-:root[data-theme="terminal"] .metricswitch button[aria-pressed="true"]{background:var(--yellow);color:#000}
-:root[data-theme="terminal"] .btn{background:var(--surface-2)}
-:root[data-theme="terminal"] .btn.primary{background:var(--yellow);color:#000}
-:root[data-theme="terminal"] td.bestcell{background:rgba(255,166,48,.16)}
+body{font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif!important;-webkit-font-smoothing:antialiased}
+#title,h2,.rung .num b{font-family:"Space Grotesk","Inter",system-ui,sans-serif}
+.panel,.globals,.item{box-shadow:var(--elev)}
+.item{border-left-color:var(--yellow)!important}
+.item.deposit{border-left-color:var(--tax)!important}
+header.top{border-bottom:1px solid var(--line)!important}
+.brandline .sq{border-radius:3px;border:0!important}
+.metricswitch button[aria-pressed="true"]{background:var(--yellow)!important;color:var(--on-yellow)!important}
+td.bestcell{background:var(--accbg)!important}
+.rung.best .seg.net{box-shadow:none!important}
+/* eingebettet im Terminal: kompakter, ohne Markenzeile */
+:root[data-embed="terminal"] body{font-size:13.5px}
+:root[data-embed="terminal"] .wrap{max-width:none;padding:14px 14px 32px}
+:root[data-embed="terminal"] header.top{padding-bottom:12px;margin-bottom:14px}
+:root[data-embed="terminal"] .brandline{display:none}
+:root[data-embed="terminal"] #title{font-size:20px}
+:root[data-embed="terminal"] h2{font-size:12px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--yellow)}
+:root[data-embed="terminal"] .panel,:root[data-embed="terminal"] .globals,:root[data-embed="terminal"] .item{border-radius:10px}
+:root[data-embed="terminal"] .rung .num b{font-size:21px}
+:root[data-embed="terminal"] table{font-size:13px}
+:root[data-embed="terminal"] thead th{color:var(--muted);font-size:11px;letter-spacing:.4px;text-transform:uppercase;font-weight:600}
 *,*::before,*::after{box-sizing:inherit}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fira Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:15px;line-height:1.45;font-variant-numeric:tabular-nums}
 .wrap{max-width:1360px;margin:0 auto;padding:20px clamp(12px,3vw,32px) 48px}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -164,96 +159,96 @@ footer{margin-top:28px}
 /* ---------- Druckbericht ---------- */
 #report{display:none}
 @page{size:A4 landscape;margin:10mm 12mm 13mm 12mm;
-  @bottom-left{content:"Indikative Modellrechnung, keine Anlageempfehlung.";font:7pt "Fira Sans",Arial,sans-serif;color:#6B7075}
-  @bottom-right{content:"Seite " counter(page) " von " counter(pages);font:7pt "Fira Sans",Arial,sans-serif;color:#6B7075}}
+  @bottom-left{content:"Indikative Modellrechnung, keine Anlageempfehlung.";font:7pt "Inter",Arial,sans-serif;color:#4F5F6B}
+  @bottom-right{content:"Seite " counter(page) " von " counter(pages);font:7pt "Inter",Arial,sans-serif;color:#4F5F6B}}
 @media print{
   :root{padding:0!important;color-scheme:light}
   html,body{background:#fff!important}
   .wrap{display:none!important}
   #report{display:block}
 }
-#report{color:#2A2D30;font-family:"Fira Sans",Arial,Helvetica,sans-serif;font-size:8.4pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums}
+#report{color:#17242E;font-family:"Inter",Arial,Helvetica,sans-serif;font-size:8.4pt;line-height:1.35;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums}
 #report *{box-sizing:border-box}
 .rp-break{break-before:page}
-.rp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10mm;padding-bottom:3.2mm;border-bottom:1.3mm solid #FBF315}
-.rp-kicker{font-size:7.2pt;color:#6B7075;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.rp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:10mm;padding-bottom:3.2mm;border-bottom:1.3mm solid #0E7C86}
+.rp-kicker{font-size:7.2pt;color:#4F5F6B;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
 .rp-head h1{font-size:19pt;font-weight:600;margin:1.2mm 0 0;letter-spacing:-.015em;line-height:1.1}
 .rp-facts{display:flex;margin:0}
 .rp-facts div{padding-left:4.5mm;margin-left:4.5mm;border-left:.25mm solid #D6DADD}
 .rp-facts div:first-child{border-left:0;margin-left:0;padding-left:0}
-.rp-facts dt{font-size:6.6pt;color:#6B7075;text-transform:uppercase;letter-spacing:.07em}
+.rp-facts dt{font-size:6.6pt;color:#4F5F6B;text-transform:uppercase;letter-spacing:.07em}
 .rp-facts dd{margin:.6mm 0 0;font-size:10.5pt;font-weight:600;white-space:nowrap}
 .rp-top{display:grid;grid-template-columns:1fr 62mm;gap:7mm;margin:4mm 0 4mm;align-items:start}
 .rp-h2{font-size:10.5pt;font-weight:600;margin:0 0 2.6mm;display:flex;align-items:baseline;gap:2.5mm}
-.rp-h2 small{font-size:7.6pt;font-weight:400;color:#6B7075}
+.rp-h2 small{font-size:7.6pt;font-weight:400;color:#4F5F6B}
 .rp-row{display:grid;grid-template-columns:60mm 1fr 17mm 29mm;gap:3mm;align-items:center;padding:.9mm 0;border-bottom:.2mm solid #E6E8EA;break-inside:avoid}
 .rp-row:last-of-type{border-bottom:0}
 .rp-who b{display:block;font-weight:600;font-size:8.8pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rp-who span{font-size:7pt;color:#6B7075}
+.rp-who span{font-size:7pt;color:#4F5F6B}
 .rp-bar{height:4.4mm;background:#EEF0F2;display:flex;border-radius:.6mm;overflow:hidden}
 .rp-bar i{display:block;height:100%}
-.rp-bar .n{background:#2A2D30}
-.rp-row.best .rp-bar .n{background:#FBF315;box-shadow:inset 0 0 0 .25mm #C9C200}
+.rp-bar .n{background:#17242E}
+.rp-row.best .rp-bar .n{background:#0E7C86;box-shadow:inset 0 0 0 .25mm #0A6770}
 .rp-bar .t{background:#9AA0A6}
 .rp-bar .c{background:#CDD1D5}
 .rp-pct{text-align:right;font-size:12.5pt;font-weight:600;letter-spacing:-.01em}
 .rp-eur{text-align:right;font-size:8.6pt;font-weight:500;line-height:1.2}
-.rp-eur span{display:block;font-size:6.6pt;color:#6B7075;font-weight:400}
-.rp-legend{display:flex;gap:5mm;font-size:6.8pt;color:#6B7075;margin-top:1.6mm;padding-left:63mm}
+.rp-eur span{display:block;font-size:6.6pt;color:#4F5F6B;font-weight:400}
+.rp-legend{display:flex;gap:5mm;font-size:6.8pt;color:#4F5F6B;margin-top:1.6mm;padding-left:63mm}
 .rp-legend i{display:inline-block;width:3.6mm;height:2.4mm;border-radius:.4mm;margin-right:1.4mm;vertical-align:-.2mm}
-.rp-call{background:#2A2D30;color:#fff;border-radius:1.2mm;padding:3.6mm 4mm;margin-bottom:3mm}
-.rp-call:last-child{margin-bottom:0;background:#F3F4F5;color:#2A2D30}
+.rp-call{background:#17242E;color:#fff;border-radius:1.2mm;padding:3.6mm 4mm;margin-bottom:3mm}
+.rp-call:last-child{margin-bottom:0;background:#F3F4F5;color:#17242E}
 .rp-call dt{font-size:6.6pt;text-transform:uppercase;letter-spacing:.07em;opacity:.75}
 .rp-call .v{font-size:17pt;font-weight:600;line-height:1.1;margin-top:1.2mm;letter-spacing:-.01em}
-.rp-call:first-child .v{color:#FBF315}
+.rp-call:first-child .v{color:#6FD3DA}
 .rp-call .w{font-size:8pt;margin-top:.8mm;font-weight:500}
 .rp-call .s{font-size:6.8pt;opacity:.75;margin-top:.4mm}
 .rp-table{width:100%;border-collapse:collapse;font-size:7.9pt}
 .rp-table th,.rp-table td{padding:.72mm 2.2mm;text-align:right;white-space:nowrap;border-bottom:.2mm solid #E1E4E6}
-.rp-table thead th{background:#2A2D30;color:#fff;font-weight:600;vertical-align:bottom;white-space:normal;line-height:1.2;padding-top:1.6mm;padding-bottom:1.6mm}
+.rp-table thead th{background:#17242E;color:#fff;font-weight:600;vertical-align:bottom;white-space:normal;line-height:1.2;padding-top:1.6mm;padding-bottom:1.6mm}
 .rp-table thead th:first-child{text-align:left;font-weight:400;color:#D9DCDF}
 .rp-table td:first-child{text-align:left;color:#5C6166;width:56mm}
 .rp-table td:first-child small{display:block;font-size:6.4pt;color:#8A8F94}
 .rp-table tr.strong td{font-weight:600}
-.rp-table tr.strong td:first-child{color:#2A2D30}
-.rp-table tr.sep td{border-bottom:.45mm solid #2A2D30}
+.rp-table tr.strong td:first-child{color:#17242E}
+.rp-table tr.sep td{border-bottom:.45mm solid #17242E}
 .rp-table tr.assume td{color:#5C6166;background:#FAFAFB}
-.rp-table tr.assume.strong td{color:#2A2D30}
-.rp-table td.b{background:#FBF315!important;color:#2A2D30!important}
+.rp-table tr.assume.strong td{color:#17242E}
+.rp-table td.b{background:#0E7C86!important;color:#fff!important}
 .rp-table tr{break-inside:avoid}
 .rp-cf{column-count:2;column-gap:9mm;margin-top:4mm}
 .rp-card{break-inside:avoid;display:block;margin-bottom:4.5mm}
-.rp-card h3{font-size:9.2pt;font-weight:600;margin:0;display:flex;justify-content:space-between;gap:3mm;align-items:baseline;padding-bottom:1.2mm;border-bottom:.45mm solid #2A2D30}
-.rp-card h3 small{font-size:7pt;font-weight:400;color:#6B7075;white-space:nowrap}
+.rp-card h3{font-size:9.2pt;font-weight:600;margin:0;display:flex;justify-content:space-between;gap:3mm;align-items:baseline;padding-bottom:1.2mm;border-bottom:.45mm solid #17242E}
+.rp-card h3 small{font-size:7pt;font-weight:400;color:#4F5F6B;white-space:nowrap}
 .rp-card table{width:100%;border-collapse:collapse;font-size:7.4pt;table-layout:fixed}
 .rp-card td,.rp-card th{padding:.55mm 1.5mm;border-bottom:.18mm solid #E6E8EA;text-align:right;white-space:nowrap}
-.rp-card th{font-weight:500;color:#6B7075;font-size:6.8pt;text-transform:uppercase;letter-spacing:.05em}
+.rp-card th{font-weight:500;color:#4F5F6B;font-size:6.8pt;text-transform:uppercase;letter-spacing:.05em}
 .rp-card td:nth-child(1),.rp-card th:nth-child(1){text-align:left;width:18mm}
 .rp-card td:nth-child(3),.rp-card th:nth-child(3),.rp-card td:nth-child(4),.rp-card th:nth-child(4){width:25mm}
 .rp-card td:nth-child(2),.rp-card th:nth-child(2){text-align:left;white-space:normal}
 .rp-card td.neg{color:#B3261E}
-.rp-card tr.tot td{font-weight:600;border-bottom:0;border-top:.35mm solid #2A2D30}
+.rp-card tr.tot td{font-weight:600;border-bottom:0;border-top:.35mm solid #17242E}
 .rp-hzc{padding:3mm 4mm}
 .rp-hzc table{width:100%;border-collapse:collapse;margin-top:1.2mm;font-size:7.4pt;table-layout:fixed}
 .rp-hzc td{padding:.55mm 0;border-bottom:.18mm solid #D6DADD}
 .rp-hzc td:first-child span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-hzc td:last-child{width:16mm}
 .rp-hzc td:last-child{text-align:right;font-weight:600;white-space:nowrap;padding-left:2mm}
-.rp-hzc td small{display:block;font-size:6.2pt;color:#6B7075}
-.rp-hzc tr.top td:last-child{background:#FBF315;padding-right:1mm}
+.rp-hzc td small{display:block;font-size:6.2pt;color:#4F5F6B}
+.rp-hzc tr.top td:last-child{background:#0E7C86;color:#fff;padding-right:1mm}
 .rp-hzc .s{margin-top:1.4mm;font-size:6pt;line-height:1.3}
 .rp-hz{display:none}
-.rp-hz-h{font-size:7.4pt;color:#6B7075;margin-bottom:1mm}
-.rp-hz-h b{color:#2A2D30;font-size:8.4pt;margin-right:2mm}
+.rp-hz-h{font-size:7.4pt;color:#4F5F6B;margin-bottom:1mm}
+.rp-hz-h b{color:#17242E;font-size:8.4pt;margin-right:2mm}
 .rp-hz table{width:100%;border-collapse:collapse;font-size:7.2pt}
 .rp-hz th,.rp-hz td{padding:.5mm 2mm;text-align:right;border-bottom:.18mm solid #E1E4E6;white-space:nowrap}
-.rp-hz th{font-weight:500;color:#6B7075;font-size:6.6pt;border-bottom:.35mm solid #2A2D30}
+.rp-hz th{font-weight:500;color:#4F5F6B;font-size:6.6pt;border-bottom:.35mm solid #17242E}
 .rp-hz th:first-child,.rp-hz td:first-child{text-align:left}
-.rp-hz td.b{background:#FBF315}
+.rp-hz td.b{background:#0E7C86;color:#fff}
 .rp-hz-n{font-size:6.4pt;color:#8A8F94;margin-top:1mm}
 .rp-notes{margin-top:6mm;font-size:9pt;line-height:1.5;color:#3E4246;display:grid;grid-template-columns:1fr 1fr;gap:6mm 12mm}
-.rp-notes p{margin:0;break-inside:avoid;padding-left:4mm;border-left:1mm solid #FBF315}
-.rp-notes b{display:block;color:#2A2D30;font-weight:600;font-size:10pt;margin-bottom:1mm}
+.rp-notes p{margin:0;break-inside:avoid;padding-left:4mm;border-left:1mm solid #0E7C86}
+.rp-notes b{display:block;color:#17242E;font-weight:600;font-size:10pt;margin-bottom:1mm}
 </style>
 </head>
 <body>
@@ -291,8 +286,9 @@ footer{margin-top:28px}
         <button class="btn" id="addDeposit">Festgeld hinzufügen</button>
       </div>
       <div class="addrow" id="termRow" hidden>
-        <select id="termBond" aria-label="Bundesanleihe aus dem Terminal" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:7px 8px;background:var(--surface)"></select>
-        <button class="btn primary" id="addTermBond">Bundesanleihe übernehmen</button>
+        <input id="termQ" list="termList" placeholder="Anleihe aus dem Terminal suchen – Name, Emittent oder ISIN" aria-label="Anleihe aus dem Terminal" style="flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--surface)">
+        <datalist id="termList"></datalist>
+        <button class="btn primary" id="addTermBond">Übernehmen</button>
       </div>
       <div class="note" id="termNote" hidden style="margin-top:6px"></div>
     </section>
@@ -366,15 +362,15 @@ function num(v){
   const n = parseFloat(s); return isFinite(n) ? n : NaN;
 }
 const fIn = n => (n === "" || n == null || !isFinite(n)) ? "" : String(n).replace(".",",");
-const nf2 = new Intl.NumberFormat("de-AT",{minimumFractionDigits:2,maximumFractionDigits:2});
-const nf0 = new Intl.NumberFormat("de-AT",{maximumFractionDigits:0});
-const nf3 = new Intl.NumberFormat("de-AT",{minimumFractionDigits:3,maximumFractionDigits:3});
+const nf2 = new Intl.NumberFormat("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
+const nf0 = new Intl.NumberFormat("de-DE",{maximumFractionDigits:0});
+const nf3 = new Intl.NumberFormat("de-DE",{minimumFractionDigits:3,maximumFractionDigits:3});
 const pct = (x,d=2) => isFinite(x) ? (d===3?nf3:nf2).format(x*100) + " %" : "–";
 const eur = x => isFinite(x) ? nf2.format(x) + " €" : "–";
 const eur0 = x => isFinite(x) ? nf0.format(x) + " €" : "–";
 const parseD = s => { if(!s) return null; const [y,m,d]=s.split("-").map(Number); if(!y||!m||!d) return null; return new Date(Date.UTC(y,m-1,d)); };
 const isoD = d => d.toISOString().slice(0,10);
-const fD = d => d ? d.toLocaleDateString("de-AT",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"}) : "–";
+const fD = d => d ? d.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC"}) : "–";
 function addYears(d,n){ const r=new Date(d); const m=r.getUTCMonth(); r.setUTCFullYear(r.getUTCFullYear()+n); if(r.getUTCMonth()!==m) r.setUTCDate(0); return r; }
 function addMonths(d,n){ const r=new Date(d); const day=r.getUTCDate(); r.setUTCDate(1); r.setUTCMonth(r.getUTCMonth()+n); const last=new Date(Date.UTC(r.getUTCFullYear(),r.getUTCMonth()+1,0)).getUTCDate(); r.setUTCDate(Math.min(day,last)); return r; }
 function plusBusinessDays(d,n){ const r=new Date(d); while(n>0){ r.setUTCDate(r.getUTCDate()+1); const w=r.getUTCDay(); if(w!==0&&w!==6) n--; } return r; }
@@ -690,7 +686,7 @@ function buildReport(){
       <div class="rp-bar"><i class="n" style="width:${n/max*100}%"></i><i class="t" style="width:${Math.max(0,c-n)/max*100}%"></i><i class="c" style="width:${Math.max(0,g-c)/max*100}%"></i></div>
       <div class="rp-pct">${pct(val)}</div><div class="rp-eur">+ ${eur0(pv(r))}<span>bis Tilgung ${fD(r.n.end)}</span></div></div>`;
   });
-  h += `<div class="rp-legend"><span><i style="background:#2A2D30"></i>Netto-Rendite</span><span><i style="background:#FBF315;box-shadow:inset 0 0 0 .25mm #C9C200"></i>Bester Wert</span><span><i style="background:#9AA0A6"></i>KESt</span><span><i style="background:#CDD1D5"></i>Kauf- und Depotkosten</span></div></div>`;
+  h += `<div class="rp-legend"><span><i style="background:#17242E"></i>Netto-Rendite</span><span><i style="background:#0E7C86;box-shadow:inset 0 0 0 .25mm #0A6770"></i>Bester Wert</span><span><i style="background:#9AA0A6"></i>KESt</span><span><i style="background:#CDD1D5"></i>Kauf- und Depotkosten</span></div></div>`;
   const topNet = [...ok].sort((a,b)=>b.r.net-a.r.net)[0];
   const topEur = [...ok].sort((a,b)=>b.r.profitNet-a.r.profitNet)[0];
   const hzr = ok.map((x,i)=>({x,h:hv[i]})).filter(o=>o.h).sort((a,b)=>b.h.profit-a.h.profit);
@@ -755,18 +751,34 @@ $("btnPdf").addEventListener("click", ()=>{
 
 /* ---------- Anbindung an das Research-Terminal ---------- */
 let TERM = [];
+const termLabel = r => `${r.name} · ${r.isin} · ${r.g}${r.kupon!=null?" · "+nf2.format(r.kupon)+" %":""}${r.faellig?" bis "+r.faellig.slice(0,4):""}`;
 window.addEventListener("message", ev => {
   if (ev.origin !== location.origin || !ev.data || ev.data.type !== "rt-bonds") return;
-  TERM = (ev.data.rows || []).filter(r => r.kurs && r.faellig && r.rlz > 0.05);
+  const today=new Date().toISOString().slice(0,10);
+  TERM = (ev.data.rows || []).filter(r => r.faellig && r.faellig > today && r.isin && (r.g!=="Bundesanleihe" || (r.kurs && r.rlz > 0.05)));
   if (!TERM.length) return;
-  $("termBond").innerHTML = TERM.map((r,i)=>`<option value="${i}">${esc(r.name)} · Kurs ${nf2.format(r.kurs)} · Rendite ${r.rendite!=null?nf2.format(r.rendite)+" %":"–"}</option>`).join("");
+  const n = g => TERM.filter(r=>r.g===g).length;
+  $("termList").innerHTML = TERM.map(r=>`<option value="${esc(termLabel(r))}">`).join("");
   $("termRow").hidden = false; $("termNote").hidden = false;
-  $("termNote").textContent = `Kurse der Wiener Börse aus dem Terminal, Stand ${ev.data.stand || "–"} (15 Min. verzögert). Kaufkosten und Depotgebühr bitte prüfen.`;
+  $("termNote").textContent = `${TERM.length} Anleihen aus dem Terminal: ${n("Bundesanleihe")} Bundesanleihen (Wiener Börse, Stand ${ev.data.stand || "–"}), ${n("Bankanleihe")} Bank-, ${n("Wohnbauanleihe")} Wohnbauanleihen, ${n("Raiffeisen-Zertifikat")} Raiffeisen-Zertifikate mit Kupon. Kaufkosten und Depotgebühr bitte prüfen.`;
 });
 $("addTermBond").addEventListener("click", ()=>{
-  const r = TERM[+$("termBond").value]; if (!r) return;
-  const short = r.name.replace(/Bundesanleihe/,"").replace(/\s+/g," ").trim();
-  S.items.push({id:uid(),type:"bond",name:"Republik Österreich "+short,isin:r.isin,coupon:r.kupon||0,maturity:r.faellig,price:r.kurs,redemption:100,buyCost:0.8,depotFee:0.36,kest:27.5});
+  const q=$("termQ").value.trim(), m=/\b([A-Z]{2}[A-Z0-9]{9}\d)\b/.exec(q);
+  const r = m ? TERM.find(x=>x.isin===m[1]) : TERM.find(x=>termLabel(x).toLowerCase().includes(q.toLowerCase()));
+  if (!r){ $("termNote").textContent="Keine passende Anleihe gefunden – bitte aus der Vorschlagsliste wählen."; return; }
+  const hints=[];
+  let price=r.kurs, kest=27.5, buyCost=0.8, name=r.name;
+  if (r.g==="Bundesanleihe") name="Republik Österreich "+r.name.replace(/Bundesanleihe/,"").replace(/\s+/g," ").trim();
+  if (!price){ price=100; hints.push("kein Börsenkurs bekannt – Kaufkurs 100 angenommen, bitte anpassen"); }
+  if (r.g==="Raiffeisen-Zertifikat"){ buyCost=0; hints.push("Kurs = Briefkurs laut Raiffeisen Zertifikate"); }
+  if (r.wohnbau){ // Wohnbauanleihen: Zinsen bis 4 % p.a. KESt-frei – effektiver KESt-Satz auf den Kupon
+    kest = r.kupon>4 ? Math.round(27.5*(r.kupon-4)/r.kupon*100)/100 : 0;
+    hints.push(`Wohnbauanleihe: Zinsen bis 4 % KESt-frei – KESt ${nf2.format(kest)} % angesetzt, steuerliche Begünstigung im Einzelfall prüfen`); }
+  if (r.stufen) hints.push("Stufenzins: nur ein Kupon hinterlegt – bitte den durchschnittlichen Kupon eintragen");
+  if (r.variabel) hints.push("variabler Kupon: Rechnung mit dem aktuellen Kupon, künftige Zinsen unsicher");
+  S.items.push({id:uid(),type:"bond",name,isin:r.isin,coupon:r.kupon||0,maturity:r.faellig,price,redemption:100,buyCost,depotFee:0.36,kest});
+  $("termQ").value="";
+  $("termNote").textContent = `Übernommen: ${name}${hints.length?" – "+hints.join("; "):""}.`;
   renderItems(); update();
 });
 if (window.parent !== window) window.parent.postMessage({type:"rt-ready"}, location.origin);

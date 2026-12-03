@@ -1561,13 +1561,20 @@ function etfMembership(sym){
 
 /* --- Renditevergleich Anleihen & Festgeld (eingebettetes Werkzeug) --- */
 V.NET = async () => {
-  await lazy("bonds");
+  await Promise.all(["bonds","anleihen","zertifikate"].map(k=>lazy(k)));
   return `<div class="ph" style="border:1px solid var(--line);border-radius:6px 6px 0 0"><h2>Renditevergleich Anleihen &amp; Festgeld · Nettorendite nach Kosten und KESt</h2><a href="tools/renditevergleich.html" target="_blank" rel="noopener" class="dim" style="font-size:11px">In neuem Tab öffnen ↗</a></div>
     <iframe id="netFrame" src="tools/renditevergleich.html?embed=terminal" title="Renditevergleich" style="width:100%;height:calc(100vh - 190px);min-height:640px;border:1px solid var(--line);border-top:0;border-radius:0 0 6px 6px;background:var(--bg);display:block"></iframe>`;
 };
 function sendBonds(){
   const f = document.getElementById("netFrame"); if (!f || !f.contentWindow || !D.bonds) return;
-  f.contentWindow.postMessage({type:"rt-bonds", rows:D.bonds.rows, stand:dt(D.bonds.updated)}, location.origin);
+  const isoF=x=>{ const m=/^(\d\d)\.(\d\d)\.(\d{4})$/.exec(x||""); return m?`${m[3]}-${m[2]}-${m[1]}`:x; };
+  // Raiffeisen-Zertifikate mit Anleihencharakter (fixer Kupon, Kurs in % der Nominale) – z. B. HoheMunde Bond
+  const zb=((D.zertifikate&&D.zertifikate.rows)||[]).filter(z=>z.kupon!=null&&z.faellig&&z.brief>50&&z.brief<150&&/anleihe|bond|garant|zins/i.test((z.typ||"")+" "+(z.n||"")))
+    .map(z=>({g:"Raiffeisen-Zertifikat", name:z.n, isin:z.isin, kupon:z.kupon, faellig:isoF(z.faellig), kurs:z.brief, emittent:"Raiffeisen Bank International"}));
+  const bank=((D.anleihen&&D.anleihen.rows)||[]).filter(a=>a.faellig&&a.kupon!=null)
+    .map(a=>({g:a.wohnbau?"Wohnbauanleihe":"Bankanleihe", name:(a.bez||a.name||a.emittent||"").replace(/\s+/g," ").trim(), isin:a.isin, kupon:a.kupon, faellig:isoF(a.faellig), kurs:null, emittent:a.emittent, stufen:a.stufen, variabel:a.variabel, wohnbau:a.wohnbau}));
+  const gov=((D.bonds&&D.bonds.rows)||[]).map(r=>({...r, g:"Bundesanleihe"}));
+  f.contentWindow.postMessage({type:"rt-bonds", rows:[...gov, ...bank, ...zb], stand:dt(D.bonds&&D.bonds.updated), standBank:D.anleihen&&dt(D.anleihen.updated)}, location.origin);
 }
 window.addEventListener("message", ev => { if (ev.origin===location.origin && ev.data && ev.data.type==="rt-ready") sendBonds(); });
 V.NET.after = el => { const f=el.querySelector("#netFrame"); if (f) f.addEventListener("load", sendBonds); };
