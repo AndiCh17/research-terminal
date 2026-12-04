@@ -1567,6 +1567,25 @@
     "src": "Produktblatt KAG – Beispielportfolio vor Auflage",
     "mix": "ca. 70 % Unternehmens-, 30 % Staatsanleihen"
    }
+  },
+  {
+   "name": "Amundi Ethik Fonds flexibel",
+   "kag": "Amundi Austria",
+   "kat": "Misch",
+   "aktien": null,
+   "region": "Global",
+   "isins": [
+    "AT0000A2L443"
+   ],
+   "tranchen": {
+    "AT0000A2L443": "T"
+   },
+   "match": "Ethik Fonds flexibel",
+   "aga": 3.5,
+   "lfd_kosten": 1.66,
+   "sri": 3,
+   "esg": true,
+   "kid": "https://www.amundi.com/dl/inline/kid-priips/AT0000A2L443/DEU/AUT"
   }
  ],
  "hinweis": "Bestände nur aus Fondsberichten; keine Näherung über ETFs. 'aktien' nur als Kategorie-Info (Aktien=100, Anleihen/Geldmarkt=0, Misch=unbekannt)."
