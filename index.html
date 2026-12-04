@@ -1402,7 +1402,11 @@ function fondsInsight(f, rep, o={}){
     ${kpi("Volatilität 1 J.",f.vola!=null?fmt(f.vola,1)+" %":"–")}${kpi("Max. Drawdown (gesamt)",mddVal(f)!=null?`<span class="dn">${pct(mddVal(f),1)}</span><div class="dim" style="font-size:10.5px;font-weight:400;margin-top:2px">${esc(mddInfo(f))}</div>`:"–")}${kpi("Verwaltungsgeb.",fe?feeTxt(fe):(f.ps&&f.ps.gebuehr!=null?fmt(f.ps.gebuehr,2)+" %":"–"))}${kpi("Aktienquote",rep?fmt(rep.aktien,0)+" %":"–")}
     ${f.ps&&f.ps.vola5!=null?kpi("Volatilität 5 J.",fmt(f.ps.vola5,2)+" %"):""}${f.ps&&f.ps.mdd5!=null?kpi("Max. Drawdown 5 J.",`<span class="dn">−${fmt(f.ps.mdd5,2)} %</span>`):""}${f.ps&&f.ps.sharpe5!=null?kpi("Sharpe-Ratio 5 J.",fmt(f.ps.sharpe5,2)):""}</div>${f.ps?`<div class="dim" style="font-size:10.5px;margin:-6px 0 10px">5-Jahres-Kennzahlen laut Produktblatt der KAG per ${esc(f.ps.stand||"")}${f.ps.url?` · <a href="${esc(f.ps.url)}" target="_blank" rel="noopener">Produktblatt ↗</a>`:""}</div>`:""}`;
   const chart=!o.page&&f.hist1y?`<div class="dim" style="font-size:11px;margin-bottom:4px">RÜCKNAHMEPREIS 1 JAHR <span style="text-transform:none">(${esc(f.nav_isin||"")}${f.nav_lab?" · "+esc(f.nav_lab):""}${f.pxd?", Stand "+esc(f.pxd):""}${f.nav_src&&/KEPLER/.test(f.nav_src)?", Quelle "+esc(f.nav_src):""}, ${f.nav_thes?"thesaurierend – Gesamtentwicklung":f.nav_thes===false?"keine thesaurierende Tranche bei Yahoo – ohne Ausschüttungen":"ohne Ausschüttungen"})</span></div><div class="fchart" data-fn="${esc(f.name)}" style="margin-bottom:10px"></div>`:"";
-  if(!rep) return tiles+chart+bondSection(null, f.name)+`<div class="dim">Für diesen Fonds ist noch kein Halbjahres-/Rechenschaftsbericht hinterlegt – Positionen und Aufteilung folgen, sobald ein Bericht gefunden wird.</div>
+  const fsSplit=f.fs&&f.fs.aktien!=null?(()=>{ const a=f.fs.aktien, b=f.fs.anleihen||0, r=Math.max(0,100-a-b), L=[["Aktien",a],["Anleihen",b],["Liquidität/Sonstiges",r]].filter(([,v])=>v>0.05);
+    return `<div class="dim" style="font-size:11px;margin:10px 0 4px">AUFTEILUNG <span style="text-transform:none">laut Factsheet${f.fs.stand?" per "+esc(f.fs.stand):""}${f.fs.rating?" · Ø Rating "+esc(f.fs.rating):""}</span></div>
+      ${L.map(([l,v])=>`<div style="display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:12.5px;margin:3px 0"><span>${l}</span><div style="background:var(--bd);height:7px;border-radius:4px"><div style="width:${Math.min(100,v)}%;height:7px;border-radius:4px;background:var(--amber)"></div></div><span style="text-align:right">${fmt(v,1)} %</span></div>`).join("")}
+      ${f.fs.d_fonds!=null?`<div class="dim" style="font-size:11px;margin-top:4px">Gesamtfonds: Duration ${fmt(f.fs.d_fonds,2)}${f.fs.y_fonds!=null?` · Rendite ${fmt(f.fs.y_fonds,2)} %`:""}${f.fs.url?` · <a href="${esc(f.fs.url)}" target="_blank" rel="noopener">Factsheet ↗</a>`:""}</div>`:""}`; })():"";
+  if(!rep) return tiles+chart+fsSplit+bondSection(null, f.name)+`<div class="dim">Für diesen Fonds ist noch kein Halbjahres-/Rechenschaftsbericht hinterlegt – Einzelpositionen folgen, sobald ein Bericht gefunden wird.</div>
     <div style="margin-top:8px"><button class="info" data-kzv="F:${esc(f.name)}" style="padding:4px 10px">⊕ Vergleich</button></div>`;
   const rest=Math.max(0,100-(rep.aktien||0)-(rep.anleihen||0)-(rep.fonds||0));
   const split=[["Aktien",rep.aktien||0],["Anleihen",rep.anleihen||0],["Fonds (ohne Durchblick)",rep.fonds||0],["Liquidität/Sonstiges",rest]].filter(([,v])=>v>0.05);
@@ -2282,13 +2286,15 @@ function depSame(a, b){
   if(!a||!b) return false;
   if(a.isin&&b.isin&&(a.isin===b.isin||isinDist(a.isin,b.isin)<1)) return true;
   if(a.amt>0&&b.amt>0&&Math.abs(a.amt-b.amt)<1&&(!a.qty||!b.qty||a.qty===b.qty)) return true;
+  const F=(D.fonds&&D.fonds.fonds)||[], fo=i=>i&&F.find(x=>(x.isins||[]).includes(i)), ca=fo(a.isin), cb=fo(b.isin);  // derselbe Fonds, andere Tranche gelesen
+  if(ca&&cb&&ca===cb&&!(a.ok&&b.ok&&a.qty&&b.qty&&a.qty!==b.qty)) return true;
   return false;
 }
 function depDedupe(rows){
   const out=[], K=catIdx();
   rows.forEach(b=>{ const a=out.find(r=>depSame(r,b)||(r.isin&&r.isin===b.isin));
     if(!a){ out.push(b); return; }
-    if((!a.amt&&b.amt)||(!a.ok&&b.ok)){ a.amt=b.amt; a.amt0=b.amt0; a.kurs=b.kurs; a.ok=b.ok; a.kursCalc=b.kursCalc; a.qty=b.qty; a.unit=b.unit; }
+    if((!a.amt&&b.amt)||(!a.ok&&b.ok)||(a.ok===b.ok&&b.amt>a.amt*3)){ a.amt=b.amt; a.amt0=b.amt0; a.kurs=b.kurs; a.ok=b.ok; a.kursCalc=b.kursCalc; a.qty=b.qty; a.unit=b.unit; a.einst=b.einst; a.gv=b.gv; }
     if(b.isin&&(!a.isin||(!K.has(a.isin)&&K.has(b.isin)))){ a.isin=b.isin; a.name=b.name; a.kat=b.kat; a.katAuto=b.katAuto; }
     ["einst","gv","stz","lz","kupon","pk","kd","qty","unit","bp"].forEach(k=>{ if(a[k]==null&&b[k]!=null) a[k]=b[k]; }); });
   return out.filter(r=>r.amt>0||!out.some(x=>x!==r&&x.isin&&x.isin===r.isin));
@@ -2369,6 +2375,7 @@ function depResolve(r){
   const f = (isin && F.find(x=>x.isins.includes(isin) || ((HMd["F:"+x.name]||{}).tranchen||[]).includes(isin))) || fundByName(r.name);
   const fr = f && D.holdings && D.holdings.meta && D.holdings.meta["F:"+f.name];
   if(f && fr) return {typ:"Fonds", label:f.name, aktien:fr.aktien, proxy:fr.n?"F:"+f.name:null, cls:fr.anleihen>5?"Anleihen":"Geldmarkt/Liquidität", kag:f.kag, bericht:fr.stichtag};
+  if(f&&f.kat==="Misch"&&f.aktien!=null) return {typ:"Fonds", label:f.name, aktien:f.aktien, cls:"Anleihen", kag:f.kag, fsStand:(f.fs&&f.fs.stand)||"Vorgabe"};  // Aufteilung laut Factsheet, solange kein Bericht da ist
   if(f) return f.kat==="Misch" ? {typ:"Fonds", label:f.name, aktien:null, misch:true, kag:f.kag}
     : {typ:"Fonds", label:f.name, aktien:f.kat==="Aktien"?100:0, proxy:null, cls:f.kat==="Anleihen"?"Anleihen":f.kat==="Geldmarkt"?"Geldmarkt/Liquidität":f.kat==="Rohstoffe"?"Rohstoffe/Gold":"Sonstiges", kag:f.kag, ohne:true};
   const z = isin && zertBy(isin);
@@ -2941,7 +2948,7 @@ V.DEP = async () => {
       <td class="l"><input data-f="name" data-i="${i}" value="${esc(r.name)}" placeholder="Name oder ISIN tippen – Auswahl aus der Liste" style="width:220px"></td>
       <td><input data-f="amt" data-i="${i}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right"></td>${depScen?`<td><input data-sa="${i}" type="number" step="0.01" value="${depScen.amt[i]!=null?depScen.amt[i]:(r.amt||"")}" style="width:110px;text-align:right;border-color:var(--amber)"></td>`:""}
       <td class="l">${R.typ==="unbekannt"?katOpts(r):`<span class="chip" style="color:${R.typ==="Aktie"?"var(--blue)":R.typ==="ETF"?"var(--amber)":R.typ==="Zertifikat"?"var(--violet,#b48cff)":R.typ==="Anleihe"?"var(--cyan,#4fd1c5)":"var(--up)"}">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${R.typ==="Zuordnung"?" "+katOpts(r)+(r.katAuto?' <span class="dim" style="font-size:11px" title="Aus Bezeichnung bzw. Handelsplatz geschätzt – bitte prüfen">vermutet</span>':""):""}${depOpenLink(R,"r"+i)}`}${depRowInfo(r,R)}</td>
-      <td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}${R.bericht?` <span title="laut Fondsbericht per ${esc(R.bericht)}">· Bestand ${esc(R.bericht)}</span>`:R.misch?' <span class="dim" title="Kein Bericht – Aufteilung Aktien/Anleihen unbekannt">· kein Bestand</span>':R.ohne?' <span class="dim" title="Kein Bericht – Einzeltitel unbekannt">· ohne Durchblick</span>':""}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-del="${i}" style="color:var(--dn)">✕</a></td></tr>${depOpenRow(R,r,"r"+i,depScen?8:7)}`; }).join("")}
+      <td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}${R.bericht?` <span title="laut Fondsbericht per ${esc(R.bericht)}">· Bestand ${esc(R.bericht)}</span>`:R.fsStand?` <span title="Aktienquote laut Factsheet – kein Bericht mit Einzeltiteln">· Factsheet ${esc(R.fsStand)}</span>`:R.misch?' <span class="dim" title="Kein Bericht – Aufteilung Aktien/Anleihen unbekannt">· kein Bestand</span>':R.ohne?' <span class="dim" title="Kein Bericht – Einzeltitel unbekannt">· ohne Durchblick</span>':""}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-del="${i}" style="color:var(--dn)">✕</a></td></tr>${depOpenRow(R,r,"r"+i,depScen?8:7)}`; }).join("")}
     ${depScen?depScen.add.map((r,j)=>{ const R=depResolve(r); return `<tr style="background:var(--hl)"><td class="l"><input data-sf="isin" data-j="${j}" autocomplete="off" value="${esc(r.isin)}" placeholder="ISIN" style="width:130px;font-family:var(--mono)"></td>
       <td class="l"><input data-sf="name" data-j="${j}" autocomplete="off" value="${esc(r.name)}" placeholder="Wertpapier suchen (Name, ISIN, Typ) …" style="width:300px"></td><td class="dim">–</td>
       <td><input data-sf="amt" data-j="${j}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right;border-color:var(--amber)"></td>
