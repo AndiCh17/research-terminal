@@ -2494,7 +2494,7 @@ def pos_kind(it: dict) -> str:
     g = it.get("grp") or ""
     if re.search(r"zertifikat|fonds|ETF|Investmentanteil|fund|investment certificate", g, re.I):
         return "fonds"
-    if re.search(r"Aktie|ADR|GDR|REIT|Partizipation|Genuss|Equit|Share", g, re.I):
+    if re.search(r"Aktie|ADR|GDR|REIT|Partizipation|Participation|P-Note|Genuss|Equit|Share", g, re.I):  # Participation notes = aktiengebundene Papiere (z. B. Indien) – keine Anleihen
         return "aktie"
     return "anleihe"
 
