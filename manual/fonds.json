@@ -1534,6 +1534,39 @@
     "LU1038809395": "R T",
     "LU0952573482": "R A"
    }
+  },
+  {
+   "name": "Raiffeisen Laufzeitfonds Gewinnfreibetrag 2031",
+   "kag": "Raiffeisen KAG",
+   "kat": "Anleihen",
+   "aktien": 0,
+   "region": "Global",
+   "isins": [
+    "AT0000A3W5F3",
+    "AT0000A3W5G1"
+   ],
+   "tranchen": {
+    "AT0000A3W5F3": "R T",
+    "AT0000A3W5G1": "R A"
+   },
+   "match": "Laufzeitfonds Gewinnfreibetrag 2031",
+   "laufzeit_bis": 2031,
+   "laufzeit_ende": "2031-02-27",
+   "auflage": "2026-12-16",
+   "zeichnung": "16.11.–14.12.2026 (Order bis 29.12.2026)",
+   "gebuehr": {
+    "R": 0.4
+   },
+   "gebuehr_quelle": "Produktblatt (laufende Kosten 0,57 %)",
+   "lfd_kosten": 0.57,
+   "ind": {
+    "y": 4.65,
+    "rating": "BBB",
+    "emittenten": 137,
+    "stand": "01.12.2026",
+    "src": "Produktblatt KAG – Beispielportfolio vor Auflage",
+    "mix": "ca. 70 % Unternehmens-, 30 % Staatsanleihen"
+   }
   }
  ],
  "hinweis": "Bestände nur aus Fondsberichten; keine Näherung über ETFs. 'aktien' nur als Kategorie-Info (Aktien=100, Anleihen/Geldmarkt=0, Misch=unbekannt)."

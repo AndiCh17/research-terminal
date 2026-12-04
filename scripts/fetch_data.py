@@ -1415,6 +1415,9 @@ def build_bank_bonds():
             for isin in re.findall(r"\b([A-Z]{2}[A-Z0-9]{9}[0-9])\b", ln):
                 if isin_ok(isin) and isin not in found:
                     txt = " ".join(lines[k:k + 2]) if len(ln) < 20 else ln
+                    if src.get("bez_davor"):  # Wiener-Börse-Prospektliste: Bezeichnung steht vor der ISIN, dazwischen „(pdf-file …)“
+                        txt = next((x for x in reversed(lines[max(0, k - 10):k]) if len(x) > 25 and not x.startswith("(pdf")
+                                    and not re.search(r"[A-Z]{2}[A-Z0-9]{9}\d", x)), "")
                     found[isin] = {"isin": isin, "emittent": src.get("emittent"), "art": src.get("art", "Bankanleihe"),
                                    "bez": re.sub(r"\s+", " ", txt)[:160], "quelle": src["url"]}
     for e in extra:
@@ -1429,9 +1432,9 @@ def build_bank_bonds():
             continue  # z. B. Fonds oder Aktien auf derselben Seite
         kup, fae = parse_bond_ticker(f.get("ticker"))
         if kup is None:
-            m = re.search(r"(\d{1,2}(?:,\d{1,3})?)\s?%", r.get("bez", ""))
+            m = re.search(r"(\d{1,2}(?:[,.]\d{1,3})?)\s?(?:%|per cent)", r.get("bez", ""))
             kup = float(m.group(1).replace(",", ".")) if m else None
-        stufen = bool(re.search(r"Stufenzins|\d\s?%\s?-\s?\d", r.get("bez", "")))
+        stufen = bool(re.search(r"Stufenzins|Step-Up|\d\s?%\s?-\s?\d", r.get("bez", "")))
         var = bool(re.search(r"[Vv]ario|[Vv]ariabel", r.get("bez", "")))
         if fae and fae < NOW.strftime("%Y-%m-%d"):
             continue  # bereits getilgt

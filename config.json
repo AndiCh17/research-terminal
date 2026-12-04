@@ -354,6 +354,12 @@
       "emittent": "RLB NÖ-Wien",
       "art": "Bankanleihe",
       "url": "https://www.raiffeisen.at/noew/im-thayatal/de/privatkunden/anlegen/aktuelle-anleihen-der-rlb.html"
+    },
+    {
+      "emittent": "Raiffeisen Bank International",
+      "art": "Bankanleihe",
+      "bez_davor": true,
+      "url": "https://www.wienerborse.at/en/listing/debt-securities/listed/prospectus/raiffeisen-bank-international-ag/"
     }
   ],
   "zertifikate_extra": [
