@@ -1441,7 +1441,7 @@ def build_bank_bonds():
         rows.append({**r, "name": f.get("name") or r.get("emittent"), "ticker": f.get("ticker"), "kupon": kup, "faellig": fae,
                      "stufen": stufen, "variabel": var, "boerse": f.get("boerse"),
                      "wohnbau": "Wohnbau" in (r.get("art") or "") or "WOHNBAU" in (f.get("name") or "").upper()})
-    save(DATA / "anleihen.json", {"updated": NOW.isoformat(), "rows": sorted(rows, key=lambda x: (x.get("emittent") or "", x.get("faellig") or ""))})
+    save(DATA / "anleihen.json", {"updated": NOW.isoformat(), "quellen": [q["url"] for q in srcs], "rows": sorted(rows, key=lambda x: (x.get("emittent") or "", x.get("faellig") or ""))})
     log(f"Anleihen (Bank/Wohnbau): {len(rows)} aus {len(srcs)} Quellen, {sum(1 for r in rows if r['faellig'])} mit Fälligkeit")
 
 
@@ -4454,7 +4454,7 @@ def main():
     safe(build_bonds, None, "Bundesanleihen")
     if MODE == "nightly" or not (DATA / "zertifikate.json").exists():
         safe(build_certificates, None, "Zertifikate")
-    new_src = {q["url"] for q in CFG.get("anleihen_quellen", [])} - {r.get("quelle") for r in (load(DATA / "anleihen.json") or {}).get("rows", [])}
+    new_src = {q["url"] for q in CFG.get("anleihen_quellen", [])} - set((load(DATA / "anleihen.json") or {}).get("quellen") or [r.get("quelle") for r in (load(DATA / "anleihen.json") or {}).get("rows", [])])
     if MODE == "nightly" or not (DATA / "anleihen.json").exists() or new_src:  # neue Emittenten-Quelle sofort laden
         safe(build_bank_bonds, None, "Bank-/Wohnbauanleihen")
     safe(build_etfs, None, "ETFs")
