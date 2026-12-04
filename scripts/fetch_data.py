@@ -4454,7 +4454,8 @@ def main():
     safe(build_bonds, None, "Bundesanleihen")
     if MODE == "nightly" or not (DATA / "zertifikate.json").exists():
         safe(build_certificates, None, "Zertifikate")
-    if MODE == "nightly" or not (DATA / "anleihen.json").exists():
+    new_src = {q["url"] for q in CFG.get("anleihen_quellen", [])} - {r.get("quelle") for r in (load(DATA / "anleihen.json") or {}).get("rows", [])}
+    if MODE == "nightly" or not (DATA / "anleihen.json").exists() or new_src:  # neue Emittenten-Quelle sofort laden
         safe(build_bank_bonds, None, "Bank-/Wohnbauanleihen")
     safe(build_etfs, None, "ETFs")
     if MODE == "nightly" or not set(CFG.get("long_indices", {})) <= set((load(DATA / "long.json") or {}).get("series", {})):
