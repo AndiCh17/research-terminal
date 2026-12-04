@@ -2167,8 +2167,8 @@ function isinFix(w){
   const cc=c.slice(0,2).replace(/0/g,"O").replace(/1/g,"I"); if(!ISIN_CC.has(cc)) return null;
   const x=cc+c.slice(2,11)+c[11].replace(/[OQD]/,"0").replace(/[IL]/,"1").replace("S","5").replace("B","8").replace("Z","2").replace("G","6");
   if((x.slice(2,11).match(/[0-9OQD]/g)||[]).length<4) return null;  // ISINs bestehen überwiegend aus Ziffern
+  { const y=x.slice(0,2)+x.slice(2,11).replace(/^[OQD0]+/,m=>"0".repeat(m.length))+x[11]; if(y!==x&&isinOk(y)) return y; } // „ATOOOOA3AWM3“: Nullen als O gelesen (vor der Prüfziffer – „ATOOOOAPOST4“ besteht sie zufällig auch)
   if(isinOk(x)) return x;
-  { const y=x.slice(0,2)+x.slice(2,11).replace(/[OQD]/g,"0")+x[11]; if(y!==x&&isinOk(y)) return y; } // „ATOOOOA3AWM3“: Nullen als O gelesen
   // wenige Zeichen tauschen, zuerst Buchstabe→Ziffer, dann Ziffer→Buchstabe; höchstens 3 Änderungen
   const amb=[]; for(let i=2;i<11;i++) if(OCR_ALT[x[i]]) amb.push(i);
   const cand=[]; for(let m=1;m<(1<<Math.min(amb.length,10));m++){ const bits=amb.filter((_,j)=>m&(1<<j)); if(bits.length>3) continue;
@@ -2244,30 +2244,39 @@ function depExtract(blk, amt){
   const lz=all.match(/aufzeitende[:\s]*(\d\d)\.(\d\d)\.(\d{4})/i); if(lz) o.lz=`${lz[3]}-${lz[2]}-${lz[1]}`;
   const kp=all.match(/verzinsung[:\s]*(\d{1,2}[,.]\d{1,4})\s*%/i); if(kp) o.kupon=parseFloat(kp[1].replace(",","."));
   const pk=all.match(/einstufung[:\s]*([1-7])\b/i); if(pk) o.pk=+pk[1];
+  const bp=/WIENER\s*B(OE|Ö)RSE/i.test(all)?"VI":/XETRA|FRANKFURT/i.test(all)?"DE":/NASDAQ|NYSE/i.test(all)?"US":null; if(bp) o.bp=bp;
   const kd=[...all.matchAll(/\b(\d\d)\.(\d\d)\.(20\d\d)\b/g)].map(m=>`${m[3]}-${m[2]}-${m[1]}`).find(d=>d!==o.lz); if(kd) o.kd=kd;
   // Stückzinsen: Betrag hinter dem Wort bzw. in der Folgezeile
-  const si=blk.findIndex(L=>/St[üu]ckzins/i.test(L));
-  if(si>=0){ for(const L of [blk[si].split(/St[üu]ckzins\w*/i)[1]||"", blk[si+1]||"", blk[si+2]||""]){ const m=(L.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.%])/g)||[]).map(parseNum).filter(v=>v>0&&(!amt||v<amt*0.25)); if(m.length){ o.stz=m[0]; break; } } }
-  if(!o.qty) return o;
+  const stzOf=A=>{ const si=blk.findIndex(L=>/St[üu]ckzins/i.test(L));
+    if(si>=0){ for(const L of [blk[si].split(/St[üu]ckzins\w*/i)[1]||"", blk[si+1]||"", blk[si+2]||""]){ const m=(L.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.%])/g)||[]).map(parseNum).filter(v=>v>0&&(!A||v<A*0.25)); if(m.length){ o.stz=m[0]; break; } } } };
+  if(!o.qty){ stzOf(amt); return o; }
   const f=o.unit==="NOM"?0.01:1;
   const money=[...new Set((all.match(/-?\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.%])/g)||[]).map(x=>Math.abs(parseNum(x))))].filter(v=>v>0);
-  const cand=[...new Set((all.replace(/\b\d\d\.\d\d\.20\d\d\b|\b\d\d:\d\d\b/g," ").match(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+,\d{2,4}|\d{1,4}[.,]\d{2,4})(?![\d.,]|\s*%)/g)||[]).map(x=>/^\d{1,4}\.\d{2,4}$/.test(x)?+x:parseNum(x)))].filter(v=>v>0&&v!==o.qty);
+  const clean=all.replace(/\b\d\d\.\d\d\.20\d\d\b|\b\d\d:\d\d\b/g,m=>" ".repeat(m.length)), pos={};
+  const cand=[...new Set([...clean.matchAll(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+,\d{2,4}|\d{1,4}[.,]\d{2,4})(?![\d.,]|\s*%)/g)].map(m=>{ const v=/^\d{1,4}\.\d{2,4}$/.test(m[0])?+m[0]:parseNum(m[0]); if(pos[v]==null) pos[v]=m.index; return v; }))].filter(v=>v>0&&v!==o.qty);
   // Kurswert und Kurs gegenseitig prüfen: größter Betrag, zu dem ein Kurs passt
   let kw=null, ku=null;
   const okP=c=>o.unit!=="NOM"||(c>=5&&c<=400);  // Anleihen/Zertifikate notieren in % – Kurse um 100
   for(const m of [...money].sort((a,b)=>b-a)){ const c=cand.find(c=>c!==m&&okP(c)&&Math.abs(o.qty*c*f-m)/m<0.003); if(c){ kw=m; ku=c; break; } }
+  if(!kw){ // Kurswert unleserlich: Kaufkurs und aktueller Kurs aus dem Gewinn/Verlust (Stück bzw. Nominale × Kursdifferenz)
+    const P=cand.filter(okP);
+    outer: for(const g of money) for(const a of P) for(const b of P){ if(a>=b) continue;
+      if(Math.abs(o.qty*f*(b-a)-g)<=Math.max(3,g*0.003)){
+        const neg=new RegExp("-\\s?"+fmt(g,2).replace(/\./g,"\\.")).test(all), posi=new RegExp("\\+\\s?"+fmt(g,2).replace(/\./g,"\\.")).test(all);
+        const cur=neg?a:posi?b:(pos[a]>pos[b]?a:b);
+        o.amt=Math.round(o.qty*cur*f*100)/100; o.kurs=cur; o.einst=cur===a?b:a; o.gv=Math.round((cur-o.einst)*o.qty*f*100)/100; o.ok=true; o.amtCalc=true; stzOf(o.amt); return o; } } }
   if(kw){ o.amt=kw; o.kurs=ku; o.ok=true; } else if(amt&&okP(amt/(o.qty*f))){ o.kurs=Math.round(amt/(o.qty*f)*100)/100; o.kursCalc=true; o.ok=true; }
   const A=o.amt||amt;
   if(A&&o.kurs){ // Einstandskurs: Kurswert − Stück × Einstand = ausgewiesener Gewinn/Verlust
     for(const e of cand){ if(e===o.kurs||e===A||Math.abs(e/o.kurs-1)>0.95) continue; const d=A-o.qty*e*f;
       if(money.some(g=>g!==A&&Math.abs(Math.abs(d)-g)<=Math.max(3,A*0.002))){ o.einst=e; o.gv=Math.round(d*100)/100; break; } } }
-  return o;
+  stzOf(A); return o;
 }
 function parseDepot(text){
   const lines=String(text).split(/\r?\n/).map(l=>l.replace(/[|]/g," ").trim()).filter(Boolean), out=[];
   // ISIN in einer Zeile: hinterlegte Wertpapiere haben Vorrang; eine nur per Prüfziffer „passende“ ISIN gilt nur ohne O (sonst meist verlesene Nullen)
   const isinIn = L => { const ws=L.split(/[\s;,\t:·•]+/).filter(Boolean), K=catIdx(); let fb=null;
-    for(const w of ws){ const x=isinFix(w); if(x){ if(K.has(x)) return x; if(!fb&&!/O/.test(x.slice(2))) fb=x; } }
+    for(const w of ws){ const x=isinFix(w); if(x){ if(K.has(x)) return x; if(!fb&&!/O/.test(x.slice(2,6))) fb=x; } }
     for(const w of ws){ const x=isinNear(w); if(x) return x; }
     for(let i=0;i<ws.length;i++) for(let k=2;k<=3&&i+k<=ws.length;k++){ const j=ws.slice(i,i+k).join(""); if(j.length>=11&&j.length<=14){ const x=isinFix(j); if(x&&K.has(x)) return x; const y=isinNear(j); if(y) return y; } } // ISIN durch Leerzeichen zerrissen
     return fb; };
@@ -2334,8 +2343,9 @@ function depResolve(r){
   let bd = (isin && bondBy(isin)) || (!etf && bondFromName(r.name)) || bondFromDepot(r);
   if(bd) bd=bondWithDepot(bd, r);
   if(bd) return {typ:"Anleihe", label:`${bd.name||bd.emittent||""}${bd.kupon!=null?" · "+fmt(bd.kupon,2)+" %":""}${bd.faellig?" · bis "+bd.faellig.slice(0,4):""}`, aktien:0, cls:bd.wohnbau?"Anleihen (Wohnbau)":"Anleihen", bond:bd};
-  const sym = isin && D.holdings && D.holdings.isin && D.holdings.isin[isin];
-  const row = sym && D.universe && D.universe.rows.find(x=>x.s===sym);
+  const U=(D.universe&&D.universe.rows)||[];
+  const sym = (isin && D.holdings && D.holdings.isin && D.holdings.isin[isin]) || (isin && (U.find(x=>x.i===isin)||{}).s);
+  const row = (sym && U.find(x=>x.s===sym)) || ((!isin||r.unit==="STK") && stockByName(r));
   if(row) return {typ:"Aktie", label:row.n, aktien:100, sym, row};
   if(r.kat && DEP_KAT[r.kat]) return {typ:"Zuordnung", label:r.kat, ...DEP_KAT[r.kat]};
   return {typ:"unbekannt", label:"bitte Kategorie wählen", aktien:null};
@@ -2354,6 +2364,17 @@ function depRowInfo(r, R){
   const z=R&&R.zert; if(z&&z.kursDepot&&z.maxp!=null) parts.push(`max. ${fmt(z.maxp,2)} % p.a. zum Depotkurs`);
   if(r.pk) parts.push(`<span title="Produkteinstufung laut Auszug">PE ${r.pk}</span>`);
   return parts.length?`<div class="dim" style="font-size:10.5px;margin-top:3px;line-height:1.45;white-space:normal;min-width:340px;max-width:560px">${parts.join(" · ")}${stale?' <span title="Betrag von Hand geändert – Kurs aus dem Auszug nicht mehr verwendet">· Betrag geändert</span>':""}</div>`:"";
+}
+/* Aktie über die Bezeichnung im Auszug („POST AG AKT.O.N.“) und den Handelsplatz finden, wenn die ISIN unbekannt ist */
+function stockByName(r){
+  if(r.unit&&r.unit!=="STK") return null;
+  const stop=/^(ag|akt|aktie|aktien|o|n|on|st|inh|na|namens|vz|stamm|se|nv|sa|plc|inc|corp|co|the|group|holding|holdings|kgaa|a|b)$/;
+  const tok=t=>normName(t).split(" ").filter(w=>w.length>=3&&!stop.test(w)&&!/^\d+$/.test(w));
+  const q=tok(depName(r.name||r.ocr||"")); if(!q.length) return null;
+  const U=(D.universe&&D.universe.rows)||[], suf=r.bp==="VI"?/\.VI$/:r.bp==="DE"?/\.DE$/:r.bp==="US"?/^[A-Z.\-]+$/:null;
+  let hits=U.filter(x=>{ const t=tok(x.n||""); return q.every(w=>t.includes(w)); });
+  if(hits.length>1&&suf){ const h=hits.filter(x=>suf.test(x.s)); if(h.length) hits=h; }
+  return hits.length===1?hits[0]:null;
 }
 function depCost(R){ // laufende Kosten p.a. in %: ETF-TER bzw. Verwaltungsgebühr laut Fondsbericht; Einzelaktien 0
   if(R.typ==="Aktie") return 0;
@@ -2802,6 +2823,7 @@ function depCatalog(){
   ((D.bonds&&D.bonds.rows)||[]).forEach(b=>add(b.isin,b.name,"Staatsanleihe AT"+(b.kupon!=null?` · ${fmt(b.kupon,2)} %`:"")));
   const urow=new Map(((D.universe&&D.universe.rows)||[]).map(r=>[r.s,r]));
   Object.entries((D.holdings&&D.holdings.isin)||{}).forEach(([i,sym])=>{ const r=urow.get(sym); if(r) add(i,`${r.n||sym} (${sym})`,"Aktie"); });
+  urow.forEach((r,sym)=>{ if(r.i) add(r.i,`${r.n||sym} (${sym})`,"Aktie"); });
   return (_depCat=out);
 }
 const depCatLabel=c=>`${c.n} · ${c.t} · ${c.isin}`;
