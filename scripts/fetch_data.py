@@ -1764,6 +1764,70 @@ def parse_rcm_factsheet(pdf: bytes) -> dict:
         "stand": st.group(1) if st else None}.items() if v is not None}
 
 
+AMUNDI_FS = "https://www.amundi.com/dl/inline/monthly-factsheet/{isin}/DEU/AUT/RETAIL/AMUNDI"
+
+
+def parse_amundi_factsheet(pdf: bytes) -> dict:
+    """Monats-Factsheet der Amundi Austria: Stichtag, Aufteilung (Aktien/Anleihen/Geldmarkt), Duration, Rendite, Ø Rating.
+    Duration und Rendite beziehen sich dort auf das Gesamtportfolio – für den Anleihenteil durch dessen Anteil geteilt."""
+    import pdfplumber
+    with pdfplumber.open(io.BytesIO(pdf)) as doc:
+        txt = "\n".join((pg.extract_text() or "") for pg in doc.pages[:4])
+    num = lambda x: float(x.replace(".", "").replace(",", "."))
+    o = {}
+    m = re.search(r"Anzeige\s*\n?\s*(\d\d)/(\d\d)/(20\d\d)", txt)
+    if m:
+        o["stand"] = f"{m.group(1)}.{m.group(2)}.{m.group(3)}"
+    m = re.search(r"(?<!Modifizierte )Duration\s*¹?\s+(-?\d+,\d+)", txt); dur = num(m.group(1)) if m else None
+    m = re.search(r"Rendite\s+(-?\d+,\d+)\s?%", txt); ytm = num(m.group(1)) if m else None
+    m = re.search(r"Durchschnittsrating\s+([A-D]{1,3}[+-]?)", txt)
+    if m:
+        o["rating"] = m.group(1)
+    # Aufteilung: Prozentwerte stehen vor den Beschriftungen („78,00 % 22,61 % -0,60 % Aktienanteil Anleihenanteil Geldmarkt …“)
+    m = re.search(r"((?:-?\d+,\d+ %\s*){2,4})\s*Aktienanteil\s*Anleihenanteil", txt)
+    if m:
+        v = [num(x) for x in re.findall(r"-?\d+,\d+", m.group(1))]
+        o["aktien"], o["anleihen"] = v[0], v[1]
+    else:
+        for k, lab in (("aktien", "Aktienanteil"), ("anleihen", "Anleihenanteil")):
+            m = re.search(lab + r"\s+(-?\d+,\d+)\s?%", txt)
+            if m:
+                o[k] = num(m.group(1))
+    anl = (o.get("anleihen") or 0) / 100
+    if dur is not None:
+        o["d_fonds"] = dur
+    if ytm is not None:
+        o["y_fonds"] = ytm
+    if anl > 0.9 or not o.get("aktien"):  # reiner Anleihenfonds: Kennzahlen gelten direkt
+        o["d"], o["y"] = dur, ytm
+    elif anl >= 0.1 and dur is not None:
+        o["d"] = round(dur / anl, 2)
+        o["y"] = round(ytm / anl, 2) if ytm is not None else None
+    return o
+
+
+def amundi_factsheets(fonds: list[dict]) -> dict:
+    cache = load(DATA / "amundi_factsheets.json") or {}
+    for f in fonds:
+        if "Amundi" not in (f.get("kag") or "") or not f.get("isins"):
+            continue
+        c = cache.get(f["name"]) or {}
+        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).days < 7:
+            continue
+        isin = f["isins"][0]
+        try:
+            r = HTTP.get(AMUNDI_FS.format(isin=isin), timeout=60)
+            if r.status_code == 200 and r.content[:4] == b"%PDF":
+                o = parse_amundi_factsheet(r.content)
+                if o.get("stand"):
+                    c = {**o, "url": AMUNDI_FS.format(isin=isin), "src": "Factsheet Amundi" + (" (auf den Anleihenteil umgerechnet)" if o.get("aktien") else "")}
+        except Exception as ex:
+            log(f"  Amundi-Factsheet {f['name']}: {ex}")
+        cache[f["name"]] = {**c, "checked": NOW.isoformat()}
+    save(DATA / "amundi_factsheets.json", cache, quiet=True)
+    return cache
+
+
 def rcm_factsheets(fonds: list[dict]) -> dict:
     """Kennzahlen der Raiffeisen-Anleihen- und Mischfonds aus den öffentlichen Factsheet-Kopien (finanzfluss.de, Original der KAG):
     je Fonds die Tranche mit dem jüngsten Stichtag; wöchentlich geprüft."""
@@ -1912,6 +1976,7 @@ def build_funds():
     w5 = history_block(tick, period="max", interval="1wk") if tick else {}  # gesamte Historie (Drawdown), Chart auf 5 J. gekürzt
     sheets = safe(lambda: kepler_sheets(fonds, reps), {}, "KEPLER-Produktblätter") or {}
     rfs = safe(lambda: rcm_factsheets(fonds), {}, "Raiffeisen-Factsheets") or {}
+    rfs.update({k: v for k, v in (safe(lambda: amundi_factsheets(fonds), {}, "Amundi-Factsheets") or {}).items() if v.get("stand")})
     # KEPLER-Rechenwerte aus den Produktblättern sammeln (tagesaktuell) – ergänzen Yahoo, wo dort Kurse fehlen oder hängen
     kn = load(DATA / "kepler_nav.json") or {}
     for ps in sheets.values():
@@ -1929,6 +1994,8 @@ def build_funds():
         fs_ = rfs.get(f["name"])
         if fs_ and fs_.get("stand"):
             f["fs"] = {k: v for k, v in fs_.items() if k != "checked"}
+            if fs_.get("aktien") is not None and f.get("aktien") is None:  # Aktienquote laut Factsheet, solange kein Bericht da ist
+                f["aktien"] = round(fs_["aktien"])
         y = syms.get(f["name"]) or {}
         c, w, src = (d1.get(y["sym"]), w5.get(y["sym"]), "Yahoo") if y.get("sym") else (None, None, None)
         if f.get("kag") == "KEPLER-FONDS KAG" and ps and ps.get("preise"):

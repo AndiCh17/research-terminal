@@ -1327,7 +1327,7 @@ function fundBond(f, rep){
   const fs=f&&f.fs;
   if(fs&&fs.d!=null){ // Monats-Factsheet der Raiffeisen KAG (Kennzahlen des Anleihenteils) – Rendite mit der Zinsbewegung seit dem Stichtag fortgeschrieben
     const sh=yieldShift(fs.stand), adj=sh&&Math.abs(sh.dy)>=0.05;
-    return {y:fs.y!=null&&adj?fs.y+sh.dy:fs.y, y0:fs.y, d:fs.d, rlz:fs.rlz, kupon:fs.kupon, src:adj?"Factsheet KAG (zinsangepasst)":"Factsheet KAG", stand:fs.stand, url:fs.url, shift:adj?sh:null}; }
+    return {y:fs.y!=null&&adj?fs.y+sh.dy:fs.y, y0:fs.y, d:fs.d, rlz:fs.rlz, kupon:fs.kupon, src:(fs.src||"Factsheet KAG")+(adj?" – zinsangepasst":""), stand:fs.stand, url:fs.url, shift:adj?sh:null}; }
   const ind=f&&f.ind; // neuer Laufzeitfonds vor Auflage: Beispielportfolio laut Produktblatt, Duration aus der Laufzeit geschätzt
   if(ind&&ind.y!=null&&!(b&&b.d!=null)){ const T=f.laufzeit_ende?yrsTo(f.laufzeit_ende):null;
     return {y:ind.y, y0:ind.y, d:ind.d!=null?ind.d:(T>0?Math.round(T*0.9*10)/10:null), rlz:T, src:ind.src||"Produktblatt (Beispielportfolio)", stand:ind.stand, est:true}; }
