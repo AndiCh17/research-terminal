@@ -1811,7 +1811,8 @@ def amundi_factsheets(fonds: list[dict]) -> dict:
         if "Amundi" not in (f.get("kag") or "") or not f.get("isins"):
             continue
         c = cache.get(f["name"]) or {}
-        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).days < 7:
+        age = (NOW - datetime.fromisoformat(c["checked"])).total_seconds() / 3600 if c.get("checked") else 1e9
+        if age < (168 if c.get("stand") else 1):  # mit Daten wöchentlich, ohne Daten (Fehler) nach einer Stunde erneut
             continue
         isin = f["isins"][0]
         try:
@@ -1824,6 +1825,7 @@ def amundi_factsheets(fonds: list[dict]) -> dict:
             log(f"  Amundi-Factsheet {f['name']}: {ex}")
         cache[f["name"]] = {**c, "checked": NOW.isoformat()}
     save(DATA / "amundi_factsheets.json", cache, quiet=True)
+    log(f"  Amundi-Factsheets: {sum(1 for v in cache.values() if v.get('stand'))} mit Kennzahlen")
     return cache
 
 

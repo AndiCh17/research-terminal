@@ -2208,12 +2208,25 @@ function isinNear(w){ // ISIN-ähnliches Wort → nächstgelegene hinterlegte IS
 }
 const catToks=s=>new Set(normName(s).split(" ").filter(w=>w.length>1&&!/^(fonds|fund|ag|se|plc|inc|kag|the|und|of|r|a|t|v|vt|eur)$/.test(w)));
 let _catTok=null;
+/* Abkürzung im Auszug: „GLDIV“ ⊂ „globaldividend“ (gleicher Anfangsbuchstabe, Buchstaben in Reihenfolge) */
+function abbrOf(u, w){ if(u.length<4||w.length<=u.length||u[0]!==w[0]) return false; let i=0; for(const ch of w){ if(ch===u[i]) i++; if(i===u.length) return true; } return false; }
+/* Unbekannte, gültig gelesene ISIN: um ein Zeichen verlesen (9↔0 …) und die Bezeichnung passt zu einem bekannten Papier → dieses nehmen */
+function isinByNameNear(isin, name){
+  if(!isin||catIdx().has(isin)) return null;
+  const q=catToks(name); if(q.size<2) return null; const Q=[...q];
+  const hit=w=>q.has(w)||Q.some(u=>Math.min(u.length,w.length)>=3&&(w.startsWith(u)||u.startsWith(w)||abbrOf(u,w)));
+  let best=null, bs=0;
+  const cands=[...depCatalog(), ...((D.fonds&&D.fonds.fonds)||[]).flatMap(f=>(f.isins||[]).map(i=>({isin:i, n:f.name, t:"Fonds"})))];  // auch alle Tranchen
+  cands.forEach(c=>{ if(isinDist(isin,c.isin)>1) return; const t=catToks(c.n.replace(/\([A-Z0-9.\-]+\)$/,"")); let k=0; t.forEach(w=>{ if(hit(w)) k++; });
+    if(k>=2&&k>bs){ bs=k; best=c; } });
+  return best;
+}
 function fundTrLab(isin){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>(x.isins||[]).includes(isin)); return (f&&f.tranchen&&f.tranchen[isin])||(f&&f.nav_isin===isin&&f.nav_thes?"R T":""); }  // Kursreihen-Tranche ist die (R)(T)
 function catByName(name){ // Bezeichnung → hinterlegtes Wertpapier über gemeinsame Wörter (für Auszüge ohne lesbare ISIN)
   const q=catToks(name); if(q.size<2) return null;
   if(!_catTok) _catTok=depCatalog().map(c=>[c, catToks(c.n.replace(/\([A-Z0-9.\-]+\)$/,""))]).filter(([,t])=>t.size>=2);
   let best=null, bs=0;
-  const Q=[...q], hit=w=>q.has(w)||Q.some(u=>Math.min(u.length,w.length)>=3&&(w.startsWith(u)||u.startsWith(w)));  // Abkürzungen im Auszug: „OPP.“, „AKT“, „SELECT“
+  const Q=[...q], hit=w=>q.has(w)||Q.some(u=>Math.min(u.length,w.length)>=3&&(w.startsWith(u)||u.startsWith(w)||abbrOf(u,w)));  // Abkürzungen im Auszug: „OPP.“, „AKT“, „SELECT“
   for(const [c,t] of _catTok){ let k=0; t.forEach(w=>{ if(hit(w)) k++; }); if(k<2) continue;
     const sc=k/t.size*0.75+k/q.size*0.25;
     if(sc>bs||(sc===bs&&best&&best.n===c.n&&/^R\s*T$|\(R\)\s*\(?T/.test(fundTrLab(c.isin))&&!/^R\s*T$|\(R\)\s*\(?T/.test(fundTrLab(best.isin)))){ bs=sc; best=c; } }
@@ -2304,12 +2317,15 @@ function parseDepot(text){
   // ISIN in einer Zeile: hinterlegte Wertpapiere haben Vorrang; eine nur per Prüfziffer „passende“ ISIN gilt nur ohne O (sonst meist verlesene Nullen)
   // Güte: 3 = bekannte ISIN, 2 = gültige Prüfziffer (unbekanntes Papier), 1 = an ähnliche bekannte ISIN angeglichen
   const isinQ = L => { const ws=L.split(/[\s;,\t:·•]+/).filter(Boolean), K=catIdx(); let fb=null;
-    for(const w of ws){ const x=isinFix(w); if(x){ if(K.has(x)) return [x,3]; if(!fb&&!/O/.test(x.slice(2,6))) fb=x; } }
+    const l2d=(w,x)=>{ const r=w.toUpperCase().replace(/[^A-Z0-9]/g,""); return r.length===12&&[...x].every((ch,i)=>ch===r[i]||(/\d/.test(ch)&&/[A-Z]/.test(r[i]))); };  // nur Buchstabe→Ziffer korrigiert
+    for(const w of ws){ const x=isinFix(w); if(x){ if(K.has(x)) return [x,3]; if(!fb&&!/O/.test(x.slice(2,6))&&l2d(w,x)) fb=x; } }
     // eine gültig gelesene, unbekannte ISIN nicht auf ein anderes Papier „ziehen“, wenn sich die beiden durch mehr als Verwechsler (O/0, S/5 …) unterscheiden
     const near=y=>!fb||isinDist(fb,y)<1?y:null;
     for(const w of ws){ const x=isinNear(w); if(x&&near(x)) return [x,1]; }
     for(let i=0;i<ws.length;i++) for(let k=2;k<=3&&i+k<=ws.length;k++){ const j=ws.slice(i,i+k).join(""); if(j.length>=11&&j.length<=14){ const x=isinFix(j); if(x&&K.has(x)) return [x,3]; const y=isinNear(j); if(y&&near(y)) return [y,1]; } } // ISIN durch Leerzeichen zerrissen
-    return fb?[fb,2]:null; };
+    if(fb) return [fb,2];
+    for(const w of ws){ const r=w.toUpperCase().replace(/[^A-Z0-9]/g,""); if(r.length===12&&ISIN_CC.has(r.slice(0,2))&&(r.slice(2).match(/\d/g)||[]).length>=8) return [r,0]; }  // ISIN-förmig, Prüfziffer falsch: Position nicht verlieren
+    return null; };
   const isinIn = L => (isinQ(L)||[])[0]||null;
   const seg = L => { const p=String(L).split(/\s{3,}/).filter(x=>/[A-Za-zÄÖÜäöü]{3,}/.test(depName(x))); return p.length?p[0]:L; };  // Bezeichnung = erste Spalte
   const moneyIn = L => (L.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.])|\d{1,3}(?:,\d{3})*\.\d{2}(?![\d,.])/g)||[]).map(parseNum).filter(v=>isFinite(v)&&v>0);
@@ -2324,6 +2340,7 @@ function parseDepot(text){
       let amt=money.length?Math.max(...money):0;   // Kurswert = größter Geldbetrag der Position (Kaufkurs, Änderung, Stück sind kleiner)
       const ex=depExtract(blk, amt); if(ex.amt){ amt=ex.amt; delete ex.amt; }
       const nm=blk.filter(L=>!/aufzeitende|einstufung|verzinsung|St(?:ü|u|ii|ue)ckzins/i.test(L)).map(L=>depName(seg(L))).filter(t=>/[A-Za-z]{3,}/.test(t)).sort((a,b)=>b.length-a.length)[0]||"";
+      { const nb=isinByNameNear(isin, nm); if(nb) isin=nb.isin; }
       const c=isin&&catIdx().get(isin);              // bekannte ISIN → saubere Bezeichnung aus dem Katalog
       const kat=c?"":depGuessKat(nm, blk.join(" "));
       out.push({isin, name:(c?c.n:nm).slice(0,80), amt, kat, katAuto:!!kat, ocr:nm.slice(0,80), ...ex, amt0:amt});
