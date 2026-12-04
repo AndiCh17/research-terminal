@@ -1586,6 +1586,22 @@
    "sri": 3,
    "esg": true,
    "kid": "https://www.amundi.com/dl/inline/kid-priips/AT0000A2L443/DEU/AUT"
+  },
+  {
+   "name": "Raiffeisen Laufzeitfonds ESG 2030",
+   "kag": "Raiffeisen KAG",
+   "kat": "Anleihen",
+   "aktien": 0,
+   "region": "Global",
+   "isins": [
+    "AT0000A3W5Y4"
+   ],
+   "tranchen": {
+    "AT0000A3W5Y4": "R T"
+   },
+   "match": "Laufzeitfonds ESG 2030",
+   "laufzeit_bis": 2030,
+   "laufzeit_ende": "2030-02-28"
   }
  ],
  "hinweis": "Bestände nur aus Fondsberichten; keine Näherung über ETFs. 'aktien' nur als Kategorie-Info (Aktien=100, Anleihen/Geldmarkt=0, Misch=unbekannt)."
