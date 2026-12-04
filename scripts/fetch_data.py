@@ -1770,9 +1770,8 @@ AMUNDI_FS = "https://www.amundi.com/dl/inline/monthly-factsheet/{isin}/DEU/AUT/R
 def parse_amundi_factsheet(pdf: bytes) -> dict:
     """Monats-Factsheet der Amundi Austria: Stichtag, Aufteilung (Aktien/Anleihen/Geldmarkt), Duration, Rendite, Ø Rating.
     Duration und Rendite beziehen sich dort auf das Gesamtportfolio – für den Anleihenteil durch dessen Anteil geteilt."""
-    import pdfplumber
-    with pdfplumber.open(io.BytesIO(pdf)) as doc:
-        txt = "\n".join((pg.extract_text() or "") for pg in doc.pages[:4])
+    import pypdf
+    txt = "\n".join((p.extract_text() or "") for p in pypdf.PdfReader(io.BytesIO(pdf)).pages[:4])
     num = lambda x: float(x.replace(".", "").replace(",", "."))
     o = {}
     m = re.search(r"Anzeige\s*\n?\s*(\d\d)/(\d\d)/(20\d\d)", txt)
@@ -2760,7 +2759,9 @@ def parse_any_report(pdf: bytes) -> dict:
     r = pypdf.PdfReader(io.BytesIO(pdf))
     txt = "\n".join((p.extract_text() or "") for p in r.pages)
     if "KEPLER-FONDS" in txt[:6000]:
-        rep = parse_kepler_text(txt)
+        # Nur die Vermögensaufstellung: die Liste der Käufe/Verkäufe im Berichtszeitraum (Stückzahlen) danach nicht als Bestand lesen
+        cut = re.search(r"Während des Berichtszeitraum\w* getätigte Käufe", txt)
+        rep = parse_kepler_text(txt[:cut.start()] if cut and cut.start() > 3000 else txt)
         rep["tlab"] = tranche_labels(txt)
         if rep.get("items"):
             rep["typ"] = "Halbjahresbericht" if "Halbjahresbericht" in txt[:3000] else "Rechenschaftsbericht"
@@ -2925,8 +2926,9 @@ def load_fund_reports() -> dict:
     for p_ in sorted((ROOT / "manual" / "berichte").glob("*.pdf")) if (ROOT / "manual" / "berichte").exists() else []:
         srcs.append((None, "file:" + p_.name))
     for fname, u in srcs:
-        if u in pcache and pcache[u].get("items") and pcache[u].get("pv") != 2:
-            del pcache[u]  # einmalig neu lesen, um die Tranchen-Bezeichnungen zu ergänzen
+        pv_ = 3 if "kepler" in u else 2  # v3: KEPLER-Berichte ohne die Käufe/Verkäufe-Liste neu lesen
+        if u in pcache and pcache[u].get("items") and pcache[u].get("pv") != pv_:
+            del pcache[u]  # einmalig neu lesen
         if u not in pcache:
             try:
                 if u.startswith("file:"):
@@ -2948,7 +2950,7 @@ def load_fund_reports() -> dict:
                     raw = resp.content
                 ff = next((x for x in fonds if x["name"] == fname), None) if fname else None
                 rp = parse_fvs_report(raw, (ff.get("match") or ff["name"]).replace("Flossbach von Storch - ", "")) if "fvs.com" in u and ff else parse_any_report(raw)
-                pcache[u] = {**{k: rp.get(k) for k in ("stichtag", "items", "tranchen", "typ", "gebuehr", "tlab")}, "pv": 2}
+                pcache[u] = {**{k: rp.get(k) for k in ("stichtag", "items", "tranchen", "typ", "gebuehr", "tlab")}, "pv": pv_}
             except Exception as ex:
                 log(f"  Bericht {u.rsplit('/', 1)[-1]}: nicht lesbar ({ex})")
                 if "Timeout" in type(ex).__name__ or "Connection" in type(ex).__name__:
