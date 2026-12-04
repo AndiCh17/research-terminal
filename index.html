@@ -2247,11 +2247,12 @@ function depExtract(blk, amt){
   const bp=/WIENER\s*B(OE|Ö)RSE/i.test(all)?"VI":/XETRA|FRANKFURT/i.test(all)?"DE":/NASDAQ|NYSE/i.test(all)?"US":null; if(bp) o.bp=bp;
   const kd=[...all.matchAll(/\b(\d\d)\.(\d\d)\.(20\d\d)\b/g)].map(m=>`${m[3]}-${m[2]}-${m[1]}`).find(d=>d!==o.lz); if(kd) o.kd=kd;
   // Stückzinsen: Betrag hinter dem Wort bzw. in der Folgezeile
-  const stzOf=A=>{ const si=blk.findIndex(L=>/St[üu]ckzins/i.test(L));
-    if(si>=0){ for(const L of [blk[si].split(/St[üu]ckzins\w*/i)[1]||"", blk[si+1]||"", blk[si+2]||""]){ const m=(L.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.%])/g)||[]).map(parseNum).filter(v=>v>0&&(!A||v<A*0.25)); if(m.length){ o.stz=m[0]; break; } } } };
+  const stzOf=A=>{ const si=blk.findIndex(L=>/St(?:ü|u|ii|ue)ckzins/i.test(L));
+    if(si>=0){ for(const L of [blk[si].split(/St(?:ü|u|ii|ue)ckzins\w*/i)[1]||"", blk[si+1]||"", blk[si+2]||""]){ const m=(L.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.%])/g)||[]).map(parseNum).filter(v=>v>0&&(!A||v<A*0.25)); if(m.length){ o.stz=m[0]; break; } } } };
   if(!o.qty){ stzOf(amt); return o; }
   const f=o.unit==="NOM"?0.01:1;
-  const money=[...new Set((all.match(/-?\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.%])/g)||[]).map(x=>Math.abs(parseNum(x))))].filter(v=>v>0);
+  const money=[...new Set([...(all.match(/-?\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.%])/g)||[]).map(x=>parseNum(x.replace(/^-/,""))),
+    ...(all.match(/(?<![\d.,])\d{1,3}(?:\.\d{3})+\.\d{2}(?![\d,.%])/g)||[]).map(x=>+x.replace(/\.(?=\d{3}(\.|$))/g,""))])].filter(v=>v>0&&isFinite(v)); // „76.000.00“: Komma als Punkt gelesen
   const clean=all.replace(/\b\d\d\.\d\d\.20\d\d\b|\b\d\d:\d\d\b/g,m=>" ".repeat(m.length)), pos={};
   const cand=[...new Set([...clean.matchAll(/(?<![\d.,])(?:\d{1,3}(?:\.\d{3})+,\d{2,4}|\d{1,4}[.,]\d{2,4})(?![\d.,]|\s*%)/g)].map(m=>{ const v=/^\d{1,4}\.\d{2,4}$/.test(m[0])?+m[0]:parseNum(m[0]); if(pos[v]==null) pos[v]=m.index; return v; }))].filter(v=>v>0&&v!==o.qty);
   // Kurswert und Kurs gegenseitig prüfen: größter Betrag, zu dem ein Kurs passt
@@ -2288,7 +2289,7 @@ function parseDepot(text){
       const money=blk.flatMap(moneyIn);
       let amt=money.length?Math.max(...money):0;   // Kurswert = größter Geldbetrag der Position (Kaufkurs, Änderung, Stück sind kleiner)
       const ex=depExtract(blk, amt); if(ex.amt){ amt=ex.amt; delete ex.amt; }
-      const nm=blk.filter(L=>!/aufzeitende|einstufung|verzinsung|St[üu]ckzins/i.test(L)).map(depName).filter(t=>/[A-Za-z]{3,}/.test(t)).sort((a,b)=>b.length-a.length)[0]||"";
+      const nm=blk.filter(L=>!/aufzeitende|einstufung|verzinsung|St(?:ü|u|ii|ue)ckzins/i.test(L)).map(depName).filter(t=>/[A-Za-z]{3,}/.test(t)).sort((a,b)=>b.length-a.length)[0]||"";
       const c=isin&&catIdx().get(isin);              // bekannte ISIN → saubere Bezeichnung aus dem Katalog
       const kat=c?"":depGuessKat(nm, blk.join(" "));
       out.push({isin, name:(c?c.n:nm).slice(0,80), amt, kat, katAuto:!!kat, ocr:nm.slice(0,80), ...ex, amt0:amt});
@@ -2470,7 +2471,7 @@ async function depOcr(files, msg){
       // 2. Durchgang ohne Abdunkeln – ergänzt Positionen, die im 1. Durchgang fehlen (im Test: 12 → 13 von 14, alle Beträge richtig)
       msg(`Bild ${i+1}/${files.length}: zweiter Durchgang …`);
       const rows2=parseDepot((await w.recognize(await ocrPrep(f))).data.text);
-      rows2.forEach(b=>{ const a=b.isin&&rows.find(r=>r.isin===b.isin);
+      rows2.forEach(b=>{ const a=b.isin&&(rows.find(r=>r.isin===b.isin)||rows.find(r=>r.isin&&isinDist(r.isin,b.isin)<=1&&(!r.amt||!b.amt||Math.abs(r.amt-b.amt)<1||(r.qty&&r.qty===b.qty))));
         if(!a){ if(b.isin||!rows.some(r=>normName(r.name)===normName(b.name))) rows.push(b); }
         else { if((!a.amt&&b.amt)||(!a.ok&&b.ok)||(a.kursCalc&&b.ok&&!b.kursCalc)){ a.amt=b.amt; a.amt0=b.amt0; a.kurs=b.kurs; a.ok=b.ok; a.kursCalc=b.kursCalc; a.qty=b.qty; a.unit=b.unit; }
           ["einst","gv","stz","lz","kupon","pk","kd","qty","unit"].forEach(k=>{ if(a[k]==null&&b[k]!=null) a[k]=b[k]; }); } });
