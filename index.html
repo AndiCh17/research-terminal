@@ -2276,6 +2276,23 @@ function depExtract(blk, amt){
       if(money.some(g=>g!==A&&Math.abs(Math.abs(d)-g)<=Math.max(3,A*0.002))){ o.einst=e; o.gv=Math.round(d*100)/100; break; } } }
   stzOf(A); return o;
 }
+/* Dieselbe Position zweimal (zweiter Durchgang der Texterkennung, überlappende Screenshots, andere Tranche gelesen):
+   gleiche ISIN, fast gleiche ISIN oder gleicher Kurswert (±1 €) bei gleicher Stückzahl */
+function depSame(a, b){
+  if(!a||!b) return false;
+  if(a.isin&&b.isin&&(a.isin===b.isin||isinDist(a.isin,b.isin)<1)) return true;
+  if(a.amt>0&&b.amt>0&&Math.abs(a.amt-b.amt)<1&&(!a.qty||!b.qty||a.qty===b.qty)) return true;
+  return false;
+}
+function depDedupe(rows){
+  const out=[], K=catIdx();
+  rows.forEach(b=>{ const a=out.find(r=>depSame(r,b)||(r.isin&&r.isin===b.isin));
+    if(!a){ out.push(b); return; }
+    if((!a.amt&&b.amt)||(!a.ok&&b.ok)){ a.amt=b.amt; a.amt0=b.amt0; a.kurs=b.kurs; a.ok=b.ok; a.kursCalc=b.kursCalc; a.qty=b.qty; a.unit=b.unit; }
+    if(b.isin&&(!a.isin||(!K.has(a.isin)&&K.has(b.isin)))){ a.isin=b.isin; a.name=b.name; a.kat=b.kat; a.katAuto=b.katAuto; }
+    ["einst","gv","stz","lz","kupon","pk","kd","qty","unit","bp"].forEach(k=>{ if(a[k]==null&&b[k]!=null) a[k]=b[k]; }); });
+  return out.filter(r=>r.amt>0||!out.some(x=>x!==r&&x.isin&&x.isin===r.isin));
+}
 function parseDepot(text){
   const lines=String(text).split(/\r?\n/).map(l=>l.replace(/[|]/g," ").trim()).filter(Boolean), out=[];
   // ISIN in einer Zeile: hinterlegte Wertpapiere haben Vorrang; eine nur per Prüfziffer „passende“ ISIN gilt nur ohne O (sonst meist verlesene Nullen)
@@ -2323,7 +2340,7 @@ function parseDepot(text){
         if(c && c.isin!==cur[0] && !out.some(o=>o.isin===c.isin) && !starts.some(s=>s[1]===c.isin)){ push(...cur); cur=[c.isin, [L]]; } else cur[1].push(L); });
       push(...cur);
     });
-    return out;
+    return depDedupe(out);
   }
   // ohne ISIN: Zeilen mit bekanntem Fondsnamen und Betrag
   for(const L of lines){
@@ -2488,12 +2505,12 @@ async function depOcr(files, msg){
       // 2. Durchgang ohne Abdunkeln – ergänzt Positionen, die im 1. Durchgang fehlen (im Test: 12 → 13 von 14, alle Beträge richtig)
       msg(`Bild ${i+1}/${files.length}: zweiter Durchgang …`);
       const rows2=parseDepot((await w.recognize(await ocrPrep(f))).data.text);
-      rows2.forEach(b=>{ if(!b.isin&&rows.some(r=>r.amt&&Math.abs(r.amt-b.amt)<1&&(!r.qty||!b.qty||r.qty===b.qty))) return;
-        const a=b.isin&&(rows.find(r=>r.isin===b.isin)||rows.find(r=>r.isin&&isinDist(r.isin,b.isin)<1&&(!r.amt||!b.amt||Math.abs(r.amt-b.amt)<1||(r.qty&&r.qty===b.qty))));
+      rows2.forEach(b=>{
+        const a=rows.find(r=>depSame(r,b));
         if(!a){ if(b.isin||!rows.some(r=>normName(r.name)===normName(b.name))) rows.push(b); }
         else { if((!a.amt&&b.amt)||(!a.ok&&b.ok)||(a.kursCalc&&b.ok&&!b.kursCalc)){ a.amt=b.amt; a.amt0=b.amt0; a.kurs=b.kurs; a.ok=b.ok; a.kursCalc=b.kursCalc; a.qty=b.qty; a.unit=b.unit; }
           ["einst","gv","stz","lz","kupon","pk","kd","qty","unit"].forEach(k=>{ if(a[k]==null&&b[k]!=null) a[k]=b[k]; }); } });
-      const fresh=rows.filter(r=>!r.isin||!depRows.some(x=>x.isin===r.isin)); // gleiche Position aus überlappenden Screenshots nur einmal
+      const fresh=depDedupe(rows).filter(r=>!depRows.some(x=>depSame(x,r))); // gleiche Position aus überlappenden Screenshots nur einmal
       depRows.push(...fresh); n+=fresh.length;
     }
     await w.terminate();
