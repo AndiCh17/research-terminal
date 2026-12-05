@@ -1875,6 +1875,38 @@ VOEIG_LIST = "https://www.voeig.at/voeig/internet_4.nsf/syspages/A4D15CA178A6723
 _VOEIG_RE = re.compile(r"^(?P<name>.+?)\s+\((?P<cls>[A-Z]{1,3})\)\s+(?P<typ>A|T|VTA|VTI)\s+EUR\s+RAI\s+(?P<start>\d\d\.\d\d\.\d{4})\s+(?P<aga>\d+,\d{2})(?:\s+(?P<fee>\d+,\d{2}))?.*?\b(?P<isin>AT[A-Z0-9]{9}\d)\s*$")
 
 
+_VOEIG_ROW = re.compile(r"^(?P<name>.+?)\s+(?P<cur>EUR|USD|CHF|JPY|GBP)\s+(?P<kag>[A-Z0-9]{3})\s+(?P<start>\d\d\.\d\d\.\d{4})\s+(?P<aga>\d+,\d{2})(?:\s+(?P<fee>\d+,\d{2}))?.*?\s(?P<typ2>A|T|VTA|VTI)\s.*?\b(?P<isin>[A-Z]{2}[A-Z0-9]{9}\d)\s*$")
+_CLS_RE = re.compile(r"\((?P<cls>[A-Z]{1,3})\)\s*(?P<typ>VTA|VTI|A|T)?(?:\s+(?:EUR|USD|CHF))?\s*$")
+
+
+def _voeig_rows(txt: str):
+    """Zeilen der VÖIG-Performanceliste; lange Namen brechen um – Tranche „(R) A“ steht dann in der Folgezeile."""
+    L = txt.splitlines()
+    for i, ln in enumerate(L):
+        m = _VOEIG_ROW.match(ln.strip())
+        if not m:
+            continue
+        name, nxt = re.sub(r"\s+", " ", m["name"]).strip(), (L[i + 1].strip() if i + 1 < len(L) else "")
+        c = _CLS_RE.search(name)
+        if not c and nxt and not _VOEIG_ROW.match(nxt) and len(nxt) < 60:
+            name = re.sub(r"\s+", " ", f"{name} {nxt}" if not nxt.startswith("(") else f"{name} {nxt}").strip()
+            c = _CLS_RE.search(name)
+        c2 = re.search(r"\((?P<cls>[A-Z]{1,3})\)\s*\((?P<typ>VTA|VTI|A|T)\)\s*$", name)  # „(R) (T)“
+        if c2:
+            c = c2
+        cls, typ = (c["cls"], c["typ"] or m["typ2"]) if c else ("", m["typ2"])
+        base = (name[:c.start()] if c else name).strip()
+        yield {"name": base, "cls": cls, "typ": typ, "kag": m["kag"], "start": m["start"], "aga": m["aga"], "fee": m["fee"], "isin": m["isin"]}
+
+
+def _voeig_kat(nm: str) -> str:
+    if re.search(r"Aktien|Equity|Commodities|Energie", nm, re.I):
+        return "Aktien"
+    if re.search(r"Rent\b|Rent-|Rendite|Bond|Anleihen|Corporates|HighYield|Laufzeitfonds|Mehrwert|Reserve|ShortTerm|Government|Inflation|Yield|Fundamental", nm, re.I):
+        return "Anleihen"
+    return "Misch"
+
+
 def auto_rcm_laufzeitfonds() -> list[dict]:
     """Neue Laufzeitfonds der Raiffeisen KAG automatisch erkennen: monatliche Performanceliste der VÖIG (öffentlich, alle österreichischen
     Publikumsfonds mit ISIN, KAG, Tranche, Ausgabeaufschlag, Verwaltungsgebühr). Erfasst „Raiffeisen Laufzeitfonds …“ und „Raiffeisen-Mehrwert …“."""
@@ -1903,18 +1935,21 @@ def auto_rcm_laufzeitfonds() -> list[dict]:
     if not txt:
         return old.get("fonds", [])
     funds: dict[str, dict] = {}
-    for ln in txt.splitlines():
-        mm = _VOEIG_RE.match(ln.strip())
-        if not mm or not re.search(r"Laufzeitfonds|Mehrwert", mm["name"]) or not isin_ok(mm["isin"]):
+    for mm in _voeig_rows(txt):
+        if mm["kag"] != "RAI" or not isin_ok(mm["isin"]) or re.search(r"\bABW\b|Abwicklung", mm["name"]):
             continue
-        nm = re.sub(r"\s+", " ", mm["name"]).strip()
+        nm = mm["name"]
+        lz = bool(re.search(r"Laufzeitfonds|Mehrwert|Defined Outcome|Step Invest", nm))
         yr = re.search(r"\b(20\d\d)\b", nm)
-        if yr and int(yr.group(1)) < NOW.year:
+        if lz and yr and int(yr.group(1)) < NOW.year:
             continue  # Laufzeit bereits zu Ende
-        f = funds.setdefault(nm, {"name": nm, "kag": "Raiffeisen KAG", "kat": "Anleihen", "aktien": 0, "isins": [], "region": None, "match": nm,
-                                  "tranchen": {}, "laufzeit": True, "auto": "VÖIG-Performanceliste", "start": mm["start"],
-                                  "laufzeit_bis": int(yr.group(1)) if yr else None})
-        lab = f"{mm['cls']} {mm['typ']}"
+        kat = _voeig_kat(nm)
+        f = funds.setdefault(nm, {"name": nm, "kag": "Raiffeisen KAG", "kat": kat, "aktien": 0 if kat == "Anleihen" else None, "isins": [], "region": None,
+                                  "match": nm, "tranchen": {}, "auto": "VÖIG-Performanceliste", "start": mm["start"]})
+        if lz:
+            f["laufzeit"] = True
+            f["laufzeit_bis"] = int(yr.group(1)) if yr else None
+        lab = f"{mm['cls']} {mm['typ']}".strip()
         f["tranchen"][mm["isin"]] = lab
         if lab == "R T" or (lab.startswith("R ") and "aga" not in f):
             f["aga"] = float(mm["aga"].replace(",", "."))
@@ -1924,7 +1959,7 @@ def auto_rcm_laufzeitfonds() -> list[dict]:
         f["isins"] = sorted(f["tranchen"], key=lambda i: (_thes_rank(f["tranchen"][i]), f["tranchen"][i]))
     out = sorted(funds.values(), key=lambda f: f["name"])
     save(DATA / "auto_fonds.json", {"checked": NOW.isoformat(), "liste": ym_ok, "fonds": out}, quiet=True)
-    log(f"  RCM-Laufzeitfonds laut VÖIG-Liste {ym_ok}: {len(out)}")
+    log(f"  Raiffeisen-Fonds laut VÖIG-Liste {ym_ok}: {len(out)} ({sum(1 for f in out if f.get('laufzeit'))} Laufzeitfonds)")
     return out
 
 
@@ -1956,9 +1991,18 @@ def fonds_catalog() -> tuple[dict, list[dict]]:
     cat = json.loads((ROOT / "manual" / "fonds.json").read_text(encoding="utf-8"))
     fonds = cat.get("fonds", [])
     known = {i for f in fonds for i in (f.get("isins") or [])} | {f["name"].lower() for f in fonds}
-    auto = safe(auto_rcm_laufzeitfonds, [], "RCM-Laufzeitfonds") or []
+    auto = safe(auto_rcm_laufzeitfonds, [], "Raiffeisen-Fonds (VÖIG)") or []
     for f in auto:
-        if f["name"].lower() in known or set(f["isins"]) & known:
+        m = next((x for x in fonds if x["name"].lower() == f["name"].lower() or set(x.get("isins") or []) & set(f["isins"])), None)
+        if m:  # bekannter Fonds: fehlende Tranchen samt Bezeichnung ergänzen (manuelle Angaben haben Vorrang)
+            tr = m.setdefault("tranchen", {})
+            for i, lab in f["tranchen"].items():
+                tr.setdefault(i, lab)
+                if i not in m["isins"]:
+                    m["isins"].append(i)
+            for k in ("aga", "gebuehr_voeig"):
+                if f.get(k) is not None and m.get(k) is None:
+                    m[k] = f[k]
             continue
         fonds.append(f)
     cat["fonds"] = fonds
