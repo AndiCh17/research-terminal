@@ -356,7 +356,7 @@ footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px sol
       <div class="ng" data-g="mkt"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M3 21h18"/></svg><span>Märkte</span></button><div class="ddm"><div class="gh">Märkte</div><button data-v="HOME">Übersicht</button><button data-v="WEI">Märkte</button><button data-v="MKT">Marktupdate</button><button data-v="ECO">Makro</button><button data-v="TOP">News</button><button data-v="CAL">Kalender</button></div></div>
       <div class="ng" data-g="ana"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Analyse</span></button><div class="ddm"><div class="gh">Analyse</div><button data-v="DES">Aktie (Detail)</button><button data-v="SCR">Screener</button><button data-v="BRA">Branchen & Regionen</button><button data-v="CMP">Vergleich (Chart & Kennzahlen)</button></div></div>
       <div class="ng" data-g="prod"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>Produkte</span></button><div class="ddm"><div class="gh">Produkte</div><button data-v="ETF">ETFs & Fonds</button><button data-v="ZERT">Zertifikate</button><button data-v="BANK">Bank- & Wohnbauanleihen</button><button data-v="GOVT">Bundesanleihen AT</button></div></div>
-      <div class="ng" data-g="ber"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 8l-2 6h6zM19 8l-2 6h6z"/></svg><span>Beratung</span></button><div class="ddm"><div class="gh">Beratung</div><button data-v="DEP">Depotanalyse</button><button data-v="BER">Zinsen & Duration</button><button data-v="NET">Renditevergleich</button></div></div>
+      <div class="ng" data-g="ber"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 8l-2 6h6zM19 8l-2 6h6z"/></svg><span>Beratung</span></button><div class="ddm"><div class="gh">Beratung</div><button data-v="DEP">Depotanalyse</button><button data-v="ALLOK">Asset-Allokation</button><button data-v="BER">Zinsen & Duration</button><button data-v="NET">Renditevergleich</button></div></div>
       <div class="ng" data-g="sys"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>System</span></button><div class="ddm"><div class="gh">System</div><button data-v="STATUS">Datenstatus</button><button data-v="HELP">Hilfe & Befehle</button></div></div>
     </nav>
     <form class="cmd" id="cmdForm" autocomplete="off">
@@ -1578,6 +1578,173 @@ V.ETF.after = el => {
     const ins=document.createElement("div"); ins.className="panel"; ins.innerHTML=`<div class="ph"><h2>Durchblick</h2></div><div class="pb">${etfInsight(x)}</div>`;
     printSheet(x.name, [info, ins]); });
   el.querySelectorAll("[data-cmp]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); kzvAdd(cmpKey(a.dataset.cmp)); go("CMP"); });
+};
+
+/* ============================================================ Asset-Allocation-Baukasten
+   Modellportfolios je Risikoprofil über 9 Anlageklassen, Kennzahlen aus Indexreihen (ETF-Gesamtertrag in EUR, monatlich, seit 2008),
+   Abgleich mit dem Kundendepot (Durchblick), Stresstest, Produktvorschläge → „Neues Depot“ inkl. Beratungsprotokoll. Alles nur im Browser. */
+const AK=["geld","staat","corp","hy","eu","na","em","gold","sonst"];
+const AK_LAB={geld:"Geldmarkt/Liquidität", staat:"Staatsanleihen €", corp:"Unternehmens-/Bankanleihen €", hy:"Hochzins & Schwellenländer-Anl.", eu:"Aktien Europa", na:"Aktien Nordamerika & Pazifik", em:"Aktien Schwellenländer", gold:"Gold/Rohstoffe", sonst:"Immobilien/Sonstiges"};
+const AK_EQ=new Set(["eu","na","em"]);
+const AK_PROF={
+  konservativ:{label:"Konservativ", w:{geld:10,staat:35,corp:30,hy:7,eu:5,na:8,em:2,gold:3,sonst:0}},
+  solide:{label:"Solide", w:{geld:5,staat:25,corp:27,hy:8,eu:8,na:17,em:5,gold:5,sonst:0}},
+  ausgewogen:{label:"Ausgewogen", w:{geld:5,staat:15,corp:20,hy:10,eu:12,na:25,em:8,gold:5,sonst:0}},
+  wachstum:{label:"Wachstum", w:{geld:3,staat:8,corp:12,hy:7,eu:17,na:35,em:10,gold:5,sonst:3}},
+  dynamisch:{label:"Dynamisch", w:{geld:2,staat:3,corp:5,hy:5,eu:20,na:45,em:15,gold:5,sonst:0}}
+};
+const AK_SCEN=[["Finanzkrise 2008/09","2008-03","2009-02"],["Euro-Schuldenkrise 2011","2011-04","2011-09"],["Corona-Crash 2020","2020-01","2020-03"],["Zinswende 2022","2021-12","2022-09"]];
+const AK_DUR={geld:0.2,staat:7,corp:4.5,hy:3.5,eu:0,na:0,em:0,gold:0,sonst:0};
+const AK_EQ20={geld:0,staat:1.5,corp:-1,hy:-7,eu:-20,na:-20,em:-20,gold:3,sonst:-15};
+const AK_EU=new Set(["Austria","Germany","France","Italy","Spain","Netherlands","Belgium","Switzerland","United Kingdom","Sweden","Norway","Denmark","Finland","Ireland","Portugal","Luxembourg","Jersey","Guernsey","Isle of Man","Iceland"]);
+const AK_EM=new Set(["China","India","Taiwan","South Korea","Korea","Brazil","Mexico","South Africa","Saudi Arabia","Indonesia","Thailand","Malaysia","United Arab Emirates","Qatar","Chile","Peru","Philippines","Turkey","Egypt","Kuwait","Poland","Czech Republic","Hungary","Greece","Colombia","Russia","Argentina","Vietnam"]);
+const akStore=(k,d)=>{ try{ return JSON.parse(localStorage.getItem(k)||"null")||d; }catch(e){ return d; } }, akSave=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+let akProf="ausgewogen", akTot=100000, akRange="max", akTilt=false;
+let akW=akStore("rt_alloc",{}), akAmp=akStore("rt_ampel",{}), akPick={};
+const akWeights=(p=akProf, tilt=akTilt)=>{ let w={...AK_PROF[p].w, ...(akW[p]||{})};
+  if(tilt){ AK.forEach(k=>{ const a=akAmp[k]; if(a==="+") w[k]+=3; else if(a==="-") w[k]=Math.max(0,w[k]-3); }); }
+  const s=AK.reduce((a,k)=>a+(+w[k]||0),0)||1; const o={}; AK.forEach(k=>o[k]=(+w[k]||0)*100/s); return o; };
+/* Portfolio-Reihe (monatlich neu gewichtet) über den gemeinsamen Zeitraum aller Klassen mit Gewicht */
+function akSeries(w, A){
+  const K=AK.filter(k=>w[k]>0&&A.klassen[k]); if(!K.length) return null;
+  const maps=K.map(k=>new Map(A.klassen[k].s)), months=A.klassen[K[0]].s.map(x=>x[0]).filter(m=>maps.every(M=>M.has(m)));
+  const pts=[[months[0],100]]; let v=100, wsum=K.reduce((a,k)=>a+w[k],0);
+  for(let i=1;i<months.length;i++){ let r=0; K.forEach((k,j)=>{ const M=maps[j]; r+=w[k]/wsum*(M.get(months[i])/M.get(months[i-1])-1); }); v*=1+r; pts.push([months[i],v]); }
+  return pts;
+}
+function akStats(pts, yrs){
+  if(!pts||pts.length<13) return null;
+  const P=yrs?pts.slice(-Math.min(pts.length, yrs*12+1)):pts, n=P.length-1; if(n<12) return null;
+  const r=P.slice(1).map((x,i)=>x[1]/P[i][1]-1), m=r.reduce((a,b)=>a+b,0)/n, sd=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/(n-1));
+  let pk=P[0][1], dd=0; P.forEach(x=>{ pk=Math.max(pk,x[1]); dd=Math.min(dd,x[1]/pk-1); });
+  let w12=null; for(let i=12;i<P.length;i++){ const x=P[i][1]/P[i-12][1]-1; if(w12==null||x<w12) w12=x; }
+  const vola=sd*Math.sqrt(12)*100;
+  return {pa:(Math.pow(P[n][1]/P[0][1],12/n)-1)*100, vola, mdd:dd*100, w12:w12*100, cls:riskClass(vola), von:P[0][0], yrs:n/12};
+}
+function akScen(w, A){
+  return AK_SCEN.map(([l,a,b])=>{ let s=0, cov=0; AK.forEach(k=>{ if(!w[k]) return; const c=A.klassen[k]; const M=c&&new Map(c.s); if(M&&M.has(a)&&M.has(b)){ s+=w[k]/100*(M.get(b)/M.get(a)-1)*100; cov+=w[k]; } });
+    return {l, v:cov>=50?s*100/cov:null, cov, a, b}; })
+   .concat([{l:"Zinsen +1 %-Punkt (sofort)", v:AK.reduce((a,k)=>a-(w[k]||0)/100*AK_DUR[k],0), cov:100, syn:true},
+            {l:"Aktienmärkte −20 %", v:AK.reduce((a,k)=>a+(w[k]||0)/100*AK_EQ20[k],0), cov:100, syn:true}]);
+}
+/* Ist-Aufteilung eines Depots nach Anlageklassen (Aktien nach Ländern aus dem Durchblick, Anleihen nach Art) */
+function akIst(rows){
+  const pos=(rows||[]).filter(r=>r.amt>0).map(r=>({...r, R:depResolve(r)})); const tot=pos.reduce((a,p)=>a+p.amt,0); if(!tot) return null;
+  const o={}; AK.forEach(k=>o[k]=0); let unk=0;
+  const regName=n=>/Emerging|Schwellen|Asia|Asien|China|India|Osteuropa/i.test(n)?"em":/Europa|Europe|Euro\b|EMU|Österreich|Zentraleuropa|STOXX|DAX|ATX|European/i.test(n)?"eu":null;
+  const bondType=(n,R)=>{ if(/Reserve|ShortTerm|Geldmarkt|Overnight|Liquid/i.test(n)) return "geld";
+    if(/HighYield|High Yield|EmergingMarkets|LocalBonds|Osteuropa-Rent|Fundamental|Hochzins|Yield/i.test(n)) return "hy";
+    if(/Government|Staats|Euro-Rent\b|Österreich-Rent|Inflation|Bund|Republik|Österreich\b/i.test(n)||(R.bond&&/Republik|Bund|Österreich|Land |Staat|Government/i.test((R.bond.emittent||"")+" "+(R.bond.name||"")))) return "staat";
+    return "corp"; };
+  pos.forEach(p=>{ const R=p.R, n=`${R.label||""} ${p.name||""}`;
+    if(R.misch){ o.corp+=p.amt*0.5; o.na+=p.amt*0.3; o.eu+=p.amt*0.2; unk+=p.amt; return; }
+    if(R.aktien==null){ if(/Zertifikat/.test(R.typ||"")) o.sonst+=p.amt; else unk+=p.amt, o.sonst+=p.amt; return; }
+    const eq=p.amt*R.aktien/100, rest=p.amt-eq;
+    if(eq>0){ let split=null;
+      if(R.typ==="Aktie"&&R.row){ const c=R.row.c; split={[AK_EM.has(c)?"em":AK_EU.has(c)?"eu":"na"]:1}; }
+      else if(R.proxy&&etfLook(R.proxy)){ const L=etfLook(R.proxy); const s={eu:0,na:0,em:0}; let t=0; L.items.forEach(([r,w])=>{ s[AK_EM.has(r.c)?"em":AK_EU.has(r.c)?"eu":"na"]+=w; t+=w; }); if(t>0.3){ split={}; Object.keys(s).forEach(k=>split[k]=s[k]/t); } }
+      if(!split){ const g=regName(n); split=g?{[g]:1}:{na:0.7,eu:0.18,em:0.12}; }
+      Object.entries(split).forEach(([k,v])=>o[k]+=eq*v); }
+    if(rest>0){ const c=R.cls||"";
+      if(/Gold|Rohstoff/.test(c)) o.gold+=rest;
+      else if(/Liquid|Geldmarkt/.test(c)) o.geld+=rest;
+      else if(/Immobil/.test(c)) o.sonst+=rest;
+      else if(/mit Kapitalschutz/.test(c)) o.corp+=rest;
+      else if(/ohne Kapitalschutz|Sonstig/.test(c)) o.sonst+=rest;
+      else o[bondType(n,R)]+=rest; } });
+  const pct={}; AK.forEach(k=>pct[k]=o[k]/tot*100);
+  return {eur:o, pct, tot, unk};
+}
+/* Produkte je Anlageklasse aus dem Terminal (Raiffeisen-Fonds zuerst, dann ETFs) */
+const AK_PREF={geld:["Raiffeisen Euro Reserve","Raiffeisen-Nachhaltigkeit-ShortTerm"], staat:["Raiffeisen-ESG-Euro-Rent","Raiffeisen-Österreich-Rent"], corp:["Raiffeisen-ESG-Euro-Corporates","Raiffeisen-Nachhaltigkeit-Rent"], hy:["Raiffeisen-Europa-HighYield","Raiffeisen-EmergingMarkets-ESG-Transformation-Rent"],
+  eu:["Raiffeisen-Nachhaltigkeit-Europa-Aktien","Raiffeisen Systematic Core Europe Equity"], na:["Raiffeisen-Nachhaltigkeit-Aktien","Raiffeisen Systematic Core Global Equity"], em:["Raiffeisen-Nachhaltigkeit-EmergingMarkets-Aktien"], gold:["Xetra-Gold"], sonst:[]};  // Reihenfolge = Vorrang
+function akFundClass(f){ const n=f.name||"";
+  if(f.kat==="Misch") return null;
+  if(/Gold|Commodit|Rohstoff/i.test(n)) return "gold";
+  if(/Immobilien|Property|Real Estate|REIT/i.test(n)) return "sonst";
+  if(f.kat==="Aktien"||/Aktien|Equity/i.test(n)) return /EmergingMarkets|Emerging|Schwellen|Asia|Asien|China|India|Osteuropa/i.test(n)?"em":/Europa|Europe|Zentraleuropa|Österreich|European|EMU|STOXX/i.test(n)?"eu":"na";
+  if(/Reserve|ShortTerm|Geldmarkt|Overnight|Liquid/i.test(n)&&!/Dollar/i.test(n)) return "geld";
+  if(/HighYield|High Yield|EmergingMarkets|LocalBonds|Osteuropa-Rent|Fundamental|Hochzins/i.test(n)) return "hy";
+  if(/Government|Staats|ESG-Euro-Rent|Österreich-Rent|Inflation/i.test(n)) return "staat";
+  if(f.kat==="Anleihen") return "corp";
+  return null; }
+function akEtfClass(x){ const k=x.kategorie||""; if(/Gold|Rohstoff/.test(k)) return "gold"; if(/Schwellen/.test(k)) return "em"; if(/Europa|Österreich/.test(k)) return "eu"; if(/Aktien Welt|USA|Asien|Japan|Dividende/.test(k)) return "na"; return null; }
+const akFundIsin=f=>{ const tr=f.tranchen||{}; return f.nav_isin&&f.nav_thes!==false?f.nav_isin:((f.isins||[]).find(i=>/^R\s*T$/.test(tr[i]||""))||f.nav_isin||(f.isins||[])[0]); };
+function akCands(k){
+  const F=((D.fonds&&D.fonds.fonds)||[]).filter(f=>akFundClass(f)===k&&!(f.laufzeit_bis&&f.laufzeit_bis<new Date().getFullYear()+1)).map(f=>({id:akFundIsin(f), name:f.name, kind:"Fonds", rai:/Raiffeisen|Kathrein/.test(f.kag||""), data:f.px!=null, cost:fondsFee(f)?(fondsFee(f).v??null):null, y1:f.y1}));
+  const E=((D.etfs&&D.etfs.etfs)||[]).filter(x=>akEtfClass(x)===k).map(x=>({id:x.isin, name:x.name, kind:"ETF", rai:false, data:x.px!=null, cost:x.ter, y1:x.y1}));
+  const pref=AK_PREF[k]||[], pr=n=>{ const i=pref.findIndex(p=>n.startsWith(p)); return i<0?99:i; }; const all=[...F,...E].filter(c=>c.id);
+  return all.sort((a,b)=>pr(a.name)-pr(b.name)||(b.rai-a.rai)||(b.data-a.data)||a.name.localeCompare(b.name));
+}
+V.ALLOK = async () => {
+  await Promise.all(["allokation","fonds","etfs","holdings","universe","anleihen","zertifikate"].map(k=>lazy(k)));
+  const A=D.allokation; if(!A||!A.klassen) return panel("Asset-Allokation", noData("Anlageklassen-Daten (erscheinen nach dem nächsten Lauf)"));
+  const w=akWeights(), base=akWeights(akProf,false), rowsIst=depNeu?(depSaved||[]):depRows, ist=akIst(rowsIst), tot=ist?ist.tot:akTot;
+  const yrs={max:null,"10J":10,"5J":5}[akRange];
+  const prof=Object.keys(AK_PROF), sers={}; prof.forEach(p=>sers[p]=akSeries(akWeights(p),A));
+  const istSer=ist?akSeries(ist.pct,A):null;
+  const st=p=>akStats(sers[p],yrs), sI=istSer?akStats(istSer,yrs):null;
+  const eqQ=x=>AK.filter(k=>AK_EQ.has(k)).reduce((a,k)=>a+(x[k]||0),0);
+  const P1=v=>v==null?"–":fmt(v,1)+" %", Pp=v=>v==null?"–":pct(v,1);
+  const amp=k=>akAmp[k]||"";
+  // 1) Zielaufteilung
+  const tbl=`<div class="scroll"><table><thead><tr><th class="l">Anlageklasse</th><th>Ziel %</th><th title="Einschätzung, z. B. laut Raiffeisen Research – nur in diesem Browser gespeichert">Research</th>${ist?"<th>Ist %</th><th>Abweichung</th><th>€ Ist → Ziel</th>":""}<th class="l">Produkt (Vorschlag)</th></tr></thead><tbody>
+    ${AK.map(k=>{ const c=akCands(k); if(!akPick[k]||!c.some(x=>x.id===akPick[k])) akPick[k]=c[0]?c[0].id:""; const d=ist?w[k]-ist.pct[k]:null;
+      return `<tr><td class="l">${AK_LAB[k]}${AK_EQ.has(k)?' <span class="dim" style="font-size:10.5px">Aktien</span>':""}</td>
+        <td><input data-akw="${k}" type="number" min="0" max="100" step="1" value="${+base[k].toFixed(1)}" style="width:60px;text-align:right">${akTilt&&Math.abs(w[k]-base[k])>0.05?`<div class="dim" style="font-size:10.5px">→ ${fmt(w[k],1)} %</div>`:""}</td>
+        <td><select data-akamp="${k}" style="font-size:12px"><option value=""${!amp(k)?" selected":""}>–</option><option value="+"${amp(k)==="+"?" selected":""}>▲ über</option><option value="="${amp(k)==="="?" selected":""}>● neutral</option><option value="-"${amp(k)==="-"?" selected":""}>▼ unter</option></select></td>
+        ${ist?`<td>${P1(ist.pct[k])}</td><td class="${Math.abs(d)<2?"dim":d>0?"up":"dn"}">${d>0?"+":""}${fmt(d,1)} %-Pkt.</td><td>${Math.abs(d)<2?"–":(d>0?"+":"−")+fmt(Math.abs(d)/100*tot,0)+" €"}</td>`:""}
+        <td class="l"><select data-akp="${k}" style="max-width:340px;font-size:12px">${c.length?c.slice(0,40).map(x=>`<option value="${esc(x.id)}"${x.id===akPick[k]?" selected":""}>${esc(x.name)} · ${x.kind}${x.cost!=null?` · ${fmt(x.cost,2)} %`:""}${x.data?"":" · ohne Kurs"}</option>`).join(""):`<option value="">– kein Produkt im Terminal –</option>`}</select></td></tr>`; }).join("")}
+    <tr><td class="l"><b>Summe</b> <span class="dim">· Aktienquote ${fmt(eqQ(w),0)} %</span></td><td><b>${fmt(AK.reduce((a,k)=>a+base[k],0),0)} %</b></td><td></td>${ist?`<td><b>100 %</b></td><td colspan="2" class="dim" style="font-size:11px">Aktienquote Ist ${fmt(eqQ(ist.pct),0)} %${ist.unk>1?` · ${fmt(ist.unk,0)} € nur geschätzt zugeordnet`:""}</td>`:""}<td></td></tr></tbody></table></div>`;
+  const hints=ist?AK.map(k=>[k,w[k]-ist.pct[k]]).filter(([,d])=>Math.abs(d)>=5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,d])=>`<b>${AK_LAB[k]}</b> ${d>0?"untergewichtet":"übergewichtet"} (${d>0?"−":"+"}${fmt(Math.abs(d),1)} %-Pkt. ggü. Ziel)`):[];
+  const top=panel("Asset-Allocation-Baukasten", `<div class="fbar"><div class="btns" id="akp">${prof.map(p=>`<button data-p="${p}" class="${p===akProf?"on":""}">${AK_PROF[p].label} <span class="dim" style="font-size:10.5px">${fmt(eqQ(akWeights(p,false)),0)} % Aktien</span></button>`).join("")}</div>
+      <label><input type="checkbox" id="aktilt"${akTilt?" checked":""}> Research-Einschätzung berücksichtigen (±3 %-Pkt.)</label>
+      ${akW[akProf]?`<button class="info" id="akreset" style="padding:3px 10px">Profil zurücksetzen</button>`:""}</div>
+    <p class="dim" style="font-size:11.5px;margin:4px 0 8px">${ist?`Abgleich mit dem Depot aus der Depotanalyse (${fmt(ist.tot,0)} €, Aktien über den Durchblick nach Ländern, Anleihen nach Art).`:"Für den Ist-Abgleich zuerst ein Depot in der Depotanalyse einlesen."} Zielgewichte und Research-Einschätzung lassen sich ändern und bleiben nur in diesem Browser.</p>${tbl}
+    ${hints.length?`<div style="margin-top:8px;font-size:12.5px">${hints.map(h=>`<div>• ${h}</div>`).join("")}</div>`:""}`);
+  // 2) Kennzahlen je Profil
+  const kz=panel("Kennzahlen der Modellportfolios", `<div class="fbar"><div class="btns" id="akr">${[["max","seit 2008"],["10J","10 Jahre"],["5J","5 Jahre"]].map(([k,l])=>`<button data-r="${k}" class="${k===akRange?"on":""}">${l}</button>`).join("")}</div></div>
+    <div class="scroll"><table><thead><tr><th class="l">Profil</th><th>Aktien</th><th>Rendite p.a.</th><th>Volatilität</th><th>Risikoklasse</th><th>max. Verlust</th><th>schlechteste 12 Mon.</th></tr></thead><tbody>
+    ${prof.map(p=>{ const s=st(p); return `<tr style="${p===akProf?"background:var(--sel,rgba(14,124,134,.08))":""}"><td class="l">${p===akProf?"<b>":""}${AK_PROF[p].label}${p===akProf?"</b>":""}</td><td>${fmt(eqQ(akWeights(p)),0)} %</td><td class="amb">${Pp(s&&s.pa)}</td><td>${P1(s&&s.vola)}</td><td>${s?s.cls+" von 7":"–"}</td><td class="dn">${Pp(s&&s.mdd)}</td><td class="dn">${Pp(s&&s.w12)}</td></tr>`; }).join("")}
+    ${sI?`<tr><td class="l">Ihr Depot (Ist, nach Anlageklassen)</td><td>${fmt(eqQ(ist.pct),0)} %</td><td class="amb">${Pp(sI.pa)}</td><td>${P1(sI.vola)}</td><td>${sI.cls} von 7</td><td class="dn">${Pp(sI.mdd)}</td><td class="dn">${Pp(sI.w12)}</td></tr>`:""}</tbody></table></div>
+    <div id="akChart" style="margin-top:10px"></div>
+    <p class="dim" style="font-size:11px;margin-top:6px">Indexreihen je Anlageklasse über ETFs (Gesamtertrag in EUR, monatlich, monatlich neu gewichtet, ohne Produktkosten): ${AK.filter(k=>A.klassen[k]).map(k=>`${AK_LAB[k]}: ${A.klassen[k].proxy.map(x=>x.replace("$"," (USD→EUR)")).join(" / ")}`).join(" · ")}. Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`);
+  // 3) Stresstest
+  const scP=akScen(w,A), scI=ist?akScen(ist.pct,A):null;
+  const stress=panel("Stresstest", `<div class="scroll"><table><thead><tr><th class="l">Szenario</th><th>${AK_PROF[akProf].label}</th><th>€ bei ${fmt(tot,0)} €</th>${scI?"<th>Ihr Depot (Ist)</th><th>€</th>":""}</tr></thead><tbody>
+    ${scP.map((s,i)=>`<tr><td class="l">${s.l}${s.syn?' <span class="dim" style="font-size:10.5px">Modell</span>':` <span class="dim" style="font-size:10.5px">${s.a} – ${s.b}</span>`}</td><td class="${s.v<0?"dn":"up"}">${Pp(s.v)}</td><td>${s.v!=null?fmt(s.v/100*tot,0)+" €":"–"}</td>${scI?`<td class="${scI[i].v<0?"dn":"up"}">${Pp(scI[i].v)}</td><td>${scI[i].v!=null?fmt(scI[i].v/100*ist.tot,0)+" €":"–"}</td>`:""}</tr>`).join("")}</tbody></table></div>
+    <p class="dim" style="font-size:11px;margin-top:6px">Historische Szenarien: Wertveränderung der Anlageklassen im Zeitraum, mit dem heutigen Gewicht. Modellszenarien: Zinsanstieg über eine typische Duration je Klasse (Staat 7, Unternehmen 4,5, Hochzins 3,5), Aktienrückgang mit typischer Mitreaktion der übrigen Klassen.</p>`);
+  // 4) Umsetzung
+  const uw=AK.filter(k=>w[k]>0.05), miss=uw.filter(k=>!akPick[k]);
+  const umsetz=panel("Umsetzung als neues Depot", `<div class="fbar"><label>Anlagebetrag <input id="aktot" type="number" step="1000" min="0" value="${akTot}" style="width:120px;text-align:right"> €</label>
+      <button class="info" id="akgo" style="padding:6px 14px;color:var(--amber);border-color:var(--amber)">→ Als neues Depot übernehmen (mit Beratungsprotokoll)</button></div>
+    <div class="scroll"><table><thead><tr><th class="l">Anlageklasse</th><th>Anteil</th><th>Betrag</th><th class="l">Produkt</th></tr></thead><tbody>
+    ${uw.map(k=>{ const c=akCands(k).find(x=>x.id===akPick[k]); return `<tr><td class="l">${AK_LAB[k]}</td><td>${fmt(w[k],1)} %</td><td>${fmt(akTot*w[k]/100,0)} €</td><td class="l">${c?esc(c.name):'<span class="dn">kein Produkt – Anteil wird als Liquidität geführt</span>'}</td></tr>`; }).join("")}</tbody></table></div>
+    <p class="dim" style="font-size:11px;margin-top:6px">Gleiche Produkte in mehreren Klassen werden zusammengefasst. Danach in der Depotanalyse Feinschliff (Prozente, Produkte) und Protokoll für Gesamtdepot und je Produkt.</p>`);
+  return top + `<div style="margin-top:10px">${kz}</div><div style="margin-top:10px">${stress}</div><div style="margin-top:10px">${umsetz}</div>`;
+};
+V.ALLOK.after = el => {
+  const A=D.allokation; if(!A||!A.klassen) return;
+  const rr=()=>{ const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); };
+  el.querySelectorAll("#akp button").forEach(b=>b.onclick=()=>{ akProf=b.dataset.p; rr(); });
+  el.querySelectorAll("#akr button").forEach(b=>b.onclick=()=>{ akRange=b.dataset.r; rr(); });
+  const t=el.querySelector("#aktilt"); if(t) t.onchange=()=>{ akTilt=t.checked; rr(); };
+  const rs=el.querySelector("#akreset"); if(rs) rs.onclick=()=>{ delete akW[akProf]; akSave("rt_alloc",akW); rr(); };
+  el.querySelectorAll("[data-akw]").forEach(i=>i.onchange=()=>{ const cur={...AK_PROF[akProf].w, ...(akW[akProf]||{})}; cur[i.dataset.akw]=Math.max(0,+i.value||0); akW[akProf]=cur; akSave("rt_alloc",akW); rr(); });
+  el.querySelectorAll("[data-akamp]").forEach(s=>s.onchange=()=>{ if(s.value) akAmp[s.dataset.akamp]=s.value; else delete akAmp[s.dataset.akamp]; akSave("rt_ampel",akAmp); rr(); });
+  el.querySelectorAll("[data-akp]").forEach(s=>s.onchange=()=>{ akPick[s.dataset.akp]=s.value; rr(); });
+  const tt=el.querySelector("#aktot"); if(tt) tt.onchange=()=>{ akTot=Math.max(0,+tt.value||0); rr(); };
+  const c=el.querySelector("#akChart"); if(c){ const yrs={max:null,"10J":10,"5J":5}[akRange], cols=["#8A98A3","#5B8DB8","#0E7C86","#C98A2B","#B5523B"];
+    const ser=Object.keys(AK_PROF).map((p,i)=>{ let s=akSeries(akWeights(p),A); if(!s) return null; if(yrs) s=s.slice(-(yrs*12+1)); const b=s[0][1]; return {name:AK_PROF[p].label, color:cols[i], data:s.map(x=>[+new Date(x[0]+"-15"), x[1]/b*100])}; }).filter(Boolean);
+    multiChart(c, ser, {h:260, ref:100}); }
+  const g=el.querySelector("#akgo"); if(g) g.onclick=()=>{
+    const w=akWeights(), rows=new Map();
+    AK.forEach(k=>{ if(w[k]<=0.05) return; const id=akPick[k]; const key=id||"__liq"; const r=rows.get(key)||{isin:id||"", name:id?(akCands(k).find(x=>x.id===id)||{}).name||"":"Liquidität", pct:0, kat:id?"":"Liquidität"}; r.pct+=w[k]; rows.set(key,r); });
+    if(!depNeu) depSaved=depRows;
+    depNeu={total:akTot, mode:"pct"}; depScen=null;
+    depRows=[...rows.values()].filter(r=>r.isin).map(r=>({isin:r.isin, name:r.name, pct:Math.round(r.pct*10)/10, amt:akTot*r.pct/100, kat:""}));
+    depNeuDoc.ziel=akProf==="konservativ"?"erhalt":akProf==="solide"?"ertrag":"aufbau"; depNeuDoc.edit=null;
+    go("DEP"); };
 };
 
 /* ============================================================ Eigene Seite je Fonds / ETF (#FND/<ISIN> bzw. #FND/F:<Name>) */

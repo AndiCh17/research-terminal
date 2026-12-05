@@ -1397,6 +1397,53 @@ def parse_bond_ticker(t: str | None) -> tuple[float | None, str | None]:
     return float(c), f"{2000 + yy if yy < 70 else 1900 + yy}-{m.group(2)}-{m.group(3)}"
 
 
+# Anlageklassen für den Asset-Allocation-Baukasten: Gesamtertrags-Indizes in EUR aus ETF-Kursen (Yahoo, monatlich),
+# frühe Jahre über ein Ersatz-Papier verkettet (USD-Papiere in EUR umgerechnet)
+ALLOC_CLASSES = {
+    "geld":  ("Geldmarkt/Liquidität", ["XEON.DE"]),
+    "staat": ("Staatsanleihen €", ["EUNH.DE", "EXHF.DE"]),
+    "corp":  ("Unternehmens-/Bankanleihen €", ["EUN5.DE", "EXHE.DE"]),
+    "hy":    ("Hochzins & Schwellenländer-Anleihen", ["EUNW.DE", "HYG$"]),
+    "eu":    ("Aktien Europa", ["EXSA.DE"]),
+    "na":    ("Aktien Nordamerika & Pazifik", ["EUNL.DE", "ACWI$"]),
+    "em":    ("Aktien Schwellenländer", ["IQQE.DE", "EEM$"]),
+    "gold":  ("Gold/Rohstoffe", ["4GLD.DE", "GC=F$"]),
+    "sonst": ("Immobilien/Sonstiges", ["IPRP.AS"]),
+}
+
+
+def build_allocation():
+    old = load(DATA / "allokation.json") or {}
+    if old.get("updated") and (NOW - datetime.fromisoformat(old["updated"])).days < 7 and MODE != "nightly":
+        return
+    syms = sorted({x.rstrip("$") for _, L in ALLOC_CLASSES.values() for x in L} | {"EURUSD=X"})
+    df = yf.download(syms, start="2007-12-01", interval="1mo", auto_adjust=True, progress=False, threads=True, timeout=60)["Close"]
+    df = df[df.index <= pd.Timestamp(NOW.date())]
+    fx = df["EURUSD=X"].ffill()
+    out = {}
+    for k, (lab, L) in ALLOC_CLASSES.items():
+        rets = None
+        for x in L:  # erstes Papier hat Vorrang, weitere füllen nur frühere Monate
+            s_ = df[x.rstrip("$")].copy()
+            if x.endswith("$"):
+                s_ = s_ / fx
+            r_ = s_.pct_change(fill_method=None)
+            rets = r_ if rets is None else rets.where(rets.notna(), r_)
+        rets = rets.dropna()
+        if rets.empty:
+            continue
+        lvl, v = [], 100.0
+        start = rets.index[0] - pd.offsets.MonthBegin(1)
+        lvl.append([start.strftime("%Y-%m"), 100.0])
+        for d, r in rets.items():
+            v *= 1 + float(r)
+            lvl.append([d.strftime("%Y-%m"), round(v, 3)])
+        out[k] = {"label": lab, "proxy": L, "s": lvl}
+    if out:
+        save(DATA / "allokation.json", {"updated": NOW.isoformat(), "klassen": out})
+        log(f"Asset-Allokation: {len(out)} Anlageklassen, ab {min(v['s'][0][0] for v in out.values())}")
+
+
 def nachladen_isins() -> list[str]:
     """ISINs, die Andi aus der Depotanalyse zum Nachladen vorgemerkt hat: offene GitHub-Issues mit dem Label „nachladen“,
     nur vom Repository-Eigentümer. Gemerkt in data/nachladen.json, damit sie nach dem Schließen des Issues bleiben."""
@@ -2175,6 +2222,7 @@ def build_etfs():
         out.append(row)
     save(DATA / "etfs.json", {"updated": NOW.isoformat(), "geprueft": cfg.get("geprueft"), "hinweis": cfg.get("_hinweis"), "etfs": out})
     safe(build_funds, None, "Fonds")
+    safe(build_allocation, None, "Asset-Allokation")
     log(f"ETFs: {len(out)}, mit Kurs {sum(1 for r in out if r.get('px'))}")
 
 
