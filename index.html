@@ -3197,6 +3197,8 @@ function bondWithDepot(bd, r){
   if(r.lz&&(!b.faellig||b.geschaetzt)){ b.faellig=r.lz; b.geschaetzt=false; if(/nur Jahr/.test(b.quelle||"")) b.quelle="Bezeichnung + Depotauszug"; }
   if(r.kupon!=null&&(b.kupon==null||b.stufen||b.variabel||b.geschaetzt)) b.kupon=r.kupon;
   if(r.stz!=null) b.stz=r.stz;
+  if(r.kurs&&r.unit==="NOM"&&r.isin&&!r.kursCalc) bondPxSet(r.isin, r.kurs, "Depotauszug"+(r.kd?" "+new Date(r.kd).toLocaleDateString("de-AT"):""));
+  if(!r.kurs&&r.isin&&b.kurs==null&&b.faellig&&b.kupon!=null&&!b.variabel){ const px=bondPx()[r.isin]; if(px){ const k=bondYieldJS(px.k,b.kupon,b.faellig); if(k){ b.kurs=px.k; b.rendite=k.y; b.duration=k.d; b.kursSrc=`gespeicherter Kurs (${px.src||"von Hand"}, ${new Date(px.d).toLocaleDateString("de-AT")})`; } } }
   if(r.kurs&&r.unit==="NOM"&&b.faellig&&b.kupon!=null&&!b.variabel&&(b.kurs==null||b.quelle!=="OeKB/Wiener Börse")){
     const k=bondYieldJS(r.kurs, b.kupon, b.faellig);
     if(k){ b.kurs=r.kurs; b.rendite=k.y; b.duration=k.d; b.kursSrc="Depotauszug"+(r.kd?` ${new Date(r.kd).toLocaleDateString("de-AT")}`:""); }
@@ -3261,22 +3263,28 @@ V.ZERT.after = el => {
   const r=el.querySelector("#zreset"); if(r) r.onclick=()=>{ zf={basis:"", lz:"", minR:"", schutz:"", minAbst:"", markt:"", neu:false, pai:false}; zertTyp=""; render(); };
 };
 let bankEm="", bankQ="";
+/* Kurse für Bank-/Wohnbauanleihen: von Hand eingegeben oder aus einem Depotauszug übernommen – nur in diesem Browser (localStorage) */
+const bondPx=()=>{ try{ return JSON.parse(localStorage.getItem("rt_bondpx")||"{}"); }catch(e){ return {}; } };
+const bondPxSet=(isin,k,src)=>{ try{ const o=bondPx(); if(k>0&&o[isin]&&o[isin].k===k&&o[isin].src===src) return; if(k>0) o[isin]={k, d:new Date().toISOString().slice(0,10), src}; else delete o[isin]; localStorage.setItem("rt_bondpx", JSON.stringify(o)); }catch(e){} };
 V.BANK = async () => {
   const a = await lazy("anleihen"); if(!a||!a.rows) return panel("Bank- & Wohnbauanleihen", noData("Anleihedaten (erscheinen nach dem nächsten Lauf)"));
-  const ems=[...new Set(a.rows.map(r=>r.emittent))], q=bankQ.trim().toUpperCase();
+  const ems=[...new Set(a.rows.map(r=>r.emittent))], q=bankQ.trim().toUpperCase(), BP=bondPx();
   const rows=a.rows.filter(r=>(!bankEm||r.emittent===bankEm)&&(!q||r.isin.includes(q)||(r.name||"").toUpperCase().includes(q)||(r.bez||"").toUpperCase().includes(q)))
     .sort((x,y)=>(x.faellig||"9999").localeCompare(y.faellig||"9999"));
   return panel(`Bank- &amp; Wohnbauanleihen <span class="dim">· ${a.rows.length} Anleihen</span>`, `<div class="fbar"><input id="bq" value="${esc(bankQ)}" placeholder="ISIN oder Name" style="min-width:200px">
     <div class="btns" id="be"><button data-e="" class="${bankEm?"":"on"}">Alle Emittenten</button>${ems.map(e=>`<button data-e="${esc(e)}" class="${e===bankEm?"on":""}">${esc(e)}</button>`).join("")}</div></div>
-    <div class="scroll"><table><thead><tr><th class="l">Anleihe</th><th class="l">Emittent</th><th class="l">Art</th><th>Kupon</th><th>fällig</th><th>Restlaufzeit</th><th class="l">Hinweis</th></tr></thead><tbody>
-    ${rows.map(r=>{ const y=yrsTo(r.faellig); return `<tr><td class="l nm" style="max-width:320px">${esc(r.ticker||r.name)}<br><span class="dim" style="font-size:11px">${esc(r.isin)}</span></td><td class="l dim">${esc(r.name||r.emittent)}</td><td class="l dim">${esc(r.art)}</td>
+    <div class="scroll"><table><thead><tr><th class="l">Anleihe</th><th class="l">Emittent</th><th class="l">Art</th><th>Kupon</th><th>fällig</th><th>Restlaufzeit</th><th title="Kurs in % – von Hand eingeben oder aus einem Depotauszug übernommen; bleibt nur in diesem Browser">Kurs</th><th>Rendite</th><th>Duration</th><th class="l">Hinweis</th></tr></thead><tbody>
+    ${rows.map(r=>{ const y=yrsTo(r.faellig), px=BP[r.isin], k=px&&r.kupon!=null&&r.faellig&&!r.variabel?bondYieldJS(px.k,r.kupon,r.faellig):null; return `<tr><td class="l nm" style="max-width:320px">${esc(r.ticker||r.name)}<br><span class="dim" style="font-size:11px">${esc(r.isin)}</span></td><td class="l dim">${esc(r.name||r.emittent)}</td><td class="l dim">${esc(r.art)}</td>
       <td>${r.kupon!=null?fmt(r.kupon,3)+" %":"–"}</td><td>${r.faellig?new Date(r.faellig).toLocaleDateString("de-AT"):"–"}</td><td>${y!=null?fmt(y,1)+" J.":"–"}</td>
+      <td><input data-bpx="${esc(r.isin)}" type="number" step="0.01" value="${px?px.k:""}" placeholder="Kurs" style="width:72px;text-align:right" title="${px?`${esc(px.src||"von Hand")}, ${new Date(px.d).toLocaleDateString("de-AT")}`:"Kurs in % eingeben"}"></td>
+      <td class="amb">${k?fmt(k.y,2)+" %"+(r.stufen?" ≈":""):"–"}</td><td>${k?fmt(k.d,1):"–"}</td>
       <td class="l dim">${[r.stufen?"Stufenzins":"", r.variabel?"variabel":"", r.wohnbau?"Wohnbau (KESt-Begünstigung prüfen)":""].filter(Boolean).join(" · ")}</td></tr>`; }).join("")}</tbody></table></div>
     <p class="dim" style="font-size:11px;margin-top:8px">ISINs von den öffentlichen Emissionsseiten der Emittenten (Raiffeisen Wohnbaubank, Hypo-Wohnbaubank, RLB Tirol, RLB OÖ, RLB Steiermark, RLB NÖ-Wien), Kupon und Fälligkeit über OpenFIGI. Bei Stufenzins- und variablen Anleihen ist der Kupon der aktuell bzw. zuerst gültige Wert. Meist keine Börsenkurse verfügbar. Weitere Anleihen: manual/anleihen.json. Keine Anlageempfehlung.</p>`);
 };
 V.BANK.after = el => {
   el.querySelectorAll("#be button").forEach(b=>b.onclick=()=>{ bankEm=b.dataset.e; render(); });
   const q=el.querySelector("#bq"); q.onchange=()=>{ bankQ=q.value; render(); };
+  el.querySelectorAll("[data-bpx]").forEach(i=>i.onchange=()=>{ bondPxSet(i.dataset.bpx, +i.value||0, "von Hand"); const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); });
 };
 /* --- Datenstatus: Stand je Datenquelle, Positions-Stichtage, Fonds-Kurse/-Kosten, Warnungen --- */
 let statTab = "qs";
