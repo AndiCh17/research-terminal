@@ -2007,7 +2007,7 @@ def auto_rcm_laufzeitfonds() -> list[dict]:
     """Neue Laufzeitfonds der Raiffeisen KAG automatisch erkennen: monatliche Performanceliste der VÖIG (öffentlich, alle österreichischen
     Publikumsfonds mit ISIN, KAG, Tranche, Ausgabeaufschlag, Verwaltungsgebühr). Erfasst „Raiffeisen Laufzeitfonds …“ und „Raiffeisen-Mehrwert …“."""
     old = load(DATA / "auto_fonds.json") or {}
-    if old.get("checked") and (NOW - datetime.fromisoformat(old["checked"])).days < 7 and MODE != "nightly":
+    if old.get("v") == 2 and old.get("checked") and (NOW - datetime.fromisoformat(old["checked"])).days < 7 and MODE != "nightly":
         return old.get("fonds", [])
     txt, ym_ok = None, None
     for back in range(0, 4):
@@ -2054,7 +2054,7 @@ def auto_rcm_laufzeitfonds() -> list[dict]:
     for f in funds.values():  # Reihenfolge: (R)(T), (R)(A), dann übrige Klassen
         f["isins"] = sorted(f["tranchen"], key=lambda i: (_thes_rank(f["tranchen"][i]), f["tranchen"][i]))
     out = sorted(funds.values(), key=lambda f: f["name"])
-    save(DATA / "auto_fonds.json", {"checked": NOW.isoformat(), "liste": ym_ok, "fonds": out}, quiet=True)
+    save(DATA / "auto_fonds.json", {"v": 2, "checked": NOW.isoformat(), "liste": ym_ok, "fonds": out}, quiet=True)
     log(f"  Raiffeisen-Fonds laut VÖIG-Liste {ym_ok}: {len(out)} ({sum(1 for f in out if f.get('laufzeit'))} Laufzeitfonds)")
     return out
 
