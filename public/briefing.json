@@ -1,0 +1,1109 @@
+{
+ "updated": "2026-12-05T10:17:51.348927+00:00",
+ "hinweis": "Öffentliche Marktdaten aus dem Research-Terminal (Yahoo Finance u. a.), verzögert.",
+ "zinsen": [
+  {
+   "name": "EZB-Einlagensatz (gültig)",
+   "last": 2.5,
+   "prev": 2.5,
+   "yearAgo": 2.0,
+   "unit": "%",
+   "date": "2026-12-05",
+   "note": null
+  },
+  {
+   "name": "€STR (Tagesgeld Euro)",
+   "last": 2.445,
+   "prev": 2.444,
+   "yearAgo": 1.926,
+   "unit": "%",
+   "date": "2026-12-03",
+   "note": null
+  },
+  {
+   "name": "Euro-Staatsanleihen AAA 2J",
+   "last": 3.044,
+   "prev": 3.089,
+   "yearAgo": 2.025,
+   "unit": "%",
+   "date": "2026-12-03",
+   "note": null
+  },
+  {
+   "name": "Euro-Staatsanleihen AAA 10J (Bund-nah)",
+   "last": 3.309,
+   "prev": 3.348,
+   "yearAgo": 2.827,
+   "unit": "%",
+   "date": "2026-12-03",
+   "note": null
+  },
+  {
+   "name": "Österreich ~10J (Bundesanleihe 2036-10)",
+   "last": 3.544,
+   "prev": 3.543,
+   "yearAgo": null,
+   "unit": "%",
+   "date": "2026-12-05",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Österreich ggü. Euro-AAA 10J",
+   "last": 23.5,
+   "prev": null,
+   "yearAgo": null,
+   "unit": "Bp.",
+   "date": "2026-12-05"
+  },
+  {
+   "name": "US-Staatsanleihe 10J",
+   "last": 5.022,
+   "prev": 5.076,
+   "yearAgo": 4.108,
+   "unit": "%",
+   "date": "2026-12-04",
+   "note": null
+  },
+  {
+   "name": "Fed Funds (effektiv)",
+   "last": 3.89,
+   "prev": 3.89,
+   "yearAgo": 3.89,
+   "unit": "%",
+   "date": "2026-12-03",
+   "note": null
+  },
+  {
+   "name": "US-Staatsanleihe 2J",
+   "last": 4.86,
+   "prev": 4.86,
+   "yearAgo": 3.49,
+   "unit": "%",
+   "date": "2026-12-03",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Unternehmensanleihen USA (IG)",
+   "last": 0.93,
+   "prev": 0.94,
+   "yearAgo": 0.81,
+   "unit": "%-Pkt.",
+   "date": "2026-12-03",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Hochzinsanleihen USA",
+   "last": 3.48,
+   "prev": 3.48,
+   "yearAgo": 2.89,
+   "unit": "%-Pkt.",
+   "date": "2026-12-03",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Hochzinsanleihen Euro",
+   "last": 3.51,
+   "prev": 3.49,
+   "yearAgo": 2.78,
+   "unit": "%-Pkt.",
+   "date": "2026-12-03",
+   "note": null
+  }
+ ],
+ "watchlist": [
+  {
+   "sym": "AAPL",
+   "name": "Apple Inc.",
+   "price": 345.87,
+   "chgPct": -0.283,
+   "ytd": 27.22,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "MSFT",
+   "name": "Microsoft Corporation",
+   "price": 450.0,
+   "chgPct": -3.663,
+   "ytd": -6.95,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "NVDA",
+   "name": "NVIDIA Corporation",
+   "price": 138.81,
+   "chgPct": -7.81,
+   "ytd": -25.57,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "AMZN",
+   "name": "Amazon.com, Inc.",
+   "price": 254.52,
+   "chgPct": -1.646,
+   "ytd": 10.27,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "GOOGL",
+   "name": "Alphabet Inc.",
+   "price": 285.39,
+   "chgPct": -2.167,
+   "ytd": -8.82,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "META",
+   "name": "Meta Platforms, Inc.",
+   "price": 625.7,
+   "chgPct": -0.288,
+   "ytd": -5.21,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "JPM",
+   "name": "JPMorgan Chase & Co.",
+   "price": 317.85,
+   "chgPct": -0.954,
+   "ytd": -1.36,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "BRK-B",
+   "name": "Berkshire Hathaway Inc.",
+   "price": 581.95,
+   "chgPct": 1.304,
+   "ytd": 15.78,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "SAP.DE",
+   "name": "SAP SE",
+   "price": 191.06,
+   "chgPct": 2.709,
+   "ytd": -8.3,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "SIE.DE",
+   "name": "Siemens Aktiengesellschaft",
+   "price": 267.8,
+   "chgPct": -0.539,
+   "ytd": 11.98,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "ALV.DE",
+   "name": "Allianz SE",
+   "price": 467.5,
+   "chgPct": 0.711,
+   "ytd": 19.72,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "ASML.AS",
+   "name": "ASML Holding N.V.",
+   "price": 1235.0,
+   "chgPct": -2.279,
+   "ytd": 34.04,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "MC.PA",
+   "name": "LVMH Moët Hennessy - Louis Vuitton, Société Européenne",
+   "price": 396.65,
+   "chgPct": -0.539,
+   "ytd": -38.5,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "NESN.SW",
+   "name": "Nestlé S.A.",
+   "price": 88.34,
+   "chgPct": 1.226,
+   "ytd": 12.19,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "NOVO-B.CO",
+   "name": "Novo Nordisk A/S",
+   "price": 286.2,
+   "chgPct": -0.659,
+   "ytd": -12.01,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "EBS.VI",
+   "name": "Erste Group Bank AG",
+   "price": 107.5,
+   "chgPct": -2.184,
+   "ytd": 4.47,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "VER.VI",
+   "name": "VERBUND AG",
+   "price": 72.65,
+   "chgPct": 0.276,
+   "ytd": 17.18,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "OMV.VI",
+   "name": "OMV Aktiengesellschaft",
+   "price": 68.75,
+   "chgPct": -1.221,
+   "ytd": 44.68,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "VOE.VI",
+   "name": "Voestalpine AG",
+   "price": 33.56,
+   "chgPct": -0.415,
+   "ytd": -11.17,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "RBI.VI",
+   "name": "Raiffeisen Bank International AG",
+   "price": 58.6,
+   "chgPct": -1.843,
+   "ytd": 53.0,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "CRCL",
+   "name": "Circle Internet Group",
+   "price": 44.7,
+   "chgPct": -1.995,
+   "ytd": -43.63,
+   "date": "2026-12-04"
+  }
+ ],
+ "news": [
+  {
+   "title": "Investors Ditched Bullish European Stocks Call and Got Burned",
+   "source": "Bloomberg",
+   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxNcVcxc3VQOXZ4a0xIRUFncENqaEJCa2NnUG1rUzE2TGg2VHFETDFzM21WTVd2cFp1ZUZzSmpIYVFFeHpORE84OGpEaW5YSjRLTTN3QjBZNmZpRG1aYjNiUGNzNEFmcm10Qjh4aXhxTXp1ZXI1U2FqYVV5UDBiQ1J6QWdmRWlXM1I0a3dXd3RSTjBaOUxnSnAtTV9CVlhuVTNldUVWdGh5VjRWQ19HUUx5d3Z3?oc=5",
+   "published": "2026-12-05T09:00:00+00:00",
+   "thema": "European stocks",
+   "finbert": "neutral",
+   "wert": -0.098
+  },
+  {
+   "title": "German Consumer Confidence Edges Up Despite Worries Over Economy, Inflation",
+   "source": "WSJ",
+   "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxPQkZQeXNYYnJjMkNPZ3pYSDY3dmpHV3pvbko0ZXB0aXVQcU5sQ0hyY08tQVRlVEd5cGxGV1lwNXMxSjZYNVF0S0JNZ2VCcWY0R3BUNWlJckMtUEVoNktQYzBZX3dFb2xwWWJXN3JFeVliQzBKUVVZbEttR01tUkZCMWJPOUh3NWdDU1gtN1UwREtGZFlDdG1HQlJCaERveE1rZGFQeHZTUjZQV1NjOGdPTg?oc=5",
+   "published": "2026-12-05T08:28:12+00:00",
+   "thema": "inflation economy",
+   "finbert": "positive",
+   "wert": 0.911
+  },
+  {
+   "title": "Gold Price Forecast: November’s Capitulation Sets the Stage for $10,000",
+   "source": "FXEmpire",
+   "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxNU3FOVFhBdFhLcXU4bEk3b2lkQVotUFhJTkhucWFkWFpvME5td3BpazB3M3lhUHdJbmFkM3VpdExNUzlrLUdsQmdDZy1ITHRtZnpWdWl6dlhZZTM4VEJteldCZmwwUkd6d3N2NFYxYVE1ek1tUmRlZWlfbG1qdWNINHVVa3Fvei1PdGZzLVQwUUpVU2J6d1M2MFZGN0pxcndHUmdjeFY3VG1DaDd1WWFndUZZejBzMjBfNGc?oc=5",
+   "published": "2026-12-05T00:07:00+00:00",
+   "thema": "gold price",
+   "finbert": "neutral",
+   "wert": 0.091
+  },
+  {
+   "title": "Treasury Rates Today: December 4, 2026",
+   "source": "Forbes",
+   "link": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9yck9yOUFWR0FpdE9oMU00NGZWMVVrb25MOWxBWmRuU3Ztc1FvdGJZZlBMXzZwUnpPQVp5Mlg4UzFwX2VZTG00SUFUa3p0VVoxRFZOY2M3V2N3R1ZlLXhCdVVpWHNKd2s?oc=5",
+   "published": "2026-12-04T22:39:00+00:00",
+   "thema": "bond yields",
+   "finbert": "neutral",
+   "wert": -0.01
+  },
+  {
+   "title": "Gold’s recovery faces a critical test as the Fed and inflation take center stage",
+   "source": "Kitco",
+   "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNTV9PN0Q3QVI0RFJOSTN4QXd1cTBwUEpRckdaY2d6cGVrMzc3U254SFFsM1NvQzNoNGtHRmNuZEtmTkdyeXZtZUU0R0hLWVlIV3VfYzVGWVdFbGY2Z3Y4TEE5S3F4eW9oc3hBdGt6ZHRYM2E2bVA1Wkd2YmdFZ2UwVGxpRWhQQU05ek9vWWRXRlYwVS1yWWd6V3l4SENuWERod2JrVVdyd0RyeE5zZDBuZGNzU25EdDA?oc=5",
+   "published": "2026-12-04T21:18:59+00:00",
+   "thema": "Federal Reserve",
+   "finbert": "positive",
+   "wert": 0.437
+  },
+  {
+   "title": "Drops for Nvidia and other AI stocks erase Wall Street’s gain for the week",
+   "source": "The Business Journal",
+   "link": "https://news.google.com/rss/articles/CBMihgFBVV95cUxOc29Ib2VsTzJ3RXVQME90ZFh3X1hNX1NhR1Q5aDZBMjFoSHFJTDNKRWdSLVl4Sll6Q19sOUlyUVpEeERjZnAtUE5LYnZwQi1PN2FEcjUtb0ZiSVNrYXZSYVFwelBDMElteDFoWXRWdGJManUtZTN3Uk5SM3gtNFJtc0Y4VjUwdw?oc=5",
+   "published": "2026-12-04T21:10:34+00:00",
+   "thema": "Wall Street stocks",
+   "finbert": "negative",
+   "wert": -0.944
+  },
+  {
+   "title": "Gold Price Today on December 04, 2026",
+   "source": "USA Today",
+   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxPUzNNaERVMkdCX2F6bHp4UWpHZmNfOTdGX3hQZnJDR2c2d0hzNjl0RGhJSnpYZnpMdEgzbjNzREJRTFNjY3NsSWdOZ3lOaWF5dVo1eDN4WnhpX25aTl9mQzlDbl9oUU9JVFR3Um1wc0J6eWJiNkdGM0lPYUJWZzd1WGhBdWVoOTQtVnV4Z0xZRUtPQlpyUDdpeldyN1BvRW5FdzZZ?oc=5",
+   "published": "2026-12-04T21:03:00+00:00",
+   "thema": "gold price",
+   "finbert": "neutral",
+   "wert": 0.004
+  },
+  {
+   "title": "Gold price drop draws some Indian buyers back, others wait for deeper fall",
+   "source": "Mining.com",
+   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNcDRzdy12N0RaSDg1NWRucHRkZ0g2UEJ0azVEOC1QQzNkTm1ra2N1LU5INnNKRzVMeXV6VllKQXJ5T1ltZXBGRFhkb0U4MDhxWjRqTEFDVkM3SmFEVTRuQVlKRkJyQXdtUVplUTQ3QXVLYzFjeXNGeDU5Rm41eGpuSHlPYWcxdm9ucHQtaWtGT25WMU1YTDVqZDdxLWdJZWlBay13?oc=5",
+   "published": "2026-12-04T20:38:55+00:00",
+   "thema": "gold price",
+   "finbert": "negative",
+   "wert": -0.763
+  },
+  {
+   "title": "Oil Posts Back-to-Back Losses on Abundant Supply Outlook",
+   "source": "WSJ",
+   "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxPZFpPNFdZSDRHR1pZb0M2cFZmNTVmZXVQUnlobXZxUWV1Z2tvSFZHOTVzVHNmXzdvRGExanpMOEtTTFYtZDJOR0dkSkVDQXVoOE5GZE9QdzNLSGdUeXRkeHNJUGkzSzBTdEF5WGtENWRZZlFBemVuZ19sTVBhdldWbTZwSHRCdnoxSUp0dTFjcHUxamxWczFvUzZFZEliTlJJcjl3Q1Qyaw?oc=5",
+   "published": "2026-12-04T20:35:00+00:00",
+   "thema": "oil prices",
+   "finbert": "negative",
+   "wert": -0.957
+  },
+  {
+   "title": "Georgia’s economy poised for steady but below-trend growth in 2027",
+   "source": "UGA Today",
+   "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxQV2h4TXB6RjVaNElDSV85a2ZSV00tOVdTVFMzaEptcks0T2pWZEs3V0UzZDVHel9RdFBsMWp4cmZNTU1URUtRa0xmbFZSNzVCRW1nQWVjOUlyQUd1WmQ0WWNialdYUWZFWmMxem5UR182azB2dEJ4Wk5hQTdPUWM4SEFwZFI3QU90LWJRTzhZVGk?oc=5",
+   "published": "2026-12-04T19:57:45+00:00",
+   "thema": "inflation economy",
+   "finbert": "positive",
+   "wert": 0.865
+  },
+  {
+   "title": "U.S. Treasury, European Bond Yields Extend Falls After Payrolls Miss",
+   "source": "Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOV2dGYWt4d1J1RzFxOXliZzVOTzlLMFU4UTN0dFo0UEJGcUJwNjJQbUtkdGhZMGZ0SWdTZWo4S1Y0OUc4N1k3d0xiRTlPYnJzdnB5V2VvLS1YWTBVZjlBbzZmb0lQR1BuTTkwNVJCS1dnbG1MZjN3bXdqMHB6Z090QS1vdWxUR0tEWWhlR0wwelBFZ283bEE5UjNPVQ?oc=5",
+   "published": "2026-12-04T19:45:00+00:00",
+   "thema": "bond yields",
+   "finbert": "negative",
+   "wert": -0.928
+  },
+  {
+   "title": "Fed rate hike seen next week, with two on tap in 2027",
+   "source": "Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxPLWpJNGhNc3ZpMVR5cVEtY0k4RzJkbzRXQzVrNVJyeWEtb0VfaWhWZ1lMZTJCNXBQamZPdW9FazllU0M3TllQTjFRby1LSWJOUHZoVEFuS3A4Z3ZCekNwSFVUVUwzOGxYSnF4azlfUXBQYW5JYmdrNnBDYU1aelFpdUtDVzM3UVlVVjhyWUUyQU5MQQ?oc=5",
+   "published": "2026-12-04T18:38:43+00:00",
+   "thema": "Federal Reserve",
+   "finbert": "neutral",
+   "wert": 0.184
+  },
+  {
+   "title": "Junk bond yields top 18% as CCC stress grows. What it means for fund investors",
+   "source": "CNBC",
+   "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTFBjenNLNUUyWUd6NDhzcG5WdzdNd2MydjlsbVJWZkdzd3FiUF92V0YwU3BqanMtb3pxTDFOQ01pRTE3RkhraGRvYi1fQUpPOXRfUF9jRzNkS3RiUTg1NmhoR3V0U190dDNXYUoycjlZenNLZ2JaejZR0gF8QVVfeXFMUDdUZWlWNENZZGdzYW1YcmxhR2dVUVY2b1dZZ2w5Tmd1NUVUckYzNE9QNGdoc19USnY4VE1OQ0VkRWdKeWFUQkZ5OU9FVjNSeEhZME0zaTJuRkVaWTNnLTJjRkVHUWx4REFiTTJrSXQ2NDdhSWY2c3hjV3NtOA?oc=5",
+   "published": "2026-12-04T18:24:02+00:00",
+   "thema": "bond yields",
+   "finbert": "neutral",
+   "wert": 0.046
+  },
+  {
+   "title": "European stocks log second-straight weekly gain on AI rotation",
+   "source": "Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMiqgFBVV95cUxQZnE3ZTQzLUlERTJXVGhiSlB5UXhsZnVSdFdqd0J3Snppc3R2bkJuZkR1eThzZkFaR3Jac0VacGRlYnVoMTZ5ckU1VXhZYkZtOHZzNFFQUEp4Ykc4ZHpadlpKN2RBYmt6R1lWbHpVQ3czYkdhLUJqbTRQZzh0NUp3RU1GMVFKZFNyMTVreGc4ZnZuMjJSbXNmYmxEUXRha3BaZllqeEg0RDlHUQ?oc=5",
+   "published": "2026-12-04T18:02:37+00:00",
+   "thema": "European stocks",
+   "finbert": "positive",
+   "wert": 0.88
+  },
+  {
+   "title": "European Stocks Fall as OpenAI Slowdown Hits Tech Sentiment",
+   "source": "Bloomberg",
+   "link": "https://news.google.com/rss/articles/CBMirwFBVV95cUxQM1hkYTFWVWdEZEJ4UWZsVTBCWlZIUUJ5QWJod2NsdjlONVJfbTNOYjdGNnVZZVduY1BTbFg1eGZoQ2NUTVN6clVfQ1BkcWxuUHprbHp6RENsczVYQ0RjQjFkV1YxbVFuRUdvSjZkODkxVWRBOU8yUV9CcFhlVUlIeUwteU5aUWVXcFBKdHM4NVFBLUcwbnZQVXFwbWVxSGROMXdUeXVVVlFGM29hUVJB?oc=5",
+   "published": "2026-12-04T17:25:21+00:00",
+   "thema": "European stocks",
+   "finbert": "negative",
+   "wert": -0.95
+  },
+  {
+   "title": "Oil Prices Tumble as Demand Fears Overshadow Hormuz Risks",
+   "source": "Crude Oil Prices Today | OilPrice.com",
+   "link": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPY1QxUEpqam84M083UFVSRDhZWXVrMVBGMGJHVEF6T09wTVBDbGJTSmhmcEs4b1VnNEFsak1pNnNXb2k3X01zSHBwY3hwV05pbEdNMDdPX05rRkpIQ2FiVW1wY1JXM3IxYzVoRmxZWTlMdF96dzdCWGFJaWdqeW1kTFdtR1J0akNBRmhlYUxVUGZhbkcwYkxHVjh6dEJodnowbGfSAacBQVVfeXFMUHBGVmt4VHcyQmZmT0xkOEZxNVZXcWk3Wk02cTBGV0hfa0p4WlA1ZUVFZy0yR2NsWUZpdEFfUUhJM3EzVl8xS2lGWTY2MDg1QXdRdE95aVZmRFY0R0htVVBnV3VKZUFoRFBQNUpRNHdtZXJCVmF4TXF4RXdjZUgtVm9GYXFNQnh5OFZ5SjdfcFJDdlR4dFMzMHJ3YnpnUVpkYXlIRDJUNjg?oc=5",
+   "published": "2026-12-04T16:44:00+00:00",
+   "thema": "oil prices",
+   "finbert": "negative",
+   "wert": -0.939
+  },
+  {
+   "title": "EU Lawmakers Pitch Plan to Overhaul Regional Stocks Clearing",
+   "source": "Bloomberg.com",
+   "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNd2FnUlVuWHdBOUdpNk1SMVBjc3ZlbmdUWnI3S3JyY3l2STgtUkgzNTRyR2ZRVjRncU1uelhnLVAweWNENWZDZHhXTHQ0TXVJSHp3eHJjdWwzVHNubjVCU1pQM1VNcmNNcWxIZV9UZHFXRnNJOUVRSVR6VjNUU1R4YjlKNTJoRlJ2dXNMSVllWU9IUkpxRnZuYUZoWm55Mk9jWThsSlZHei1zbnFzakxjeg?oc=5",
+   "published": "2026-12-04T16:43:27+00:00",
+   "thema": "European stocks",
+   "finbert": "neutral",
+   "wert": 0.015
+  },
+  {
+   "title": "NYSE Arca and Nasdaq to Launch 23-Hour Trading Sessions",
+   "source": "Morgan Lewis",
+   "link": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNMUVOaWNzMmlSTlk3aE9MbEJ2d1V1UG8zR05Zc2FQVHNOSUw1UFdNUUFpZC1RcWtOQnRrbFlQNU14MXNHRWVlUG95V04tbGFXUmRlUmFOMElnRkN3bTltUUVWM2tKdUhTZkxiZzZKM0hSekw3dTJIMUZQTDkxMFNmRl8ydWtLMEhhc0diaUVoN2RYQ3dXbmFPUUV1Tnc?oc=5",
+   "published": "2026-12-04T16:18:52+00:00",
+   "thema": "stock market",
+   "finbert": "neutral",
+   "wert": 0.02
+  },
+  {
+   "title": "Fed to hold Dec. 10 meeting on bank capital rules",
+   "source": "ABA Banking Journal",
+   "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNcjFYSE1HYm1FN0s2dDVOenozbWVxU0k2YVRYcXZtOTBXRUdCR0drMlhWT054NjcyaVVhWElXZFA1RDhYMm9ReFpUbUlHRUNRbkhKYndYT1JKWl9HelRXTndUTFk0RmtFNENUVXVUMEtTZFBrN0pLU2RJalJwT1Q1dUhGVHZiNEhYUS0wQnJ3MjZydw?oc=5",
+   "published": "2026-12-04T15:46:51+00:00",
+   "thema": "Federal Reserve",
+   "finbert": "neutral",
+   "wert": -0.047
+  },
+  {
+   "title": "Gold price bounce from near session lows after U.S. economy lost 6k jobs in November",
+   "source": "Kitco",
+   "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxQaWtWT3hQeXBId2RWWjA5ZndQMWNvZUNwQ3VrQ01kcHZEbktFQ1NHalBIRTI2Q2hYSWhvLVh5VXhCcm1HMmR1bU1yRHdSYTBoTkUzZjU0Smk1VTVvaC1iendQMXY3aEptY3p5amdBbm1YQzN4RVRPbVpYblhvSE1RRi1xNURfcGJVbGVadzNQdW1qa3pvSDR2STJlMkRlLUt5Tnpjak5zY2p4Z0xva2pzSm1qNVVQNnZCRjAzeA?oc=5",
+   "published": "2026-12-04T13:35:58+00:00",
+   "thema": "gold price",
+   "finbert": "negative",
+   "wert": -0.876
+  },
+  {
+   "title": "Can populism tame inflation and spur growth?",
+   "source": "The Hill",
+   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPdWg1cDIyTHNRRktqLU1hTUwxbVBNdmhpYkVlRWprQktWSF9FdlJ5WE4wdldsc18zajZLcVk4QzlsUGtpTm45a0w4S3B6d1dNYXZUcjhxYnpyV3VmTTU5Znk3dGp3TmEtbi1XREdIdDFCUlhmandSQ0wtYmp1N0ZoOU9fSExzUGxxU1VrRXR6dG0xcm1yd0R5TkJOZktLWXFJX0FVbk1n0gGrAUFVX3lxTE93V1hfdE1wT3RWTG5UTkVZS0FNQWFITXdnS01tczhoWHNvNEtNdUZYSFhEQ29CRXB6WFBxUXdQcm4yTjNoaWhhZ1otY1BxVEotdVpNN0VBZmUzYnBZemt0SUpHZWd1X2txUDFuNmUtenRQbGIyaTI0OGZNaE1QWW5FMkpDOXlVUWYzOERSb3o0ZlJxaWd2el9peXpPYnI4bklCUUtkam5YYWYzTQ?oc=5",
+   "published": "2026-12-04T13:30:00+00:00",
+   "thema": "inflation economy",
+   "finbert": "neutral",
+   "wert": 0.15
+  },
+  {
+   "title": "Wall Street to launch all-night share trading",
+   "source": "BBC",
+   "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE5kZjlTRkU3NXlUTWhQTHF4ald1ZXJHSUVnX3g0SmdMWmF1ZlNoNHAzSWRoYTlWUHVhRDJrMDNDcmktZTFBM2tLbXJYdURWejZyV2huMzNmeDhpLUU?oc=5",
+   "published": "2026-12-04T13:26:00+00:00",
+   "thema": "Wall Street stocks",
+   "finbert": "neutral",
+   "wert": 0.067
+  },
+  {
+   "title": "OECD upgrades UK growth outlook but says inflation risks remain",
+   "source": "BBC",
+   "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9IV05ZV0ZYV2dLRzZGSGd6VE1FSGJmcmJVYV80Z1gtWDZoWTZzR3YzdDE3WUp1dDBaUy02RFY2aU1CM3VSbTh6VU05WXpDZmRtVUl6bWRneDlvNUE?oc=5",
+   "published": "2026-12-04T12:17:21+00:00",
+   "thema": "inflation economy",
+   "finbert": "negative",
+   "wert": -0.344
+  },
+  {
+   "title": "The New York Times. . President Trump said Kevin M. Warsh, the chairman of the Federal Reserve, called him to laud the strength of the economy ahead of the central bank’s policy meeting next week, at which officials are expected to raise interest rates. Read",
+   "source": "Facebook",
+   "link": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxOUDNrdFQxZUgxSmpuV3FiYzdUYXFvc1pmNTY0ckpjRlEwM0RCOTIxX0tOd3E2ck9xS0w0ZWxoeVgzaFVMdU1nTndTY09mUlZTQk5oRmxQNHhCQmRidERtdzJYSUJ4MFUwRkZxTTdIRElFSUttRWxNbjhjNWlWRzc3X090YlpCNmFYazRHdi1HM2RwTjA5YU1ILWdIb2twcTdVX2RfZnFKeEJLd1Z6aEpJQkVHd3l0Vnh2WmdVMVhJbk1mV0lJUlBleG1XcFFudXJCNHJkSQ?oc=5",
+   "published": "2026-12-04T12:15:04+00:00",
+   "thema": "Federal Reserve",
+   "finbert": "positive",
+   "wert": 0.461
+  },
+  {
+   "title": "Gold price today, Friday, December 4, 2026: Gold opens higher again ahead of Nov. employment report",
+   "source": "Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMi_wFBVV95cUxOZ0xDSEJNU0d1dUliUkN0c2JjZDJKQ3BTWm1uckFvRENDRFBVSkRIdU5BcDJjakNtbzkxY3M3ZDFQYTVWc0p1OWRpaDkxNEc5RldxZncxWGk5ampPSk51MU1rNGtBeTNoMF9tMk1MYV9ydnAzZ1BpX3I1a044dksxb1N6aVZDb1ZJWnZlTzQwSGstV3RPbm9LdEh5Y2dKc0ctZHRWbTJhakI2VDkwVF9oQndGVmlHNDIzNlB1Q0ZQbUk2VHZ6Ny1EeE1VLXZtUEZFeW0xQmpnN2pmOEJDTnJlY1ZMNUdsUDdkVDU5TTl0Ykx5Qnpxc0tpN0c2UVZYV1U?oc=5",
+   "published": "2026-12-04T12:14:04+00:00",
+   "thema": "gold price",
+   "finbert": "positive",
+   "wert": 0.909
+  }
+ ],
+ "stimmung": {
+  "heute": {
+   "n": 41,
+   "positiv": 10,
+   "neutral": 19,
+   "negativ": 12,
+   "schnitt": -0.063,
+   "tendenz": "gemischt/neutral"
+  },
+  "themen": {
+   "European stocks": {
+    "n": 7,
+    "positiv": 2,
+    "neutral": 2,
+    "negativ": 3,
+    "schnitt": -0.149,
+    "tendenz": "gemischt/neutral"
+   },
+   "inflation economy": {
+    "n": 5,
+    "positiv": 3,
+    "neutral": 1,
+    "negativ": 1,
+    "schnitt": 0.412,
+    "tendenz": "positiv"
+   },
+   "gold price": {
+    "n": 5,
+    "positiv": 1,
+    "neutral": 2,
+    "negativ": 2,
+    "schnitt": -0.127,
+    "tendenz": "gemischt/neutral"
+   },
+   "bond yields": {
+    "n": 5,
+    "positiv": 0,
+    "neutral": 3,
+    "negativ": 2,
+    "schnitt": -0.299,
+    "tendenz": "negativ"
+   },
+   "Federal Reserve": {
+    "n": 8,
+    "positiv": 3,
+    "neutral": 5,
+    "negativ": 0,
+    "schnitt": 0.2,
+    "tendenz": "positiv"
+   },
+   "Wall Street stocks": {
+    "n": 3,
+    "positiv": 0,
+    "neutral": 2,
+    "negativ": 1,
+    "schnitt": -0.27,
+    "tendenz": "negativ"
+   },
+   "oil prices": {
+    "n": 4,
+    "positiv": 0,
+    "neutral": 1,
+    "negativ": 3,
+    "schnitt": -0.696,
+    "tendenz": "negativ"
+   },
+   "stock market": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 1,
+    "negativ": 0,
+    "schnitt": 0.02,
+    "tendenz": "gemischt/neutral"
+   },
+   "China economy": {
+    "n": 2,
+    "positiv": 0,
+    "neutral": 2,
+    "negativ": 0,
+    "schnitt": -0.01,
+    "tendenz": "gemischt/neutral"
+   },
+   "ECB interest rates": {
+    "n": 1,
+    "positiv": 1,
+    "neutral": 0,
+    "negativ": 0,
+    "schnitt": 0.537,
+    "tendenz": "positiv"
+   }
+  },
+  "14_tage": {
+   "score": -0.061,
+   "n": 146,
+   "pos": 36,
+   "neg": 47,
+   "neu": 63
+  },
+  "modell": "FinBERT (ProsusAI/finbert) auf englischen Schlagzeilen; Wert = P(positiv) − P(negativ)"
+ },
+ "breite": {
+  "titel": 1340,
+  "steigend": 603,
+  "fallend": 718,
+  "median": -0.2
+ },
+ "sektoren": [
+  {
+   "sektor": "Gesundheit",
+   "median": 1.2,
+   "n": 119
+  },
+  {
+   "sektor": "Basiskonsum",
+   "median": 0.86,
+   "n": 77
+  },
+  {
+   "sektor": "Immobilien",
+   "median": 0.55,
+   "n": 59
+  },
+  {
+   "sektor": "Kommunikation",
+   "median": 0.12,
+   "n": 66
+  },
+  {
+   "sektor": "Versorger",
+   "median": -0.08,
+   "n": 78
+  },
+  {
+   "sektor": "Rohstoffe",
+   "median": -0.13,
+   "n": 82
+  },
+  {
+   "sektor": "Zyklischer Konsum",
+   "median": -0.18,
+   "n": 142
+  },
+  {
+   "sektor": "Finanzen",
+   "median": -0.36,
+   "n": 244
+  },
+  {
+   "sektor": "Energie",
+   "median": -0.43,
+   "n": 52
+  },
+  {
+   "sektor": "Industrie",
+   "median": -0.61,
+   "n": 225
+  },
+  {
+   "sektor": "Technologie",
+   "median": -2.43,
+   "n": 195
+  }
+ ],
+ "indices": [
+  {
+   "sym": "^GSPC",
+   "name": "S&P 500",
+   "price": 7297.0698,
+   "chgPct": -1.471,
+   "ytd": 6.6,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^NDX",
+   "name": "Nasdaq 100",
+   "price": 26895.3906,
+   "chgPct": -2.592,
+   "ytd": 6.52,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^DJI",
+   "name": "Dow Jones",
+   "price": 50760.7891,
+   "chgPct": -0.774,
+   "ytd": 5.61,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^STOXX50E",
+   "name": "Euro Stoxx 50",
+   "price": 6201.54,
+   "chgPct": -0.313,
+   "ytd": 6.99,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^GDAXI",
+   "name": "DAX",
+   "price": 25917.0508,
+   "chgPct": 0.404,
+   "ytd": 5.83,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^ATX",
+   "name": "ATX",
+   "price": 6286.0601,
+   "chgPct": -1.732,
+   "ytd": 18.02,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^SSMI",
+   "name": "SMI",
+   "price": 15175.4199,
+   "chgPct": 0.306,
+   "ytd": 14.38,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^FTSE",
+   "name": "FTSE 100",
+   "price": 10976.2998,
+   "chgPct": 0.456,
+   "ytd": 10.52,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^N225",
+   "name": "Nikkei 225",
+   "price": 59944.7305,
+   "chgPct": -2.703,
+   "ytd": 19.08,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^HSI",
+   "name": "Hang Seng",
+   "price": 22272.5195,
+   "chgPct": -1.172,
+   "ytd": -13.1,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "^VIX",
+   "name": "VIX",
+   "price": 21.67,
+   "chgPct": 17.389,
+   "ytd": 44.95,
+   "date": "2026-12-04"
+  }
+ ],
+ "markets": [
+  {
+   "sym": "EURUSD=X",
+   "name": "EUR/USD",
+   "price": 1.0813,
+   "chgPct": -0.285,
+   "ytd": -7.95,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "EURCHF=X",
+   "name": "EUR/CHF",
+   "price": 0.9231,
+   "chgPct": 0.1,
+   "ytd": -0.75,
+   "date": "2026-12-05"
+  },
+  {
+   "sym": "EURGBP=X",
+   "name": "EUR/GBP",
+   "price": 0.8339,
+   "chgPct": 0.106,
+   "ytd": -4.39,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "USDJPY=X",
+   "name": "USD/JPY",
+   "price": 160.935,
+   "chgPct": 0.222,
+   "ytd": 2.89,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "GC=F",
+   "name": "Gold",
+   "price": 3783.3,
+   "chgPct": 0.329,
+   "ytd": -12.85,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "SI=F",
+   "name": "Silber",
+   "price": 45.683,
+   "chgPct": -0.529,
+   "ytd": -34.86,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "BZ=F",
+   "name": "Brent",
+   "price": 91.63,
+   "chgPct": -1.41,
+   "ytd": 50.58,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "CL=F",
+   "name": "WTI",
+   "price": 83.15,
+   "chgPct": -1.434,
+   "ytd": 44.81,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "HG=F",
+   "name": "Kupfer",
+   "price": 5.578,
+   "chgPct": -0.712,
+   "ytd": -0.92,
+   "date": "2026-12-04"
+  },
+  {
+   "sym": "BTC-USD",
+   "name": "Bitcoin",
+   "price": 44681.8008,
+   "chgPct": -1.491,
+   "ytd": -48.94,
+   "date": "2026-12-05"
+  }
+ ],
+ "movers": [
+  {
+   "s": "FTNT",
+   "n": "Fortinet, Inc.",
+   "chg": 8.31,
+   "dir": "up",
+   "news": [
+    {
+     "title": "The Case for Cybersecurity Stock Fortinet Getting a Billings Bump in 2027",
+     "source": "Barrons.com",
+     "link": "https://www.barrons.com/articles/fortinet-stock-price-cybersecurity-analyst-b2f1058e?siteid=yhoof2&yptr=yahoo",
+     "finbert": "positive"
+    },
+    {
+     "title": "This Is the Year's Top Stock -- and It's Not Even Close",
+     "source": "Motley Fool",
+     "link": "https://www.fool.com/investing/2026/12/04/this-is-the-year-s-top-stock-and-it-s-not-even-close/",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Why Cybersecurity Stocks Surged Thursday, and Why the Premium May Be Worth It",
+     "source": "Motley Fool",
+     "link": "https://www.fool.com/investing/2026/12/04/why-cybersecurity-stocks-surged-thursday-and-why-the-premium-may-be-worth-it/",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "AKAM",
+   "n": "Akamai Technologies, Inc.",
+   "chg": 7.28,
+   "dir": "up",
+   "news": [
+    {
+     "title": "Akamai’s Anthropic Deal Made It an AI Stock, Encryption Panic Made It a Buy",
+     "source": "Barrons.com",
+     "link": "https://www.barrons.com/articles/akamai-stock-anthropic-ai-encryption-c43b46cd?siteid=yhoof2&yptr=yahoo",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Rivian and Ford upgraded, Coca-Cola downgraded: Wall Street's top analyst calls",
+     "source": "The Fly",
+     "link": "https://finance.yahoo.com/news/qualcomm-downgraded-rivian-upgraded-wall-133405953.html",
+     "finbert": "negative"
+    },
+    {
+     "title": "3 Cloud And AI Stocks Retail Investors May Revisit After Bitcoin’s Quantum Security Scare",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/3-cloud-ai-stocks-retail-121431603.html",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "ULTA",
+   "n": "Ulta Beauty, Inc.",
+   "chg": 5.88,
+   "dir": "up",
+   "news": [
+    {
+     "title": "Here's Why Ulta Beauty Stock Popped on Friday",
+     "source": "Motley Fool",
+     "link": "https://www.fool.com/investing/2026/12/04/here-is-why-ulta-beauty-stock-popped-on-friday/",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Nasdaq Drops 586 Points as OpenAI Sinks Tech Stocks: Stock Market Today",
+     "source": "Kiplinger",
+     "link": "https://www.kiplinger.com/investing/stocks/nasdaq-drops-586-points-as-openai-sinks-tech-stocks-stock-market-today",
+     "finbert": "negative"
+    },
+    {
+     "title": "Earnings week recap: guidance drives reactions as beats alone fall short",
+     "source": "Investing.com",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/earnings-week-recap-guidance-drives-205531653.html",
+     "finbert": "negative"
+    }
+   ]
+  },
+  {
+   "s": "F",
+   "n": "Ford Motor Company",
+   "chg": 5.83,
+   "dir": "up",
+   "news": [
+    {
+     "title": "Inside Ford’s Quest to Fix Its Terrible Quality Control Issues",
+     "source": "The Wall Street Journal",
+     "link": "https://www.wsj.com/business/autos/ford-quality-control-6655bec8?siteid=yhoof2&yptr=yahoo",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Auto & Transport Roundup: Market Talk",
+     "source": "The Wall Street Journal",
+     "link": "https://www.wsj.com/business/auto-transport-roundup-market-talk-dcbe767b?siteid=yhoof2&yptr=yahoo",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Ford recalls 800,000 SUVs over dangerous hidden threat",
+     "source": "TheStreet",
+     "link": "https://www.thestreet.com/automotive/ford-recall-800000-suvs-carbon-monoxide-hidden-threat",
+     "finbert": "negative"
+    }
+   ]
+  },
+  {
+   "s": "COO",
+   "n": "The Cooper Companies, Inc.",
+   "chg": 5.68,
+   "dir": "up",
+   "news": [
+    {
+     "title": "Health Care Roundup: Market Talk",
+     "source": "The Wall Street Journal",
+     "link": "https://www.wsj.com/business/health-care-roundup-market-talk-b2a277ac?siteid=yhoof2&yptr=yahoo",
+     "finbert": "neutral"
+    },
+    {
+     "title": "COO Q4 Earnings & Revenues Surpass Estimates, Stock Gains",
+     "source": "Zacks",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/coo-q4-earnings-revenues-surpass-154900023.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Cooper (COO) Q4 2026 Earnings Call Transcript",
+     "source": "Motley Fool",
+     "link": "https://www.fool.com/earnings/call-transcripts/2026/12/04/cooper-coo-q4-2026-earnings-call-transcript/",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "6869.HK",
+   "n": "Yangtze Optical Fibre And Cable Joint Stock Limited Company",
+   "chg": -12.34,
+   "dir": "down",
+   "news": [
+    {
+     "title": "Yangtze Optical Fibre And Cable (SEHK:6869) Stock Still Looks Cheap Despite Its 11x Run",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/yangtze-optical-fibre-cable-sehk-061508222.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "Yangtze Optical Fibre And Cable (SEHK:6869) Stock Still Looks Like A Bargain Despite Its 9x Run",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/yangtze-optical-fibre-cable-sehk-181447380.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "Yangtze Optical Fibre And Cable (SEHK:6869) Stock Sinks After Q3 Earnings Surge",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/yangtze-optical-fibre-cable-sehk-190823365.html",
+     "finbert": "negative"
+    }
+   ]
+  },
+  {
+   "s": "CRWV",
+   "n": "CoreWeave, Inc.",
+   "chg": -12.23,
+   "dir": "down",
+   "news": [
+    {
+     "title": "CoreWeave borrows like a blue chip as its bonds trade like junk",
+     "source": "TheStreet",
+     "link": "https://www.thestreet.com/investing/coreweave-borrows-like-blue-chip-bonds-trade-like-junk",
+     "finbert": "neutral"
+    },
+    {
+     "title": "CoreWeave (CRWV) Faces Wall Street Reality Check",
+     "source": "Insider Monkey",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/coreweave-crwv-faces-wall-street-014720736.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "OpenAI Is Reportedly 20% Behind Its Revenue Target. Here's the Stock With the Most to Lose.",
+     "source": "Motley Fool",
+     "link": "https://www.fool.com/investing/2026/12/04/openai-is-reportedly-20-behind-its-revenue-target-here-s-the-stock-with-the-most-to-lose/",
+     "finbert": "negative"
+    }
+   ]
+  },
+  {
+   "s": "0148.HK",
+   "n": "Kingboard Holdings Limited",
+   "chg": -11.87,
+   "dir": "down",
+   "news": [
+    {
+     "title": "Kingboard Holdings (SEHK:148) Stock May Trade At An Earnings Discount",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/kingboard-holdings-sehk-148-stock-141713255.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Kingboard Holdings (SEHK:148) Stock Trades Below Fair Value On Its 130% Run",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/kingboard-holdings-sehk-148-stock-181326784.html",
+     "finbert": "negative"
+    },
+    {
+     "title": "Kingboard Holdings (SEHK:148) Stock Looks Cheap Relative To Its Earnings",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/kingboard-holdings-sehk-148-stock-171526395.html",
+     "finbert": "positive"
+    }
+   ]
+  },
+  {
+   "s": "267260.KS",
+   "n": "HD Hyundai Electric Co., Ltd.",
+   "chg": -10.81,
+   "dir": "down",
+   "news": [
+    {
+     "title": "South Korean Power Equipment Stocks Fall 8%-9%: U.S. Grid Law May Speed Orders",
+     "source": "파이낸셜뉴스",
+     "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTFBLSjlhc3I2WUxvd2IyUURpQ1dYNUJOREVoOFhTRkVpYmhzWkpLY1VjVGlDbVBUTjlNdHhEMXFRSVFjeDZHZEIxUE1INGNBNGR2TkZjSXVLNGw?oc=5",
+     "finbert": "negative"
+    },
+    {
+     "title": "Contemporary Amperex Technology Co., Limited (300750.SZ) Stock Price, News, Quote & History",
+     "source": "Yahoo! Finance Canada",
+     "link": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE1jUHA1VVNDY3BzQXpXNk9YRjEtbzZPQlZkREtnVnBwNXVOU0NKV0x3YXFaMXdvb3pmdkhLU0pGZlNvVFJmWjNBVlVveXV3VS1wRDRKazJtcWE?oc=5",
+     "finbert": "neutral"
+    },
+    {
+     "title": "SpaceX's 4.3-Gigawatt Fuel Cell Plan Sends South Korean Power Stocks Higher",
+     "source": "매일경제",
+     "link": "https://news.google.com/rss/articles/CBMiT0FVX3lxTE5KMjNVMjJBQ1J5Y1pnbWoyQWN2VEVaSS0tQms1WHJtOGd0QW1oLXhvQVJXdjRpV3cxQWlCTGhVSGw3Rk5vTTdqMHkxNjhNdzg?oc=5",
+     "finbert": "positive"
+    }
+   ]
+  },
+  {
+   "s": "000150.KS",
+   "n": "Doosan Corporation",
+   "chg": -10.6,
+   "dir": "down",
+   "news": [
+    {
+     "title": "Can X-Energy's Supply-Chain Partnerships Support SMR Deployment?",
+     "source": "Zacks",
+     "link": "https://finance.yahoo.com/energy/articles/x-energys-supply-chain-partnerships-133300790.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "NuScale Power Advances SMR Manufacturing With Doosan Deal",
+     "source": "Zacks",
+     "link": "https://finance.yahoo.com/energy/articles/nuscale-power-advances-smr-manufacturing-163500821.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Is NuScale Power (SMR) Undervalued Following Its Doosan Manufacturing Deal?",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/nuscale-power-smr-undervalued-following-091127381.html",
+     "finbert": "positive"
+    }
+   ]
+  }
+ ],
+ "termine": [],
+ "analysten": []
+}
