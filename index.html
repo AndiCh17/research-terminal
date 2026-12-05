@@ -2758,6 +2758,41 @@ function depCompare(A,B){
    Stil wie Andis Beratungsprotokolle: Fließtext, unter 1.000 Zeichen, beginnt mit „… wird empfohlen“, nie „folgt der Empfehlung“
    (deckt ein hauseigener Textbaustein ab). Nichts wird gespeichert – nur in diesem Browserfenster. */
 let depDoc = {};
+/* Zielmarkt-Check: Risikoklasse des Produkts (Volatilität wie beim SRI, sonst Faustregel) und Laufzeit gegen Kundenprofil */
+let depKunde = {rk:4, hz:10};
+function prodRisk(t){
+  const R=t.R, F=docFacts(t);
+  const s=typeof depSerLong==="function"?depSerLong(R):null, s2=s&&s.length>30?s:depSeries(R);
+  if(s2&&s2.length>30){ const P=s2.slice(-Math.min(s2.length, 800)), t0=new Date(P[0][0]), t1=new Date(P[P.length-1][0]), n=P.length-1, per=n/Math.max(0.1,(t1-t0)/(365.25*864e5));
+    const r=P.slice(1).map((x,i)=>Math.log(x[1]/P[i][1])).filter(isFinite), m=r.reduce((a,b)=>a+b,0)/r.length, sd=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/Math.max(1,r.length-1));
+    const v=sd*Math.sqrt(per)*100; if(isFinite(v)&&v>0) return {cls:riskClass(v), src:`Volatilität ${fmt(v,1)} %`}; }
+  if(F.typ==="Anleihe"){ const d=R.bond&&R.bond.duration; return {cls:d!=null&&d<3?2:3, src:"Anleihe, Faustregel"}; }
+  if(F.typ==="Zertifikat"){ const z=R.zert||{}; return {cls:z.schutz>=90?2:4, src:z.schutz>=90?"mit Kapitalschutz":"ohne Kapitalschutz, Faustregel"}; }
+  if(F.typ==="Aktie") return {cls:5, src:"Einzelaktie, Faustregel"};
+  if(F.aq!=null) return {cls:F.aq>=40?4:F.aq>10?3:2, src:"Aktienquote, Faustregel"};
+  return null;
+}
+function zielmarktSatz(t){
+  const pr=prodRisk(t), F=docFacts(t), K=depKunde, parts=[];
+  const endY=F.ende?+String(F.ende).slice(-4):null, rest=endY?endY-new Date().getFullYear():null;
+  if(pr) parts.push(pr.cls<=K.rk?`die Risikoklasse des Produkts (${pr.cls} von 7) liegt im Rahmen der Risikobereitschaft des Kunden (bis Klasse ${K.rk})`:`die Risikoklasse des Produkts (${pr.cls} von 7) liegt über der Risikobereitschaft des Kunden (bis Klasse ${K.rk}); der Kunde wurde darauf hingewiesen`);
+  if(rest!=null&&rest>0) parts.push(rest<=K.hz+0.5?`die Laufzeit bis ${F.ende} passt zum Anlagehorizont von ${K.hz} Jahren`:`die Laufzeit bis ${F.ende} geht über den Anlagehorizont von ${K.hz} Jahren hinaus, ein vorzeitiger Verkauf erfolgt zum dann gültigen Kurs`);
+  else if(F.typ==="Aktie"||(F.aq!=null&&F.aq>=60)) parts.push(K.hz>=5?`der Anlagehorizont von ${K.hz} Jahren ist für eine aktienorientierte Veranlagung ausreichend`:`der Anlagehorizont von ${K.hz} Jahren ist für eine aktienorientierte Veranlagung kurz`);
+  return parts.length?`Zielmarkt: ${parts.join("; ")}.`:"";
+}
+function kundeBar(){
+  return `<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;margin:0 0 10px;padding:8px 10px;border:1px dashed var(--bd);border-radius:8px" class="noprint" id="depKunde">
+    <b>Kundenprofil für den Zielmarkt-Check</b>
+    <label>Risikobereitschaft bis Klasse <select data-krk>${[1,2,3,4,5,6,7].map(v=>`<option${v===depKunde.rk?" selected":""}>${v}</option>`).join("")}</select> von 7</label>
+    <label>Anlagehorizont <input data-khz type="number" min="1" max="40" value="${depKunde.hz}" style="width:56px"> Jahre</label>
+    <span class="dim">gilt für alle Protokolltexte dieser Seite</span></div>`;
+}
+function kundeBind(el){
+  const b=el.querySelector("#depKunde"); if(!b) return; const rr=()=>{ Object.values(depDoc).forEach(st=>{ if(st) st.edit=null; }); depNeuDoc.edit=null; const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); };
+  const r=b.querySelector("[data-krk]"); if(r) r.onchange=()=>{ depKunde.rk=+r.value; rr(); };
+  const h=b.querySelector("[data-khz]"); if(h) h.onchange=()=>{ depKunde.hz=Math.max(1,+h.value||1); rr(); };
+}
+
 const DOC_GRUND = [
   ["kosten","Kosten senken"], ["rendite","Rendite/Ertrag"], ["risiko","Risiko anpassen"], ["streuung","Streuung verbessern"],
   ["planbar","Planbare Laufzeit"], ["ziel","Anlageziel/Risikoprofil"], ["esg","Nachhaltigkeit"]
@@ -2919,6 +2954,7 @@ function docText(t, T, A, B){
   const bt=T.neu?null:depBtPair();
   if(bt){ const [a,b]=bt; parts.push(b.cls===a.cls?`Die Risikoeinstufung des Gesamtdepots bleibt gleich (Klasse ${a.cls} von 7, Volatilität ${fmt(a.vola,1)} % bzw. ${fmt(b.vola,1)} %).`
     : `Die Risikoeinstufung des Gesamtdepots ${b.cls>a.cls?"steigt":"sinkt"} von Klasse ${a.cls} auf ${b.cls} von 7 (Volatilität ${fmt(a.vola,1)} % → ${fmt(b.vola,1)} %).`); }
+  if(st.zm!==false){ const z=zielmarktSatz(t); if(z) parts.push(z); }
   // Kosten-Nutzen nach Art. 54 Abs. 11 DelVO 2017/565
   const aga=st.aga!=null?st.aga:(F.aga!=null?F.aga:0), sp=st.sp!=null?st.sp:0;
   const share=T.bought?t.d/T.bought:1, soldPart=T.sold*share;
@@ -2939,6 +2975,7 @@ function docText(t, T, A, B){
   if(txt.length>1000&&wi()>=0){ parts[wi()]=parts[wi()].replace(/, 5 Jahre [^;]*?p\.a\./,"").replace("vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse","kein verlässlicher Indikator für die Zukunft"); txt=parts.join(" "); }
   if(txt.length>1000&&ki()>=0&&F.kenn.length>2){ parts[ki()]=kSatz(2); txt=parts.join(" "); }
   if(txt.length>1000&&src.length){ parts[1]="Die Mittel stammen aus der Umschichtung bestehender Positionen."; txt=parts.join(" "); }
+  const zi=parts.findIndex(p=>p.startsWith("Zielmarkt:")); if(txt.length>1000&&zi>=0){ parts[zi]=parts[zi].replace(/; der Kunde wurde darauf hingewiesen|, ein vorzeitiger Verkauf erfolgt zum dann gültigen Kurs/g,""); txt=parts.join(" "); }
   if(txt.length>1000&&ki()>=0){ parts.splice(ki(),1); txt=parts.join(" "); }
   return txt;
 }
@@ -2953,7 +2990,7 @@ function docNeuText(A){
   const cl=X=>{ const m=new Map(X.cls.map(([c,v])=>[c,v/X.tot*100])); return m; }, m=cl(A), aq=m.get("Aktien")||0, bq=(A.bondAll&&A.bondAll.e/A.tot*100)||0;
   parts.push(`Das Depot hat eine Aktienquote von rund ${P0(aq)}${bq>=1?` und einen Anleihenteil von rund ${P0(bq)}${A.bondAll&&A.bondAll.y!=null?` (Ø Rendite ${fmt(A.bondAll.y,2)} %, Ø Duration ${fmt(A.bondAll.d,1)} Jahre)`:""}`:""}.`);
   const why=[];
-  if(g.has("ziel")) why.push(`die Aufteilung entspricht dem Anlageziel ${NEU_ZIEL[st.ziel]||"des Kunden"}, einem Anlagehorizont von ${st.hz} Jahren und der Risikobereitschaft des Kunden`);
+  if(g.has("ziel")) why.push(`die Aufteilung entspricht dem Anlageziel ${NEU_ZIEL[st.ziel]||"des Kunden"}, einem Anlagehorizont von ${depKunde.hz} Jahren und der Risikobereitschaft des Kunden (bis Risikoklasse ${depKunde.rk} von 7)`);
   if(g.has("streuung")){ const n=A.nTitel||null; why.push(`das Vermögen wird breit über ${T.buys.length} Produkte${A.top1?`, der größte Einzeltitel macht nur ${fmt(A.top1.pctDepot,1)} % aus`:""} gestreut`); }
   if(g.has("ertrag")) why.push(A.bondAll&&A.bondAll.y!=null?`der Anleihenteil bringt laufende Erträge von rund ${fmt(A.bondAll.y,2)} % p.a.`:"das Depot erzielt laufende Erträge");
   if(g.has("planbar")) why.push("Laufzeiten und Rückzahlungen der Anleihenprodukte sind planbar");
@@ -2974,12 +3011,12 @@ function docNeuText(A){
 function docNeuPanel(A){
   const T=depTrades(); if(!T||!T.buys.length) return "";
   const st=depNeuDoc, txt=st.edit!=null?st.edit:docNeuText(A), n=txt.length;
-  return `<div style="margin-top:10px" id="depNeuDoc">${panel("Beratungsprotokoll – Neuveranlagung", `<p class="dim" style="font-size:11.5px;margin:0 0 8px">Protokolltext für das Depot als Ganzes, darunter je Produkt ein eigener Text. Aus Textbausteinen und den Kennzahlen des Terminals; wird nicht gespeichert.</p>
+  return `<div style="margin-top:10px" id="depNeuDoc">${panel("Beratungsprotokoll – Neuveranlagung", `<p class="dim" style="font-size:11.5px;margin:0 0 8px">Protokolltext für das Depot als Ganzes, darunter je Produkt ein eigener Text. Aus Textbausteinen und den Kennzahlen des Terminals; wird nicht gespeichert.</p>${kundeBar()}
     <div style="border:1px solid var(--bd);border-left:3px solid var(--amber);border-radius:8px;padding:10px 12px;margin-bottom:10px">
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px" class="noprint">${NEU_GRUND.map(([id,l])=>`<label class="chip" style="display:inline-flex;gap:4px;align-items:center;border:1px solid ${st.g.includes(id)?"var(--amber)":"var(--bd)"};border-radius:12px;padding:2px 9px;font-size:12px;cursor:pointer"><input type="checkbox" data-ng="${id}"${st.g.includes(id)?" checked":""}> ${l}</label>`).join("")}</div>
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:12px;margin-bottom:6px" class="noprint">
         <label>Anlageziel <select data-nziel>${Object.entries(NEU_ZIEL).map(([k,l])=>`<option value="${k}"${st.ziel===k?" selected":""}>${l[0].toUpperCase()+l.slice(1)}</option>`).join("")}</select></label>
-        <label>Anlagehorizont <input data-nhz type="number" min="1" max="40" value="${st.hz}" style="width:56px"> Jahre</label>
+
         <label><input type="checkbox" data-neur${st.eur!==false?" checked":""}> Beträge in €</label>
         <label><input type="checkbox" data-nperf${st.perf!==false?" checked":""}> Wertentwicklung</label></div>
       <textarea data-ntxt rows="8" style="width:100%;font-size:13px;line-height:1.45">${esc(txt)}</textarea>
@@ -3029,12 +3066,13 @@ function docPanel(A,B){
         <label>Verkaufsspesen <input data-dsp="${j}" type="number" step="0.05" min="0" value="${st.sp!=null?st.sp:0}" style="width:62px"> %</label>
         <label><input type="checkbox" data-deur="${j}"${st.eur!==false?" checked":""}> Beträge in €</label>
         <label><input type="checkbox" data-dkest="${j}"${st.kest?" checked":""}> Steuerhinweis (KESt)</label>
-        <label><input type="checkbox" data-dperf="${j}"${st.perf!==false?" checked":""}> Wertentwicklung</label></div>
+        <label><input type="checkbox" data-dperf="${j}"${st.perf!==false?" checked":""}> Wertentwicklung</label>
+        <label><input type="checkbox" data-dzm="${j}"${st.zm!==false?" checked":""}> Zielmarkt-Check</label></div>
       <textarea data-dtxt="${j}" rows="9" style="width:100%;font-size:13px;line-height:1.45">${esc(txt)}</textarea>
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;margin-top:4px" class="noprint">
         <span class="${n>1000?"dn":"dim"}">${fmt(n,0)} / 1.000 Zeichen${st.edit!=null?" · von Hand geändert":""}</span>
         <span>${st.edit!=null?`<button class="info" data-dreset="${j}" style="padding:3px 9px;font-size:11.5px">Neu aus Bausteinen</button> `:""}<button class="info" data-dcopy="${j}" style="padding:3px 10px;font-size:11.5px">Kopieren</button></span></div></div>`; }).join("");
-  return `<div style="margin-top:10px" id="depDoc">${panel("MiFID-Dokumentation der Umschichtung", `<p class="dim" style="font-size:11.5px;margin:0 0 10px">Je Kauf und je Verkauf ein Protokolltext aus Textbausteinen und den Kennzahlen des Terminals (Kosten-Nutzen nach Art. 54 Abs. 11 DelVO 2017/565, Risiken bzw. entfallende Chancen, realisiertes Ergebnis). Gründe anhaken, Spesen prüfen, Text bei Bedarf direkt anpassen. Wird nicht gespeichert.</p>${T.buys.length?`<div class="dim" style="font-size:11px;letter-spacing:.06em;margin:4px 0 6px">KAUF</div>${cards}`:""}${T.sells.length?`<div class="dim" style="font-size:11px;letter-spacing:.06em;margin:12px 0 6px">VERKAUF</div>${docSellCards(T,A,B)}`:""}`)}</div>`;
+  return `<div style="margin-top:10px" id="depDoc">${panel("MiFID-Dokumentation der Umschichtung", `<p class="dim" style="font-size:11.5px;margin:0 0 10px">Je Kauf und je Verkauf ein Protokolltext aus Textbausteinen und den Kennzahlen des Terminals (Kosten-Nutzen nach Art. 54 Abs. 11 DelVO 2017/565, Risiken bzw. entfallende Chancen, realisiertes Ergebnis). Gründe anhaken, Spesen prüfen, Text bei Bedarf direkt anpassen. Wird nicht gespeichert.</p>${T.neu?"":kundeBar()}${T.buys.length?`<div class="dim" style="font-size:11px;letter-spacing:.06em;margin:4px 0 6px">KAUF</div>${cards}`:""}${T.sells.length?`<div class="dim" style="font-size:11px;letter-spacing:.06em;margin:12px 0 6px">VERKAUF</div>${docSellCards(T,A,B)}`:""}`)}</div>`;
 }
 function docBind(el, A, B){
   const T=depTrades(); if(!T) return;
@@ -3045,6 +3083,8 @@ function docBind(el, A, B){
   el.querySelectorAll("[data-dsp]").forEach(c=>c.onchange=()=>{ st(c.dataset.dsp).sp=+c.value||0; st(c.dataset.dsp).edit=null; redraw(); });
   el.querySelectorAll("[data-deur]").forEach(c=>c.onchange=()=>{ st(c.dataset.deur).eur=c.checked; st(c.dataset.deur).edit=null; redraw(); });
   el.querySelectorAll("[data-dperf]").forEach(c=>c.onchange=()=>{ st(c.dataset.dperf).perf=c.checked; st(c.dataset.dperf).edit=null; redraw(); });
+  el.querySelectorAll("[data-dzm]").forEach(c=>c.onchange=()=>{ st(c.dataset.dzm).zm=c.checked; st(c.dataset.dzm).edit=null; redraw(); });
+  kundeBind(el);
   el.querySelectorAll("[data-dalt]").forEach(c=>c.onchange=()=>{ st(c.dataset.dalt).alt=c.checked; st(c.dataset.dalt).edit=null; redraw(); });
   el.querySelectorAll("[data-dkest]").forEach(c=>c.onchange=()=>{ st(c.dataset.dkest).kest=c.checked; st(c.dataset.dkest).edit=null; redraw(); });
   el.querySelectorAll("[data-dtxt]").forEach(c=>c.oninput=()=>{ st(c.dataset.dtxt).edit=c.value; const s=c.parentElement.querySelector(".noprint span"); if(s){ s.textContent=`${fmt(c.value.length,0)} / 1.000 Zeichen · von Hand geändert`; s.className=c.value.length>1000?"dn":"dim"; } });
