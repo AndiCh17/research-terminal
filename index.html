@@ -96,8 +96,8 @@ header{position:sticky;top:0;z-index:30;background:var(--hdr);backdrop-filter:bl
 /* --- Layout --- */
 main{padding:16px 20px;max-width:2240px;margin:0 auto}
 .grid{display:grid;gap:12px}
-.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g32{grid-template-columns:2fr 1fr}
-@media(max-width:1000px){.g2,.g3,.g32{grid-template-columns:1fr}}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g32{grid-template-columns:2fr 1fr}
+@media(max-width:1000px){.g2,.g3,.g32{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}}
 .panel{background:var(--panel);border:1px solid var(--bd);border-radius:12px;box-shadow:var(--elev);min-width:0;overflow:hidden}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px 18px;border-bottom:1px solid var(--line2)}
 .ph h2{margin:0;font-family:var(--head);font-size:14px;font-weight:600;color:var(--txt);letter-spacing:.1px;display:flex;align-items:center;gap:8px}
@@ -356,7 +356,7 @@ footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px sol
       <div class="ng" data-g="mkt"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M3 21h18"/></svg><span>Märkte</span></button><div class="ddm"><div class="gh">Märkte</div><button data-v="HOME">Übersicht</button><button data-v="WEI">Märkte</button><button data-v="MKT">Marktupdate</button><button data-v="ECO">Makro</button><button data-v="TOP">News</button><button data-v="CAL">Kalender</button></div></div>
       <div class="ng" data-g="ana"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Analyse</span></button><div class="ddm"><div class="gh">Analyse</div><button data-v="DES">Aktie (Detail)</button><button data-v="SCR">Screener</button><button data-v="BRA">Branchen & Regionen</button><button data-v="CMP">Vergleich (Chart & Kennzahlen)</button></div></div>
       <div class="ng" data-g="prod"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>Produkte</span></button><div class="ddm"><div class="gh">Produkte</div><button data-v="ETF">ETFs & Fonds</button><button data-v="ZERT">Zertifikate</button><button data-v="BANK">Bank- & Wohnbauanleihen</button><button data-v="GOVT">Bundesanleihen AT</button></div></div>
-      <div class="ng" data-g="ber"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 8l-2 6h6zM19 8l-2 6h6z"/></svg><span>Beratung</span></button><div class="ddm"><div class="gh">Beratung</div><button data-v="DEP">Depotanalyse</button><button data-v="ALLOK">Asset-Allokation</button><button data-v="BER">Zinsen & Duration</button><button data-v="NET">Renditevergleich</button></div></div>
+      <div class="ng" data-g="ber"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 8l-2 6h6zM19 8l-2 6h6z"/></svg><span>Beratung</span></button><div class="ddm"><div class="gh">Beratung</div><button data-v="DEP">Depotanalyse</button><button data-v="ALLOK">Asset-Allokation</button><button data-v="PLAN">Spar- & Entnahmeplan</button><button data-v="BER">Zinsen & Duration</button><button data-v="NET">Renditevergleich</button></div></div>
       <div class="ng" data-g="sys"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>System</span></button><div class="ddm"><div class="gh">System</div><button data-v="STATUS">Datenstatus</button><button data-v="HELP">Hilfe & Befehle</button></div></div>
     </nav>
     <form class="cmd" id="cmdForm" autocomplete="off">
@@ -1021,7 +1021,7 @@ function multiChart(el, series, opt={}){
   const lines = series.map(s=>`<path d="${s.data.map((d,i)=>`${i?"L":"M"}${X(d[0]).toFixed(1)},${Y(d[1]).toFixed(1)}`).join("")}" fill="none" stroke="${s.color}" stroke-width="${opt.dots?1.2:1.6}"/>` +
     (opt.dots ? s.data.map(d=>`<circle cx="${X(d[0]).toFixed(1)}" cy="${Y(d[1]).toFixed(1)}" r="${d[2]&&d[2].hl?5:3}" fill="${d[2]&&d[2].hl?"var(--txt)":s.color}"/>`).join("") : "")).join("");
   el.innerHTML = `<div class="chart"><svg viewBox="0 0 ${W} ${H}" height="${H}">${g}${lines}<line class="vx" y1="${pt}" y2="${H-pb}" stroke="var(--ref)" stroke-dasharray="2 2" style="display:none"/><rect class="hit" x="${pl}" y="${pt}" width="${W-pl-pr}" height="${H-pt-pb}" fill="transparent"/></svg><div class="tip"></div></div>
-    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:11px">${series.map(s=>`<span><i style="display:inline-block;width:10px;height:10px;background:${s.color};margin-right:5px;vertical-align:-1px"></i>${esc(s.name)} <b class="${opt.xnum?"":cls(s.data[s.data.length-1][1]-100)}">${opt.xnum?"":fmt(s.data[s.data.length-1][1]-100,1)+" %"}</b></span>`).join("")}</div>`;
+    <div style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font-size:11px">${series.map(s=>`<span><i style="display:inline-block;width:10px;height:10px;background:${s.color};margin-right:5px;vertical-align:-1px"></i>${esc(s.name)} <b class="${opt.xnum||opt.eur?"":cls(s.data[s.data.length-1][1]-100)}">${opt.eur?fmt(s.data[s.data.length-1][1],0)+" €":opt.xnum?"":fmt(s.data[s.data.length-1][1]-100,1)+" %"}</b></span>`).join("")}</div>`;
   const svg=el.querySelector("svg"), tip=el.querySelector(".tip"), vx=el.querySelector(".vx"), hit=el.querySelector(".hit");
   const near=(d,t)=>{let b=d[0],bd=Infinity; for(const p of d){const q=Math.abs(p[0]-t); if(q<bd){bd=q;b=p;}} return b;};
   const move=ev=>{const r=svg.getBoundingClientRect(), cx=(ev.touches?ev.touches[0].clientX:ev.clientX), px=(cx-r.left)/r.width*W, t=x0+(px-pl)/(W-pl-pr)*(x1-x0);
@@ -1746,6 +1746,79 @@ V.ALLOK.after = el => {
     depNeuDoc.ziel=akProf==="konservativ"?"erhalt":akProf==="solide"?"ertrag":"aufbau"; depNeuDoc.edit=null;
     go("DEP"); };
 };
+
+/* ============================================================ Spar- & Entnahmeplan: Bandbreite aus historischen Monatsrenditen des Modellportfolios (Bootstrap in 12-Monats-Blöcken) */
+let plan={kap:100000, modus:"entnahme", betrag:500, jahre:20, prof:"ausgewogen", kosten:1.0, infl:true, inflR:2};
+function planSim(p, A, nPath=1500, betragOverride=null){
+  const ser=akSeries(akWeights(p.prof,false),A); if(!ser||ser.length<60) return null;
+  const R=ser.slice(1).map((x,i)=>x[1]/ser[i][1]-1), M=p.jahre*12, k=p.kosten/100/12, b0=betragOverride!=null?betragOverride:p.betrag;
+  let seed=12345; const rnd=()=>{ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  const paths=[], depl=[];
+  for(let s=0;s<nPath;s++){ let v=p.kap, m=0, out=[v], dep=null;
+    while(m<M){ const st=Math.floor(rnd()*(R.length-12)); for(let j=0;j<12&&m<M;j++,m++){
+      const inf=p.infl?Math.pow(1+p.inflR/100,Math.floor(m/12)):1, b=b0*inf;
+      v=v*(1+R[st+j])*(1-k)+(p.modus==="sparen"?b:-b); if(v<=0&&dep==null){ dep=m; v=0; } if(v<0) v=0; out.push(v); } }
+    paths.push(out); depl.push(dep); }
+  const q=(arr,pp)=>{ const a=[...arr].sort((x,y)=>x-y); return a[Math.min(a.length-1,Math.floor(pp*a.length))]; };
+  const band=[]; for(let m=0;m<=M;m+=1){ const col=paths.map(x=>x[m]); band.push([m, q(col,0.1), q(col,0.5), q(col,0.9)]); }
+  const ok=depl.filter(d=>d==null).length/nPath, dd=depl.filter(d=>d!=null).sort((a,b)=>a-b);
+  return {band, ok, deplMed:dd.length?dd[Math.floor(dd.length/2)]/12:null, ser};
+}
+V.PLAN = async () => {
+  await lazy("allokation"); const A=D.allokation; if(!A||!A.klassen) return panel("Spar- & Entnahmeplan", noData("Anlageklassen-Daten (erscheinen nach dem nächsten Lauf)"));
+  const r=planSim(plan,A); if(!r) return panel("Spar- & Entnahmeplan", `<div class="dim">Zu wenig Historie.</div>`);
+  const end=r.band[r.band.length-1], M=plan.jahre*12;
+  let paid=plan.kap; for(let m=0;m<M;m++) paid+=(plan.modus==="sparen"?1:-1)*plan.betrag*(plan.infl?Math.pow(1+plan.inflR/100,Math.floor(m/12)):1);
+  let sust=null; if(plan.modus==="entnahme"){ let lo=0, hi=plan.kap/12; for(let i=0;i<14;i++){ const mid=(lo+hi)/2, x=planSim(plan,A,400,mid); if(x&&x.ok>=0.9) lo=mid; else hi=mid; } sust=lo; }
+  const E=v=>fmt(Math.round(v/100)*100,0)+" €", st=akStats(r.ser,null);
+  const inp=`<div class="fbar" id="planIn" style="gap:14px">
+      <div class="btns"><button data-pm="entnahme" class="${plan.modus==="entnahme"?"on":""}">Entnahmeplan</button><button data-pm="sparen" class="${plan.modus==="sparen"?"on":""}">Ansparplan</button></div>
+      <label>Startkapital <input data-pk="kap" type="number" step="1000" min="0" value="${plan.kap}" style="width:110px;text-align:right"> €</label>
+      <label>${plan.modus==="sparen"?"Sparrate":"Entnahme"} <input data-pk="betrag" type="number" step="50" min="0" value="${plan.betrag}" style="width:80px;text-align:right"> € / Monat</label>
+      <label>Laufzeit <input data-pk="jahre" type="number" min="1" max="40" value="${plan.jahre}" style="width:56px"> Jahre</label>
+      <label>Profil <select data-pk="prof">${Object.entries(AK_PROF).map(([k,v])=>`<option value="${k}"${k===plan.prof?" selected":""}>${v.label}</option>`).join("")}</select></label>
+      <label>Kosten <input data-pk="kosten" type="number" step="0.1" min="0" value="${plan.kosten}" style="width:56px"> % p.a.</label>
+      <label><input type="checkbox" data-pinf${plan.infl?" checked":""}> Betrag steigt jährlich um <input data-pk="inflR" type="number" step="0.5" min="0" value="${plan.inflR}" style="width:48px"> % (Inflation)</label></div>`;
+  const tiles=`<div class="grid g4" style="margin:10px 0">
+      ${plan.modus==="entnahme"?`<div class="tile"><div class="dim">Reicht das Kapital ${plan.jahre} Jahre?</div><div style="font-size:22px;font-weight:700" class="${r.ok>=0.9?"up":r.ok>=0.7?"amb":"dn"}">${fmt(r.ok*100,0)} %</div><div class="dim" style="font-size:11px">der simulierten Verläufe${r.deplMed!=null&&r.ok<0.5?` · aufgebraucht im Mittel nach ${fmt(r.deplMed,1)} J.`:""}</div></div>
+        <div class="tile"><div class="dim">Entnahme, die in 9 von 10 Fällen reicht</div><div style="font-size:22px;font-weight:700">${fmt(Math.floor(sust/10)*10,0)} €</div><div class="dim" style="font-size:11px">pro Monat${plan.infl?", jährlich steigend":""}</div></div>`
+      :`<div class="tile"><div class="dim">Eingezahlt</div><div style="font-size:22px;font-weight:700">${E(paid)}</div><div class="dim" style="font-size:11px">Startkapital + Sparraten</div></div>
+        <div class="tile"><div class="dim">Ertrag (mittlerer Verlauf)</div><div style="font-size:22px;font-weight:700" class="up">${E(end[2]-paid)}</div><div class="dim" style="font-size:11px">vor Steuern</div></div>`}
+      <div class="tile"><div class="dim">Vermögen nach ${plan.jahre} Jahren</div><div style="font-size:22px;font-weight:700">${E(end[2])}</div><div class="dim" style="font-size:11px">mittlerer Verlauf</div></div>
+      <div class="tile"><div class="dim">Bandbreite (9 von 10 Verläufen darüber / darunter)</div><div style="font-size:16px;font-weight:600">${E(end[1])} – ${E(end[3])}</div><div class="dim" style="font-size:11px">ungünstig – günstig</div></div></div>`;
+  return panel("Spar- & Entnahmeplan", inp+tiles+`<div id="planChart"></div>
+    <p class="dim" style="font-size:11px;margin-top:6px">1.500 simulierte Verläufe aus den tatsächlichen Monatsrenditen des Modellportfolios „${AK_PROF[plan.prof].label}“ seit ${r.ser[0][0].slice(0,4)} (${st?`Ø ${fmt(st.pa,1)} % p.a., Volatilität ${fmt(st.vola,1)} %`:""}, vor Kosten), in zufällig gezogenen 12-Monats-Blöcken; abzüglich ${fmt(plan.kosten,1)} % laufender Kosten, vor Steuern (KESt). Keine Prognose: vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`);
+};
+V.PLAN.after = el => {
+  const rr=()=>{ const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); };
+  el.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{ plan.modus=b.dataset.pm; rr(); });
+  el.querySelectorAll("[data-pk]").forEach(i=>i.onchange=()=>{ const k=i.dataset.pk; plan[k]=k==="prof"?i.value:Math.max(0,+i.value||0); if(k==="jahre") plan.jahre=Math.max(1,Math.min(40,plan.jahre)); rr(); });
+  const c=el.querySelector("[data-pinf]"); if(c) c.onchange=()=>{ plan.infl=c.checked; rr(); };
+  const ch=el.querySelector("#planChart"); const A=D.allokation; if(ch&&A){ const r=planSim(plan,A); if(r){ const t0=new Date(); t0.setDate(1);
+    const ts=m=>{ const d=new Date(t0); d.setMonth(d.getMonth()+m); return +d; };
+    multiChart(ch, [{name:"günstig (90 %)", color:"#7FB8BE", data:r.band.map(x=>[ts(x[0]),x[3]])},{name:"mittel", color:getComputedStyle(document.documentElement).getPropertyValue("--amber").trim()||"#0E7C86", data:r.band.map(x=>[ts(x[0]),x[2]])},{name:"ungünstig (10 %)", color:"#B5523B", data:r.band.map(x=>[ts(x[0]),x[1]])}], {h:280, eur:true}); } }
+};
+/* --- Jahresgespräch: Entwicklung der Positionen seit dem letzten Gespräch (Näherung: heutiger Bestand, keine Zu-/Abflüsse) --- */
+let jgDate=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
+function jgPanel(){
+  if(depNeu||depScen) return "";
+  const t0=+new Date(jgDate); const rows=depRows.filter(r=>r.amt>0).map(r=>{ const R=depResolve(r), s=depSerLong(R)||depSeries(R);
+    if(!s||s.length<5) return {r,R,ch:null};
+    const a=s.find(x=>+new Date(x[0])>=t0-3*864e5), b=s[s.length-1]; if(!a||+new Date(a[0])>t0+20*864e5) return {r,R,ch:null};
+    let ch=b[1]/a[1]-1;
+    if(r.unit==="NOM"&&r.einst&&!s) ch=null;
+    return {r,R,ch}; });
+  const known=rows.filter(x=>x.ch!=null), tot=depRows.reduce((a,r)=>a+(r.amt||0),0), kTot=known.reduce((a,x)=>a+x.r.amt,0);
+  const startVal=known.reduce((a,x)=>a+x.r.amt/(1+x.ch),0), gain=kTot-startVal, depCh=startVal?gain/startVal:null;
+  const P=v=>v==null?"–":`<span class="${v>=0?"up":"dn"}">${pct(v*100,1)}</span>`;
+  return `<div style="margin-top:10px" id="depJG">${panel("Entwicklung seit dem letzten Gespräch", `<div class="fbar noprint"><label>Letztes Gespräch am <input id="jgDate" type="date" value="${jgDate}"></label><span class="dim" style="font-size:11.5px">Näherung: heutiger Bestand zurückgerechnet, ohne Käufe, Verkäufe, Einzahlungen und Ausschüttungen dazwischen.</span></div>
+    <div class="grid g3" style="margin:8px 0"><div class="tile"><div class="dim">Depot seit ${new Date(jgDate).toLocaleDateString("de-AT")}</div><div style="font-size:22px;font-weight:700">${P(depCh)}</div><div class="dim" style="font-size:11px">für ${fmt(kTot/tot*100,0)} % des Depots mit Kursreihe</div></div>
+      <div class="tile"><div class="dim">Wertveränderung</div><div style="font-size:22px;font-weight:700" class="${gain>=0?"up":"dn"}">${gain>=0?"+":"−"}${fmt(Math.abs(gain),0)} €</div><div class="dim" style="font-size:11px">Kursentwicklung</div></div>
+      <div class="tile"><div class="dim">Depotwert heute</div><div style="font-size:22px;font-weight:700">${fmt(tot,0)} €</div><div class="dim" style="font-size:11px">laut Erfassung</div></div></div>
+    <div class="scroll"><table><thead><tr><th class="l">Position</th><th>Wert heute</th><th>seit dem Gespräch</th><th>€</th></tr></thead><tbody>
+    ${rows.sort((a,b)=>(b.ch??-9)-(a.ch??-9)).map(x=>`<tr><td class="l nm" style="max-width:320px">${esc(x.R.label||x.r.name)}</td><td>${fmt(x.r.amt,0)} €</td><td>${P(x.ch)}</td><td>${x.ch!=null?(x.ch>=0?"+":"−")+fmt(Math.abs(x.r.amt-x.r.amt/(1+x.ch)),0)+" €":'<span class="dim">keine Kursreihe</span>'}</td></tr>`).join("")}</tbody></table></div>
+    <p class="dim" style="font-size:11px;margin-top:6px">Fonds mit Kursreihe der thesaurierenden Tranche (Gesamtentwicklung), Aktien ohne Dividenden. Anleihen und Zertifikate ohne Kursreihe im Terminal bleiben außen vor. Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`)}</div>`;
+}
 
 /* ============================================================ Eigene Seite je Fonds / ETF (#FND/<ISIN> bzw. #FND/F:<Name>) */
 let fndId=null, fndRange="1J";
@@ -3248,7 +3321,7 @@ V.DEP = async () => {
     ${depScen?(()=>{ const a=depRows.reduce((x,r)=>x+(r.amt||0),0), b=depScenRows().reduce((x,r)=>x+(r.amt||0),0); return `<tr><td class="l" colspan="2"><b>Summe</b>${Math.abs(b-a)>0.5?` <span class="dim">· ${b>a?"Zufluss":"Entnahme"} ${fmt(Math.abs(b-a),0)} €</span>`:` <span class="dim">· reine Umschichtung</span>`}</td><td><b>${fmt(a,0)}</b></td><td><b>${fmt(b,0)}</b></td><td colspan="4"><button class="info noprint" id="scenAdd" style="padding:3px 10px;font-size:12px">+ neue Position im Szenario</button> <span class="dim noprint" style="font-size:11px">${fmt(depCatalog().length,0)} hinterlegte Wertpapiere zur Auswahl</span></td></tr>`; })():""}
     </tbody></table></div>` : `<div class="dim" style="padding:10px 0">Noch keine Positionen. Screenshot (z. B. mit Win+Umschalt+S) aufnehmen und hier mit <b>Strg+V</b> einfügen – oder eine Excel-Liste kopieren und ebenfalls Strg+V drücken.</div>`;
   const B = depScen ? depAnalyse(depScenRows()) : null;
-  const res = A ? (B ? `<div style="margin-top:10px" id="depCmp">${panel("Vorher / Nachher – Umschichtungssimulation", depCompare(A,B))}</div>` + depBtPanel() + docPanel(A,B) : depNeu ? depBtPanel() + docNeuPanel(A) + docPanel(null,A) : depBtPanel()) + depPerfPanel() + `<div class="grid g3" style="margin-top:10px" id="depRes">
+  const res = A ? (B ? `<div style="margin-top:10px" id="depCmp">${panel("Vorher / Nachher – Umschichtungssimulation", depCompare(A,B))}</div>` + depBtPanel() + docPanel(A,B) : depNeu ? depBtPanel() + docNeuPanel(A) + docPanel(null,A) : depBtPanel() + jgPanel()) + depPerfPanel() + `<div class="grid g3" style="margin-top:10px" id="depRes">
       ${panel("Aufteilung nach Anlageklasse", bars(A.cls.map(([k,v])=>[k,v/A.tot*100]),8)+`<div class="dim" style="font-size:11px;margin-top:8px">Depotwert ${fmt(A.tot,0)} € · Aktienanteil ${fmt(A.eqTot/A.tot*100,0)} % · davon durchleuchtet ${fmt(A.eqTot?A.eqLook/A.eqTot*100:0,0)} %</div>`)}
       ${panel("Aktienteil nach Sektoren", A.sek.length?bars(A.sek,10):"–")}
       ${panel("Aktienteil nach Ländern", A.land.length?bars(A.land,10):"–")}
@@ -3317,6 +3390,7 @@ V.DEP.after = el => {
   el.querySelector("#depImg").onchange = ev => depOcr([...ev.target.files], msg);
   el.querySelector("#depPasteBtn").onclick=()=>{ const b=el.querySelector("#depPaste"); b.style.display=b.style.display==="none"?"block":"none"; };
   el.querySelector("#depParse").onclick=()=>{ const rows=parseDepot(el.querySelector("#depTxt").value); depRows.push(...rows); depMsg=`${rows.length} Positionen übernommen.`; render(); };
+  { const j=el.querySelector("#jgDate"); if(j) j.onchange=()=>{ jgDate=j.value||jgDate; const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); }; }
   el.querySelector("#depAdd").onclick=()=>{ depRows.push({isin:"",name:"",amt:0,kat:"",pct:depNeu?0:undefined}); render(); };
   el.querySelector("#depNeuBtn").onclick=()=>{
     if(depNeu){ depRows=depSaved||[]; depSaved=null; depNeu=null; depScen=null; render(); return; }
