@@ -1270,12 +1270,15 @@ def build_certificates():
     if not rows:
         rows = {r["isin"]: r for r in old.get("rows", []) if not r.get("extra")}
     # Zusätzliche Zertifikate (nicht in der öffentlichen Übersicht, z. B. regionale Produkte) – jedes Mal mit aktuellem Kurs
-    for isin in CFG.get("zertifikate_extra", []):
+    nach = safe(nachladen_isins, [], "Nachladen") or []
+    for isin in list(dict.fromkeys(CFG.get("zertifikate_extra", []) + nach)):
         if isin not in rows:
             r_ = safe(lambda: rz_page_row(isin), None, f"Zertifikat {isin}")
             if r_:
                 rows[isin] = r_
                 log(f"  Zusatz-Zertifikat {isin}: {r_['n']} ({r_['typ']}, Brief {r_['brief']})")
+                if isin in nach:
+                    nachladen_erledigt(isin, f"Als Zertifikat im Terminal: {r_['n']} ({r_['typ']}). Wird ab jetzt täglich mit Kurs geladen.")
     # Fällige Produkte entfernen (falls die Liste sie noch kurz führt); Eckdaten nicht mehr gelisteter Produkte verwerfen
     def _matured(r):
         m = re.match(r"(\d\d)\.(\d\d)\.(\d{4})$", r.get("faellig") or "")
@@ -1394,6 +1397,45 @@ def parse_bond_ticker(t: str | None) -> tuple[float | None, str | None]:
     return float(c), f"{2000 + yy if yy < 70 else 1900 + yy}-{m.group(2)}-{m.group(3)}"
 
 
+def nachladen_isins() -> list[str]:
+    """ISINs, die Andi aus der Depotanalyse zum Nachladen vorgemerkt hat: offene GitHub-Issues mit dem Label „nachladen“,
+    nur vom Repository-Eigentümer. Gemerkt in data/nachladen.json, damit sie nach dem Schließen des Issues bleiben."""
+    store = load(DATA / "nachladen.json") or {"isins": {}}
+    repo, tok = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GH_TOKEN", "")
+    if repo:
+        owner = repo.split("/")[0].lower()
+        try:
+            h = {"Accept": "application/vnd.github+json", **({"Authorization": f"Bearer {tok}"} if tok else {})}
+            r = HTTP.get(f"https://api.github.com/repos/{repo}/issues", params={"labels": "nachladen", "state": "open", "per_page": 50}, headers=h, timeout=30)
+            for iss in (r.json() if r.status_code == 200 else []):
+                if (iss.get("user") or {}).get("login", "").lower() != owner:
+                    continue
+                for isin in re.findall(r"\b([A-Z]{2}[A-Z0-9]{9}\d)\b", f"{iss.get('title', '')} {iss.get('body') or ''}"):
+                    if isin_ok(isin):
+                        store["isins"].setdefault(isin, {"seit": NOW.isoformat(), "issue": iss["number"]})
+        except Exception as ex:
+            log(f"  Nachladen (GitHub-Issues): {ex}")
+    save(DATA / "nachladen.json", store, quiet=True)
+    return sorted(store["isins"])
+
+
+def nachladen_erledigt(isin: str, txt: str):
+    """Issue zum vorgemerkten Papier mit einer kurzen Notiz schließen."""
+    store = load(DATA / "nachladen.json") or {"isins": {}}
+    e = store["isins"].get(isin) or {}
+    repo, tok = os.environ.get("GITHUB_REPOSITORY", ""), os.environ.get("GH_TOKEN", "")
+    if not e.get("issue") or e.get("closed") or not (repo and tok):
+        return
+    h = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {tok}"}
+    try:
+        HTTP.post(f"https://api.github.com/repos/{repo}/issues/{e['issue']}/comments", json={"body": txt}, headers=h, timeout=30)
+        HTTP.patch(f"https://api.github.com/repos/{repo}/issues/{e['issue']}", json={"state": "closed"}, headers=h, timeout=30)
+        e["closed"] = NOW.isoformat()
+        save(DATA / "nachladen.json", store, quiet=True)
+    except Exception as ex:
+        log(f"  Nachladen {isin}: Issue nicht geschlossen ({ex})")
+
+
 def build_bank_bonds():
     """Raiffeisen-, Bank- und Wohnbauanleihen: ISINs von den öffentlichen Emissionsseiten der Emittenten, Stammdaten über OpenFIGI."""
     srcs = CFG.get("anleihen_quellen", [])
@@ -1423,6 +1465,10 @@ def build_bank_bonds():
     for e in extra:
         found.setdefault(e["isin"], {"isin": e["isin"], "emittent": e.get("emittent"), "art": e.get("art", "Anleihe"),
                                      "bez": e.get("bez", ""), "quelle": "manual/anleihen.json"})
+    zert = {r.get("isin") for r in (load(DATA / "zertifikate.json") or {}).get("rows", [])}
+    for isin in (load(DATA / "nachladen.json") or {}).get("isins", {}):
+        if isin not in zert:
+            found.setdefault(isin, {"isin": isin, "emittent": None, "art": "Anleihe", "bez": "", "quelle": "nachgeladen"})
     cache = openfigi(sorted(found), load(DATA / "openfigi.json") or {})
     save(DATA / "openfigi.json", cache, quiet=True)
     rows = []
@@ -1441,6 +1487,9 @@ def build_bank_bonds():
         rows.append({**r, "name": f.get("name") or r.get("emittent"), "ticker": f.get("ticker"), "kupon": kup, "faellig": fae,
                      "stufen": stufen, "variabel": var, "boerse": f.get("boerse"),
                      "wohnbau": "Wohnbau" in (r.get("art") or "") or "WOHNBAU" in (f.get("name") or "").upper()})
+    for r in rows:
+        if r.get("quelle") == "nachgeladen":
+            nachladen_erledigt(r["isin"], f"Als Anleihe im Terminal: {r.get('ticker') or r.get('name')} (Kupon {r.get('kupon')} %, fällig {r.get('faellig')}).")
     save(DATA / "anleihen.json", {"updated": NOW.isoformat(), "quellen": [q["url"] for q in srcs], "rows": sorted(rows, key=lambda x: (x.get("emittent") or "", x.get("faellig") or ""))})
     log(f"Anleihen (Bank/Wohnbau): {len(rows)} aus {len(srcs)} Quellen, {sum(1 for r in rows if r['faellig'])} mit Fälligkeit")
 
@@ -4570,7 +4619,8 @@ def main():
     if MODE == "nightly" or not (DATA / "zertifikate.json").exists():
         safe(build_certificates, None, "Zertifikate")
     new_src = {q["url"] for q in CFG.get("anleihen_quellen", [])} - set((load(DATA / "anleihen.json") or {}).get("quellen") or [r.get("quelle") for r in (load(DATA / "anleihen.json") or {}).get("rows", [])])
-    if MODE == "nightly" or not (DATA / "anleihen.json").exists() or new_src:  # neue Emittenten-Quelle sofort laden
+    nach_new = set((load(DATA / "nachladen.json") or {}).get("isins", {})) - {r["isin"] for r in (load(DATA / "anleihen.json") or {}).get("rows", [])} - {r.get("isin") for r in (load(DATA / "zertifikate.json") or {}).get("rows", [])}
+    if MODE == "nightly" or not (DATA / "anleihen.json").exists() or new_src or nach_new:  # neue Emittenten-Quelle bzw. vorgemerkte ISIN sofort laden
         safe(build_bank_bonds, None, "Bank-/Wohnbauanleihen")
     safe(build_etfs, None, "ETFs")
     if MODE == "nightly" or not set(CFG.get("long_indices", {})) <= set((load(DATA / "long.json") or {}).get("series", {})):
