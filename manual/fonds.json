@@ -14,7 +14,10 @@
     "AT0000712575"
    ],
    "region": null,
-   "match": "Raiffeisen-Active-Aktien"
+   "match": "Raiffeisen-Active-Aktien",
+   "berichte": [
+    "https://markets.bawag.at/dokumente/RS-11f7d7d8-4a07-4b9a-ad98-06bf4685a64b.pdf"
+   ]
   },
   {
    "name": "Raiffeisen-Asia Opportunities-ESG-Aktien",
@@ -149,7 +152,10 @@
     "AT0000A36FY8"
    ],
    "region": "USA",
-   "match": "Raiffeisen-Nachhaltigkeit-US-Aktien"
+   "match": "Raiffeisen-Nachhaltigkeit-US-Aktien",
+   "berichte": [
+    "https://www.easybank.at/markets/dokumente/HB-48011441-9d5c-4210-9e12-d62c4a119583.pdf"
+   ]
   },
   {
    "name": "Raiffeisen-Zentraleuropa-ESG-Aktien",
@@ -398,7 +404,10 @@
     "AT0000A3EU44"
    ],
    "region": "USA",
-   "match": "Raiffeisen Systematic US Equity"
+   "match": "Raiffeisen Systematic US Equity",
+   "berichte": [
+    "https://www.easybank.at/markets/dokumente/HB-c6864ef8-632a-4415-a42c-227ed08edbe3.pdf"
+   ]
   },
   {
    "name": "Raiffeisen-Nachhaltigkeit-Diversified",
@@ -529,7 +538,10 @@
     "AT0000A1AVF3"
    ],
    "region": null,
-   "match": "Raiffeisen-FondsPension-Ertrag"
+   "match": "Raiffeisen-FondsPension-Ertrag",
+   "berichte": [
+    "https://www.easybank.at/markets/dokumente/RS-e3e23a55-ea32-4349-ac9c-4438493221c3.pdf"
+   ]
   },
   {
    "name": "Raiffeisen-FondsPension-Wachstum",
@@ -960,7 +972,10 @@
     "AT0000A2MKV6"
    ],
    "region": "Euro",
-   "match": "KEPLER Euro Plus Rentenfonds"
+   "match": "KEPLER Euro Plus Rentenfonds",
+   "berichte": [
+    "https://markets.bawag.at/dokumente/HB-4de1f7ad-4a58-4205-a42e-bd1d8c77aee1.pdf"
+   ]
   },
   {
    "name": "KEPLER Ethik Rentenfonds",
@@ -1059,7 +1074,10 @@
     "AT0000A2AXG5"
    ],
    "region": "Osteuropa",
-   "match": "KEPLER Osteuropa Plus Rentenfonds"
+   "match": "KEPLER Osteuropa Plus Rentenfonds",
+   "berichte": [
+    "https://markets.easybank.at/markets/dokumente/HB-21d36b87-d8f2-4155-aea1-cf93905f2b2d.pdf"
+   ]
   },
   {
    "name": "KEPLER Dollar Rentenfonds",
@@ -1167,7 +1185,10 @@
     "AT0000A2RJ52"
    ],
    "region": "Global",
-   "match": "KEPLER Ethik Mix Dynamisch"
+   "match": "KEPLER Ethik Mix Dynamisch",
+   "berichte": [
+    "https://markets.bawag.at/dokumente/RS-4ba79bc5-46e7-4bf9-b559-abf286df1e71.pdf"
+   ]
   },
   {
    "name": "KEPLER Mix Solide",
@@ -1179,7 +1200,10 @@
     "AT0000722582"
    ],
    "region": "Global",
-   "match": "KEPLER Mix Solide"
+   "match": "KEPLER Mix Solide",
+   "berichte": [
+    "https://markets.bawag.at/dokumente/RS-0badd9dc-bdee-40d4-8c12-dd03eb3059c4.pdf"
+   ]
   },
   {
    "name": "KEPLER Mix Ausgewogen",
@@ -1266,7 +1290,10 @@
     "AT0000707559"
    ],
    "region": "Global",
-   "match": "Portfolio Management Ausgewogen"
+   "match": "Portfolio Management Ausgewogen",
+   "berichte": [
+    "https://markets.bawag.at/dokumente/RS-a5e1c6b8-3529-4c36-a028-8648429f4852.pdf"
+   ]
   },
   {
    "name": "KEPLER Risk Select Aktienfonds",
@@ -1332,7 +1359,10 @@
     "AT0000647698"
    ],
    "region": "D-A-CH",
-   "match": "KEPLER D-A-CH Plus Aktienfonds"
+   "match": "KEPLER D-A-CH Plus Aktienfonds",
+   "berichte": [
+    "https://www.easybank.at/markets/dokumente/HB-0e836d1e-8304-4817-888c-e3e4433632f0.pdf"
+   ]
   },
   {
    "name": "KEPLER Ethik Aktienfonds",
@@ -1349,7 +1379,10 @@
     "AT0000A3R547"
    ],
    "region": "Global",
-   "match": "KEPLER Ethik Aktienfonds"
+   "match": "KEPLER Ethik Aktienfonds",
+   "berichte": [
+    "https://easybank.at/markets/dokumente/HB-292d076c-6954-4ca8-9321-15ad8a45822a.pdf"
+   ]
   },
   {
    "name": "KEPLER US Aktienfonds",
@@ -1383,7 +1416,10 @@
     "AT0000A3R554"
    ],
    "region": "Global",
-   "match": "KEPLER Value Aktienfonds"
+   "match": "KEPLER Value Aktienfonds",
+   "berichte": [
+    "https://easybank.at/markets/dokumente/RS-e1005a7b-790c-4e8f-b68e-63257942335b.pdf"
+   ]
   },
   {
    "name": "KEPLER Growth Aktienfonds",
@@ -1412,7 +1448,10 @@
     "AT0000A2AXK7"
    ],
    "region": "Global",
-   "match": "KEPLER Small Cap Aktienfonds"
+   "match": "KEPLER Small Cap Aktienfonds",
+   "berichte": [
+    "https://markets.bawag.at/dokumente/RS-6a0cad3e-311d-4cf8-ad26-7f8c957aa66a.pdf"
+   ]
   },
   {
    "name": "KEPLER Umwelt Aktienfonds",
@@ -1425,7 +1464,10 @@
     "AT0000A2YCR6"
    ],
    "region": "Global",
-   "match": "KEPLER Umwelt Aktienfonds"
+   "match": "KEPLER Umwelt Aktienfonds",
+   "berichte": [
+    "https://www.easybank.at/markets/dokumente/HB-4b3aa203-36b4-426d-ac0f-fdce9ef25709.pdf"
+   ]
   },
   {
    "name": "KEPLER Dividend Select Aktien",
@@ -1439,7 +1481,10 @@
     "AT0000A32QK3"
    ],
    "region": "Global",
-   "match": "KEPLER Dividend Select Aktien"
+   "match": "KEPLER Dividend Select Aktien",
+   "berichte": [
+    "https://easybank.at/markets/dokumente/RS-b5fbc91b-5ab6-4110-ba0b-09d89d214c85.pdf"
+   ]
   },
   {
    "name": "KEPLER Trend Select Aktienfonds",
