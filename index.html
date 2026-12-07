@@ -426,7 +426,8 @@ async function loadAll(){
   DEMO = !!(D.meta && D.meta.demo);
 }
 async function lazy(k){
-  if (D[k] == null) { try { D[k] = await getJSON(`data/${k}.json`); } catch(e) { D[k] = false; } }
+  if (D[k] == null) { try { D[k] = await getJSON(`data/${k}.json`); } catch(e) { D[k] = false; }
+    if (k==="universe" && D[k] && D[k].rows) { D[k].alias=D[k].rows.filter(r=>r.alias); D[k].rows=D[k].rows.filter(r=>!r.alias); } }  // US-ADR einer Heimatnotierung nur einmal (Analysten zusammengefasst)
   return D[k] || null;
 }
 async function loadTicker(sym){
@@ -1185,7 +1186,7 @@ function peerCompare(sym){
   cmp("dy","high","Dividende unter Schnitt|Dividende im Schnitt","Dividende über Schnitt");
   cmp("feg","high","Wachstumserwartung unter Schnitt|Wachstum im Schnitt","Wachstumserwartung über Schnitt");
   cmp("up","high","Weniger Kurspotenzial lt. Analysten|Kurspotenzial im Schnitt","Mehr Kurspotenzial lt. Analysten");
-  const td = (r,k,f) => `<td class="${["eg","feg","up"].includes(k)?cls(r[k]):""}">${f(r[k])}</td>`;
+  const td = (r,k,f) => `<td class="${["eg","feg","up"].includes(k)?cls(r[k]):""}"${k==="up"&&r.dual?` title="Gewichtet aus beiden Notierungen: ${esc(r.s)} ${r.dual.up_heim!=null?pct(r.dual.up_heim,1):"–"} (${r.dual.nan_heim||0} Analysten) und ${esc(r.dual.s)} ${r.dual.up!=null?pct(r.dual.up,1):"–"} (${r.dual.nan||0} Analysten)"`:""}>${f(r[k])}${k==="up"&&r.dual?'<sup class="dim" style="font-size:9px"> 2×</sup>':""}</td>`;
   return `<div class="dim" style="margin-bottom:6px">${esc(label)} · ${peers.length} Unternehmen im Universum</div>
     <div class="fbar">${verdict.join("")}</div>
     <div class="scroll"><table><thead><tr><th class="l">Unternehmen</th><th>Marktkap. €</th>${cols.map(c=>`<th>${c[1]}</th>`).join("")}</tr></thead><tbody>

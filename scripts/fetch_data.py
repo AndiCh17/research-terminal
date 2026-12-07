@@ -2234,6 +2234,42 @@ NAME_STOP = {"INC", "INCORPORATED", "CORP", "CORPORATION", "CO", "COMPANY", "LTD
              "CL", "SHARES", "NPV", "BHD", "TBK", "PCL", "AS", "A/S", "SAB", "CV", "OY", "BV", "LP", "ETF"}
 
 
+def merge_dual_listings(rows: list[dict]):
+    """Doppelt gelistete Aktien (Heimatbörse + US-ADR, z. B. NOKIA.HE / NOK): die Heimatnotierung ist die Hauptzeile,
+    Kurspotenzial und Empfehlung werden über beide Analystengruppen gewichtet (nach Anzahl der Analysten);
+    das ADR bekommt `alias` und erscheint nicht mehr doppelt in Listen. Potenziale je Notierung in Prozent – damit
+    spielen Währung und ADR-Verhältnis keine Rolle."""
+    by = {}
+    for r in rows:
+        k = name_key(r.get("n"))
+        if k and len(k) > 3:
+            by.setdefault(k, []).append(r)
+    n_pairs = 0
+    for k, grp in by.items():
+        home = [r for r in grp if "." in r["s"] and not r["s"].startswith("^")]
+        us = [r for r in grp if "." not in r["s"] and not r["s"].startswith("^")]
+        if len(home) != 1 or len(us) != 1:
+            continue  # nur eindeutige Paare (keine Aktiengattungen wie GOOG/GOOGL)
+        h, a = home[0], us[0]
+        if h.get("mcap") and a.get("mcap") and not 0.7 < h["mcap"] / a["mcap"] < 1.4:
+            continue  # Marktwert passt nicht – wohl verschiedene Unternehmen
+        nh, na = h.get("nan") or 0, a.get("nan") or 0
+        parts = [(x.get("up"), x.get("nan") or 0) for x in (h, a) if x.get("up") is not None and (x.get("nan") or 0) > 0]
+        h["dual"] = {"s": a["s"], "up": a.get("up"), "nan": na, "rating": a.get("rating"), "up_heim": h.get("up"), "nan_heim": nh}
+        if parts and sum(n for _, n in parts):
+            h["up"] = rnd(sum(u * n for u, n in parts) / sum(n for _, n in parts), 1)
+        rm = [(x.get("rmean"), x.get("nan") or 0) for x in (h, a) if x.get("rmean") and (x.get("nan") or 0) > 0]
+        if rm:
+            h["rmean"] = rnd(sum(m * n for m, n in rm) / sum(n for _, n in rm), 2)
+            h["rating"] = "strong_buy" if h["rmean"] <= 1.5 else "buy" if h["rmean"] <= 2.5 else "hold" if h["rmean"] <= 3.5 else "underperform" if h["rmean"] <= 4.5 else "sell"
+        h["nan"] = nh + na if (nh or na) else None
+        h["upsrc"] = f"{h.get('upsrc') or 'Y'}+{a['s']}"
+        a["alias"] = h["s"]
+        n_pairs += 1
+    if n_pairs:
+        log(f"  Doppelnotierungen zusammengefasst: {n_pairs}")
+
+
 def name_key(n: str) -> str:
     import unicodedata
     n = unicodedata.normalize("NFKD", str(n or "")).encode("ascii", "ignore").decode()
@@ -4655,6 +4691,7 @@ def main():
     for s in wl:
         if (TICK / f"{file_safe(s)}.json").exists():
             meta_map[s] = file_safe(s)
+    merge_dual_listings(rows)
     save(DATA / "universe.json", {"updated": NOW.isoformat(), "n": len(rows), "rows": rows,
                                   "sources": sorted({x for r in rows for x in r["src"]})})
     save(DATA / "fundamentals.json", fund, quiet=True)
