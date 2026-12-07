@@ -1436,7 +1436,7 @@ ALLOC_BACK = {
     "em":    {"fund": [("VEIEX", 1.0)]},
     "gold":  {"gold": True},
 }
-ALLOC_V = 3
+ALLOC_V = 4
 _FRED_M = {}
 
 
@@ -1464,7 +1464,7 @@ def _alloc_back(df: pd.DataFrame, fx: pd.Series, k: str) -> pd.Series | None:
         try:
             c = pd.read_csv(io.StringIO(HTTP.get("https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv", timeout=60).text))
             c = pd.Series(c.iloc[:, 1].astype(float).values, index=pd.to_datetime(c.iloc[:, 0].astype(str) + "-01"))
-            g = c if g is None or g.empty else g.combine_first(c[c.index < g.index[0]])
+            g = c if g is None or g.empty else c.combine_first(g[g.index > c.index[-1]])  # durchgehende CSV-Reihe (Yahoo hat Monatslücken), Yahoo nur danach
         except Exception as ex:
             log(f"  Allokation Gold-CSV: {ex}")
         return None if g is None else (g / fx).pct_change(fill_method=None).dropna()
