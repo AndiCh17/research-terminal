@@ -1808,28 +1808,53 @@ V.PLAN.after = el => {
     const ts=m=>{ const d=new Date(t0); d.setMonth(d.getMonth()+m); return +d; };
     multiChart(ch, [{name:"günstig (90 %)", color:"#7FB8BE", data:r.band.map(x=>[ts(x[0]),x[3]])},{name:"mittel", color:getComputedStyle(document.documentElement).getPropertyValue("--amber").trim()||"#0E7C86", data:r.band.map(x=>[ts(x[0]),x[2]])},{name:"ungünstig (10 %)", color:"#B5523B", data:r.band.map(x=>[ts(x[0]),x[1]])}], {h:280, eur:true}); } }
 };
-/* --- Jahresgespräch: Entwicklung der Positionen seit dem letzten Gespräch (Näherung: heutiger Bestand, keine Zu-/Abflüsse) --- */
-let jgDate=(()=>{ const d=new Date(); d.setFullYear(d.getFullYear()-1); return d.toISOString().slice(0,10); })();
+/* --- Jahresgespräch: Depot heute gegen den Depotauszug vom letzten Gespräch (Screenshot) --- */
+let jgRows=[], jgPaste=false, jgMsg="", jgDate="";
 function jgPanel(){
   if(depNeu||depScen) return "";
-  const t0=+new Date(jgDate); const rows=depRows.filter(r=>r.amt>0).map(r=>{ const R=depResolve(r), s=depSerLong(R)||depSeries(R);
-    if(!s||s.length<5) return {r,R,ch:null};
-    const a=s.find(x=>+new Date(x[0])>=t0-3*864e5), b=s[s.length-1]; if(!a||+new Date(a[0])>t0+20*864e5) return {r,R,ch:null};
-    let ch=b[1]/a[1]-1;
-    if(r.unit==="NOM"&&r.einst&&!s) ch=null;
-    return {r,R,ch}; });
-  const known=rows.filter(x=>x.ch!=null), tot=depRows.reduce((a,r)=>a+(r.amt||0),0), kTot=known.reduce((a,x)=>a+x.r.amt,0);
-  const startVal=known.reduce((a,x)=>a+x.r.amt/(1+x.ch),0), gain=kTot-startVal, depCh=startVal?gain/startVal:null;
-  const P=v=>v==null?"–":`<span class="${v>=0?"up":"dn"}">${pct(v*100,1)}</span>`;
-  return `<div style="margin-top:10px" id="depJG">${panel("Entwicklung seit dem letzten Gespräch", `<div class="fbar noprint"><label>Letztes Gespräch am <input id="jgDate" type="date" value="${jgDate}"></label><span class="dim" style="font-size:11.5px">Näherung: heutiger Bestand zurückgerechnet, ohne Käufe, Verkäufe, Einzahlungen und Ausschüttungen dazwischen.</span></div>
-    <div class="grid g3" style="margin:8px 0"><div class="tile"><div class="dim">Depot seit ${new Date(jgDate).toLocaleDateString("de-AT")}</div><div style="font-size:22px;font-weight:700">${P(depCh)}</div><div class="dim" style="font-size:11px">für ${fmt(kTot/tot*100,0)} % des Depots mit Kursreihe</div></div>
-      <div class="tile"><div class="dim">Wertveränderung</div><div style="font-size:22px;font-weight:700" class="${gain>=0?"up":"dn"}">${gain>=0?"+":"−"}${fmt(Math.abs(gain),0)} €</div><div class="dim" style="font-size:11px">Kursentwicklung</div></div>
-      <div class="tile"><div class="dim">Depotwert heute</div><div style="font-size:22px;font-weight:700">${fmt(tot,0)} €</div><div class="dim" style="font-size:11px">laut Erfassung</div></div></div>
-    <div class="scroll"><table><thead><tr><th class="l">Position</th><th>Wert heute</th><th>seit dem Gespräch</th><th>€</th></tr></thead><tbody>
-    ${rows.sort((a,b)=>(b.ch??-9)-(a.ch??-9)).map(x=>`<tr><td class="l nm" style="max-width:320px">${esc(x.R.label||x.r.name)}</td><td>${fmt(x.r.amt,0)} €</td><td>${P(x.ch)}</td><td>${x.ch!=null?(x.ch>=0?"+":"−")+fmt(Math.abs(x.r.amt-x.r.amt/(1+x.ch)),0)+" €":'<span class="dim">keine Kursreihe</span>'}</td></tr>`).join("")}</tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:6px">Fonds mit Kursreihe der thesaurierenden Tranche (Gesamtentwicklung), Aktien ohne Dividenden. Anleihen und Zertifikate ohne Kursreihe im Terminal bleiben außen vor. Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`)}</div>`;
+  const head=`<div class="fbar noprint" style="gap:10px">
+      <button class="info" id="jgPasteBtn" style="padding:6px 12px;${jgPaste?"color:var(--amber);border-color:var(--amber)":""}">${jgPaste?"Jetzt Strg+V drücken …":"📋 Screenshot vom letzten Gespräch einfügen"}</button>
+      <label class="info" style="padding:6px 12px;cursor:pointer">📷 Bilddatei wählen<input id="jgImg" type="file" accept="image/*" multiple style="display:none"></label>
+      <label>Stand vom <input id="jgDate" type="date" value="${jgDate}"></label>
+      ${jgRows.length?`<button class="info" id="jgClear" style="padding:6px 12px;color:var(--dn)">Stand löschen</button>`:""}
+      <span id="jgMsg" class="dim" style="font-size:12px">${esc(jgMsg)}</span></div>`;
+  if(!jgRows.length) return `<div style="margin-top:10px" id="depJG">${panel("Entwicklung seit dem letzten Gespräch", head+`<p class="dim" style="font-size:12px;margin:8px 0 0">Depotauszug vom letzten Gespräch als Screenshot einfügen (wie oben, Mein ELBA). Das Terminal vergleicht dann Position für Position mit dem heutigen Stand: Kursentwicklung je Stück, Zukäufe/Verkäufe, neue und verkaufte Positionen. Alles bleibt in diesem Browserfenster.</p>`)}</div>`;
+  const now=depRows.filter(r=>r.amt>0), then=jgRows.filter(r=>r.amt>0), used=new Set(), rows=[];
+  now.forEach(r=>{ const j=then.findIndex((x,k)=>!used.has(k)&&depSame(x,r)); const t=j>=0?then[j]:null; if(j>=0) used.add(j); rows.push({n:r, t}); });
+  then.forEach((t,k)=>{ if(!used.has(k)) rows.push({n:null, t}); });
+  const f=r=>r&&r.unit==="NOM"?0.01:1;
+  let vThen=0, vNow=0, kg=0, flow=0, held0=0;
+  rows.forEach(x=>{ const a=x.t, b=x.n; vThen+=a?a.amt:0; vNow+=b?b.amt:0;
+    if(a&&b){ if(a.kurs&&b.kurs&&a.qty&&b.qty){ x.perf=b.kurs/a.kurs-1; x.kg=a.qty*(b.kurs-a.kurs)*f(a); x.flow=(b.qty-a.qty)*b.kurs*f(b); }
+      else { x.kg=b.amt-a.amt; x.flow=0; x.perf=a.amt?b.amt/a.amt-1:null; x.approx=true; }
+      kg+=x.kg; flow+=x.flow; held0+=a.amt; }
+    else if(b){ x.flow=b.amt; flow+=b.amt; x.st="neu"; }
+    else { x.flow=-a.amt; flow-=a.amt; x.st="weg"; } });
+  const E=v=>(v>=0?"+":"−")+fmt(Math.abs(v),0)+" €", P=v=>v==null?"–":`<span class="${v>=0?"up":"dn"}">${pct(v*100,1)}</span>`, nm=x=>{ const r=x.n||x.t, R=depResolve(r); return R&&R.label&&R.typ!=="unbekannt"&&R.typ!=="Zuordnung"?R.label:(r.name||r.isin); };
+  const dt=jgDate?new Date(jgDate).toLocaleDateString("de-AT"):"letztem Gespräch";
+  return `<div style="margin-top:10px" id="depJG">${panel("Entwicklung seit dem letzten Gespräch", head+`
+    <div class="grid g4" style="margin:10px 0">
+      <div class="tile"><div class="dim">Depotwert ${jgDate?"am "+dt:"damals"}</div><div style="font-size:22px;font-weight:700">${fmt(vThen,0)} €</div><div class="dim" style="font-size:11px">laut Auszug</div></div>
+      <div class="tile"><div class="dim">Depotwert heute</div><div style="font-size:22px;font-weight:700">${fmt(vNow,0)} €</div><div class="dim" style="font-size:11px">${E(vNow-vThen)} gesamt</div></div>
+      <div class="tile"><div class="dim">davon Kursentwicklung</div><div style="font-size:22px;font-weight:700" class="${kg>=0?"up":"dn"}">${E(kg)}</div><div class="dim" style="font-size:11px">${held0?P(kg/held0)+" auf die gehaltenen Positionen":""}</div></div>
+      <div class="tile"><div class="dim">davon Käufe / Verkäufe</div><div style="font-size:22px;font-weight:700">${E(flow)}</div><div class="dim" style="font-size:11px">neue, zugekaufte, verkaufte Positionen</div></div></div>
+    <div class="scroll"><table><thead><tr><th class="l">Position</th><th>Wert damals</th><th>Wert heute</th><th>Kurs damals → heute</th><th>Entwicklung</th><th>Kursgewinn</th><th>Kauf/Verkauf</th></tr></thead><tbody>
+    ${rows.sort((a,b)=>((b.n||b.t).amt)-((a.n||a.t).amt)).map(x=>{ const a=x.t, b=x.n, nom=(b||a).unit==="NOM";
+      return `<tr><td class="l nm" style="max-width:320px">${esc(nm(x))}${x.st==="neu"?' <span class="chip" style="color:var(--up)">neu</span>':x.st==="weg"?' <span class="chip" style="color:var(--dn)">verkauft/fällig</span>':""}</td>
+        <td>${a?fmt(a.amt,0)+" €":"–"}</td><td>${b?fmt(b.amt,0)+" €":"–"}</td>
+        <td>${a&&b&&a.kurs&&b.kurs?`${fmt(a.kurs,2)} → ${fmt(b.kurs,2)}${nom?" %":""}`:"–"}</td>
+        <td>${x.perf!=null?P(x.perf)+(x.approx?' <span class="dim" title="ohne Stück/Kurs: Wertvergleich">≈</span>':""):"–"}</td>
+        <td>${x.kg!=null?`<span class="${x.kg>=0?"up":"dn"}">${E(x.kg)}</span>`:"–"}</td><td>${x.flow&&Math.abs(x.flow)>=1?E(x.flow):"–"}</td></tr>`; }).join("")}</tbody></table></div>
+    <p class="dim" style="font-size:11px;margin-top:6px">Kursentwicklung je Stück aus Kurs damals und heute laut den beiden Auszügen; Zukäufe/Verkäufe aus der Änderung der Stückzahl × heutigem Kurs. Ausschüttungen, Dividenden und Kupons, die aufs Konto geflossen sind, sind nicht enthalten (bei ausschüttenden Fonds senkt die Ausschüttung den Kurs). Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`)}</div>`;
 }
-
+function jgBind(el){
+  const box=el.querySelector("#depJG"); if(!box) return;
+  const msg=t=>{ jgMsg=t; const m=document.getElementById("jgMsg"); if(m) m.textContent=t; };
+  const b=box.querySelector("#jgPasteBtn"); if(b) b.onclick=()=>{ jgPaste=!jgPaste; render(); };
+  const i=box.querySelector("#jgImg"); if(i) i.onchange=ev=>depOcr([...ev.target.files], msg, jgRows);
+  const d=box.querySelector("#jgDate"); if(d) d.onchange=()=>{ jgDate=d.value; const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); };
+  const c=box.querySelector("#jgClear"); if(c) c.onclick=()=>{ jgRows.length=0; jgMsg=""; render(); };
+}
 /* ============================================================ Eigene Seite je Fonds / ETF (#FND/<ISIN> bzw. #FND/F:<Name>) */
 let fndId=null, fndRange="1J";
 function fndResolve(id){
@@ -2785,7 +2810,8 @@ async function ocrPrep(file, dark=false){
     for(let i=0;i<a.length;i+=4){ const y=255*Math.pow(a[i]/255,2.2); a[i]=a[i+1]=a[i+2]=y; } }
   g.putImageData(d,0,0); return c;
 }
-async function depOcr(files, msg){
+async function depOcr(files, msg, target){
+  const T=target||depRows;
   if(!files.length) return;
   try{
     if(!window.Tesseract){ msg("Lade Texterkennung …"); await new Promise((ok,no)=>{ const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"; s.onload=ok; s.onerror=no; document.head.appendChild(s); }); }
@@ -2799,11 +2825,11 @@ async function depOcr(files, msg){
       // 2. Durchgang ohne Abdunkeln – ergänzt Positionen, die im 1. Durchgang fehlen (im Test: 12 → 13 von 14, alle Beträge richtig)
       msg(`Bild ${i+1}/${files.length}: zweiter Durchgang …`);
       const rows2=parseDepot((await w.recognize(await ocrPrep(f))).data.text);
-      const fresh=depDedupe([...rows, ...rows2.filter(b=>b.isin||!rows.some(r=>normName(r.name)===normName(b.name)))]).filter(r=>!depRows.some(x=>depSame(x,r))); // gleiche Position aus überlappenden Screenshots nur einmal
-      depRows.push(...fresh); n+=fresh.length;
+      const fresh=depDedupe([...rows, ...rows2.filter(b=>b.isin||!rows.some(r=>normName(r.name)===normName(b.name)))]).filter(r=>!T.some(x=>depSame(x,r))); // gleiche Position aus überlappenden Screenshots nur einmal
+      T.push(...fresh); n+=fresh.length;
     }
     await w.terminate();
-    depMsg=`${n} Positionen erkannt – bitte prüfen.`; render();
+    if(target===jgRows){ jgPaste=false; jgMsg=`Stand letztes Gespräch: ${n} Positionen erkannt – bitte prüfen.`; } else depMsg=`${n} Positionen erkannt – bitte prüfen.`; render();
   }catch(e){ msg("Texterkennung fehlgeschlagen: "+(e.message||e)); }
 }
 /* Strg+V auf der Depotanalyse: Bild aus der Zwischenablage → Texterkennung, Text → Liste */
@@ -2813,6 +2839,7 @@ document.addEventListener("paste", ev => {
   const items=[...((ev.clipboardData||{}).items||[])];
   const imgs=items.filter(i=>i.type&&i.type.startsWith("image/")).map(i=>i.getAsFile()).filter(Boolean);
   const msg=t=>{ depMsg=t; const m=document.getElementById("depMsg"); if(m) m.textContent=t; };
+  if (imgs.length&&jgPaste){ ev.preventDefault(); depOcr(imgs, t=>{ jgMsg=t; const m=document.getElementById("jgMsg"); if(m) m.textContent=t; }, jgRows); return; }
   if (imgs.length){ ev.preventDefault(); depOcr(imgs, msg); return; }
   const txt=(ev.clipboardData||window.clipboardData).getData("text");
   if (txt && txt.trim()){ ev.preventDefault(); const rows=parseDepot(txt); depRows.push(...rows); depMsg=`${rows.length} Positionen aus der Zwischenablage übernommen.`; render(); }
@@ -3407,7 +3434,7 @@ V.DEP.after = el => {
   el.querySelector("#depImg").onchange = ev => depOcr([...ev.target.files], msg);
   el.querySelector("#depPasteBtn").onclick=()=>{ const b=el.querySelector("#depPaste"); b.style.display=b.style.display==="none"?"block":"none"; };
   el.querySelector("#depParse").onclick=()=>{ const rows=parseDepot(el.querySelector("#depTxt").value); depRows.push(...rows); depMsg=`${rows.length} Positionen übernommen.`; render(); };
-  { const j=el.querySelector("#jgDate"); if(j) j.onchange=()=>{ jgDate=j.value||jgDate; const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); }; }
+  jgBind(el);
   el.querySelector("#depAdd").onclick=()=>{ depRows.push({isin:"",name:"",amt:0,kat:"",pct:depNeu?0:undefined}); render(); };
   el.querySelector("#depNeuBtn").onclick=()=>{
     if(depNeu){ depRows=depSaved||[]; depSaved=null; depNeu=null; depScen=null; render(); return; }
