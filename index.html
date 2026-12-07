@@ -1856,7 +1856,7 @@ V.PLAN.after = el => {
     multiChart(ch, [{name:"günstig (90 %)", color:"#7FB8BE", data:r.band.map(x=>[ts(x[0]),x[3]])},{name:"mittel", color:getComputedStyle(document.documentElement).getPropertyValue("--amber").trim()||"#0E7C86", data:r.band.map(x=>[ts(x[0]),x[2]])},{name:"ungünstig (10 %)", color:"#B5523B", data:r.band.map(x=>[ts(x[0]),x[1]])}], {h:280, eur:true}); } }
 };
 /* ============================================================ Ansparrechner: Wertpapier-Ansparplan (VAB) nach Kaufkosten, Depotgebühr und KESt gegenüber Sondertilgung eines Kredits */
-let spar={rate:300, einmal:0, jahre:15, pf:"p3", pk:0.8, ret:null, kk:3, dg:0.36, kest:true, kz:4.0, ste:0};
+let spar={rate:300, einmal:0, jahre:15, pf:"p3", pk:0, ret:null, kk:3, dg:0.36, kest:true, kz:4.0, ste:0};
 const sparPfRet=(A,pf,pk)=>{ const p=PORTF.find(x=>x.id===pf), st=A&&p?akStats(akSeries(pfTo9(p.w),A),null):null; return st?Math.round((st.pa-pk)*10)/10:null; };
 /* deterministischer Verlauf, jährliche Stützpunkte */
 function sparCalc(s, r){
@@ -1891,8 +1891,7 @@ V.SPAR = async () => {
     <label>Einmalbetrag <input data-sk="einmal" type="number" step="1000" min="0" value="${spar.einmal}" style="width:100px;text-align:right"> €</label>
     <label>Laufzeit <input data-sk="jahre" type="number" min="1" max="40" value="${spar.jahre}" style="width:56px"> Jahre</label>
     <label>Portfolio <select data-sk="pf">${PORTF.map(p=>`<option value="${p.id}"${p.id===spar.pf?" selected":""}>${p.label}</option>`).join("")}</select></label>
-    <label>Produktkosten <input data-sk="pk" type="number" step="0.1" min="0" value="${spar.pk}" style="width:56px"> % p.a.</label>
-    <label>Rendite-Annahme <input data-sk="ret" type="number" step="0.1" value="${r}" style="width:60px"> % p.a.${spar.ret!=null?` <a href="#" data-sauto class="dim" style="font-size:11px">(zurück auf Portfolio${auto!=null?" "+fmt(auto,1)+" %":""})</a>`:` <span class="dim" style="font-size:11px">aus Portfolio-Historie nach Produktkosten</span>`}</label></div>
+    <label>Rendite-Annahme <input data-sk="ret" type="number" step="0.1" value="${r}" style="width:60px"> % p.a.${spar.ret!=null?` <a href="#" data-sauto class="dim" style="font-size:11px">(zurück auf Portfolio${auto!=null?" "+fmt(auto,1)+" %":""})</a>`:` <span class="dim" style="font-size:11px">aus der Portfolio-Historie</span>`}</label></div>
   <div class="fbar" style="gap:14px;flex-wrap:wrap;margin-top:6px">
     <label>Kaufkosten <input data-sk="kk" type="range" min="1" max="5" step="0.25" value="${spar.kk}" style="width:120px;vertical-align:middle"> <b>${fmt(spar.kk,2)} %</b></label>
     <label>Depotgebühr <input data-sk="dg" type="number" step="0.01" min="0" value="${spar.dg}" style="width:72px"> % p.a.</label>
@@ -1905,7 +1904,7 @@ V.SPAR = async () => {
     <div class="tile"><div class="dim">VAB nach Kosten und KESt</div><div style="font-size:22px;font-weight:700">${E(e.net)}</div><div class="dim" style="font-size:11px">bei ${fmt(r,1)} % p.a. · eingezahlt ${E(e.pay)}</div></div>
     <div class="tile"><div class="dim">Sondertilgung (Wert der Ersparnis)</div><div style="font-size:22px;font-weight:700">${E(e.t)}</div><div class="dim" style="font-size:11px">Raten zu ${fmt(spar.kz,2)} % verzinst, sicher und steuerfrei</div></div>
     <div class="tile"><div class="dim">Unterschied nach ${spar.jahre} Jahren</div><div style="font-size:22px;font-weight:700" class="${diff>=0?"up":"dn"}">${diff>=0?"+":"−"}${E(Math.abs(diff))}</div><div class="dim" style="font-size:11px">${verdict}</div></div>
-    <div class="tile"><div class="dim">Gleichstand ab Rendite</div><div style="font-size:22px;font-weight:700" class="amb">${be!=null?fmt(be,2)+" % p.a.":"–"}</div><div class="dim" style="font-size:11px">nötige Fondsrendite nach Produktkosten, vor Depotgebühr und KESt</div></div></div>`;
+    <div class="tile"><div class="dim">Gleichstand ab Rendite</div><div style="font-size:22px;font-weight:700" class="amb">${be!=null?fmt(be,2)+" % p.a.":"–"}</div><div class="dim" style="font-size:11px">nötige Rendite p.a. vor Kaufkosten, Depotgebühr und KESt</div></div></div>`;
   const kosten=`<div class="scroll"><table><tbody>
     <tr><td class="l">Eingezahlt</td><td>${E(e.pay)}</td></tr>
     <tr><td class="l">Kaufkosten (${fmt(spar.kk,2)} % je Rate)</td><td class="dn">−${E(e.kauf)}</td></tr>
@@ -1918,7 +1917,7 @@ V.SPAR = async () => {
     <tr><td class="l">VAB schlägt die Sondertilgung</td><td class="${sim.win>=0.6?"up":sim.win>=0.4?"amb":"dn"}"><b>${fmt(sim.win*100,0)} %</b> der Verläufe</td></tr>
     <tr><td class="l">VAB unter der Einzahlungssumme</td><td>${fmt(sim.loss*100,0)} % der Verläufe</td></tr>
     <tr><td class="l">ungünstig (10 %)</td><td>${E(sim.p10)}</td></tr><tr><td class="l">mittel</td><td>${E(sim.p50)}</td></tr><tr><td class="l">günstig (90 %)</td><td>${E(sim.p90)}</td></tr></tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:6px">1.500 Verläufe aus den Monatsrenditen von ${PORTF.find(p=>p.id===spar.pf).label} seit ${sim.ab}, abzüglich ${fmt(spar.pk,1)} % Produktkosten, Kaufkosten, Depotgebühr${spar.kest?" und KESt":""}.</p>`:`<div class="dim">Bandbreite erscheint, sobald die Anlageklassen-Daten geladen sind.</div>`;
+    <p class="dim" style="font-size:11px;margin-top:6px">1.500 Verläufe aus den Monatsrenditen von ${PORTF.find(p=>p.id===spar.pf).label} seit ${sim.ab}, abzüglich Kaufkosten, Depotgebühr${spar.kest?" und KESt":""}.</p>`:`<div class="dim">Bandbreite erscheint, sobald die Anlageklassen-Daten geladen sind.</div>`;
   const step=spar.jahre<=10?1:spar.jahre<=20?2:5, yrs=o.filter(x=>x.j>0&&(x.j%step===0||x.j===spar.jahre));
   const tbl=`<div class="scroll"><table><thead><tr><th class="l">Jahr</th><th>eingezahlt</th><th>VAB netto</th><th>Sondertilgung</th><th>Unterschied</th></tr></thead><tbody>${yrs.map(x=>`<tr><td class="l">${x.j}</td><td>${E(x.pay)}</td><td>${E(x.net)}</td><td>${E(x.t)}</td><td class="${x.net>=x.t?"up":"dn"}">${x.net>=x.t?"+":"−"}${E(Math.abs(x.net-x.t))}</td></tr>`).join("")}</tbody></table></div>`;
   return panel("Ansparrechner – VAB oder Sondertilgung?", inp+tiles+`<div id="sparChart"></div>`)
@@ -1930,7 +1929,7 @@ V.SPAR.after = el => {
   el.querySelectorAll("[data-sk]").forEach(i=>{ const k=i.dataset.sk;
     if(k==="kk") i.oninput=()=>{ i.nextElementSibling.textContent=fmt(+i.value,2)+" %"; };
     i.onchange=()=>{ if(k==="pf") spar.pf=i.value; else if(k==="ret") spar.ret=i.value===""?null:+i.value; else spar[k]=Math.max(0,+i.value||0);
-      if(k==="jahre") spar.jahre=Math.max(1,Math.min(40,spar.jahre)); if(k==="pf"||k==="pk") spar.ret=null; rr(); }; });
+      if(k==="jahre") spar.jahre=Math.max(1,Math.min(40,spar.jahre)); if(k==="pf") spar.ret=null; rr(); }; });
   const a=el.querySelector("[data-sauto]"); if(a) a.onclick=ev=>{ ev.preventDefault(); spar.ret=null; rr(); };
   const c=el.querySelector("[data-skest]"); if(c) c.onchange=()=>{ spar.kest=c.checked; rr(); };
   const ch=el.querySelector("#sparChart"); if(ch){ const A=D.allokation&&D.allokation.klassen?D.allokation:null, auto=sparPfRet(A,spar.pf,spar.pk), r=spar.ret!=null?spar.ret:(auto!=null?auto:5);
