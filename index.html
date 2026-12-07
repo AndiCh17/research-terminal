@@ -353,7 +353,7 @@ footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px sol
   <div class="top">
     <a class="logo" href="#HOME" title="Übersicht"><img src="assets/icon.svg" alt="" width="30" height="30"><span>Glacier<br><b>Research</b></span></a>
     <nav class="nav" id="fkeys">
-      <div class="ng" data-g="mkt"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M3 21h18"/></svg><span>Märkte</span></button><div class="ddm"><div class="gh">Märkte</div><button data-v="HOME">Übersicht</button><button data-v="WEI">Märkte</button><button data-v="MKT">Marktupdate</button><button data-v="ECO">Makro</button><button data-v="TOP">News</button><button data-v="CAL">Kalender</button></div></div>
+      <div class="ng" data-g="mkt"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M3 21h18"/></svg><span>Märkte</span></button><div class="ddm"><div class="gh">Märkte</div><button data-v="HOME">Übersicht</button><button data-v="BRIEF">Morgen-Briefing</button><button data-v="WEI">Märkte</button><button data-v="MKT">Marktupdate</button><button data-v="ECO">Makro</button><button data-v="TOP">News</button><button data-v="CAL">Kalender</button></div></div>
       <div class="ng" data-g="ana"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Analyse</span></button><div class="ddm"><div class="gh">Analyse</div><button data-v="DES">Aktie (Detail)</button><button data-v="SCR">Screener</button><button data-v="BRA">Branchen & Regionen</button><button data-v="CMP">Vergleich (Chart & Kennzahlen)</button></div></div>
       <div class="ng" data-g="prod"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>Produkte</span></button><div class="ddm"><div class="gh">Produkte</div><button data-v="ETF">ETFs & Fonds</button><button data-v="ZERT">Zertifikate</button><button data-v="BANK">Bank- & Wohnbauanleihen</button><button data-v="GOVT">Bundesanleihen AT</button></div></div>
       <div class="ng" data-g="ber"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 8l-2 6h6zM19 8l-2 6h6z"/></svg><span>Beratung</span></button><div class="ddm"><div class="gh">Beratung</div><button data-v="DEP">Depotanalyse</button><button data-v="ALLOK">Asset-Allokation</button><button data-v="PLAN">Spar- & Entnahmeplan</button><button data-v="SPAR">Ansparrechner</button><button data-v="BER">Zinsen & Duration</button><button data-v="NET">Renditevergleich</button></div></div>
@@ -970,6 +970,60 @@ function mktSection(s){
   if (s.note) body += `<div class="dim" style="font-size:11px;margin-top:6px">${esc(s.note)}</div>`;
   return panel(esc(s.title||"") + badge, body);
 }
+/* ============================================================ Morgen-Briefing: Zahlen aus data/public/briefing.json, Texte der geplanten Aufgabe aus briefing/latest.json (öffentliches Repo) */
+let BRIEF=null;
+const BR_RAW="https://raw.githubusercontent.com/AndiCh17/research-terminal/main/briefing/";
+async function briefLoad(force){
+  if(BRIEF&&!force) return BRIEF;
+  const j=async u=>{ try{ const r=await fetch(u+(u.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"}); return r.ok?await r.json():null; }catch(e){ return null; } };
+  const [b,t]=await Promise.all([j("data/public/briefing.json"), j(BR_RAW+"latest.json")]);
+  BRIEF={b,t}; return BRIEF;
+}
+const brFb=l=>{ const m={positive:["positiv","up"],negative:["negativ","dn"],neutral:["neutral","dim"]}[l]; return m?`<span class="${m[1]}" style="font-size:11px;font-weight:600">${m[0]}</span>`:""; };
+const brTag=d=>{ try{ return new Date(d+"T12:00").toLocaleDateString("de-AT",{weekday:"short",day:"2-digit",month:"2-digit"}); }catch(e){ return d; } };
+V.BRIEF = async () => {
+  const {b,t}=await briefLoad(); if(!b) return panel("Morgen-Briefing", noData("Briefing-Daten"));
+  const upd=new Date(b.updated), alt=(Date.now()-upd)/36e5>18, heute=new Date().toISOString().slice(0,10);
+  const tOk=t&&t.datum, tAkt=tOk&&t.datum===heute;
+  const head=`<div class="fbar" style="justify-content:space-between"><div><b style="font-size:15px">${new Date().toLocaleDateString("de-AT",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</b> <span class="dim" style="font-size:12px">· Marktdaten Stand ${upd.toLocaleString("de-AT",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}${alt?` <span class="dn">(älter als 18 Stunden)</span>`:""}</span></div>
+    <div class="btns"><button id="brRel">Neu laden</button><button id="brPrint">Drucken / PDF</button></div></div>`;
+  const txt=tOk?`${!tAkt?`<div class="dim" style="font-size:12px;margin-bottom:6px">Kommentar vom ${brTag(t.datum)} – das heutige Briefing erscheint werktags gegen 7:30 Uhr.</div>`:""}${t.warnung?`<div class="dn" style="font-weight:600;margin-bottom:6px">${esc(t.warnung)}</div>`:""}
+    <p style="font-size:15px;line-height:1.55;margin:0 0 8px">${esc(t.blick||"")}</p>${t.einordnung?`<p style="margin:0 0 6px">${esc(t.einordnung)}</p>`:""}${t.zinsen?`<p style="margin:0">${esc(t.zinsen)}</p>`:""}`
+    :`<div class="dim">Der Kommentar erscheint nach dem nächsten Briefing (werktags gegen 7:30 Uhr). Zahlen unten sind aktuell.</div>`;
+  const qrow=q=>`<tr><td class="l">${esc(q.name)}</td><td>${fmt(q.price,q.price>=1000?0:q.price<10?4:2)}</td><td class="${q.chgPct>0?"up":q.chgPct<0?"dn":""}">${pct(q.chgPct,2)}</td><td class="${q.ytd>0?"up":q.ytd<0?"dn":""}">${pct(q.ytd,1)}</td></tr>`;
+  const qtab=(arr)=>`<div class="scroll"><table><thead><tr><th class="l"></th><th>Stand</th><th>Tag</th><th>seit 1.1.</th></tr></thead><tbody>${(arr||[]).map(qrow).join("")}</tbody></table></div>`;
+  const zins=(b.zinsen||[]).length?`<div class="scroll"><table><thead><tr><th class="l"></th><th>aktuell</th><th>Vortag</th><th>vor 1 Jahr</th></tr></thead><tbody>${b.zinsen.map(z=>`<tr><td class="l">${esc(z.name)}</td><td><b>${fmt(z.last,2)}</b> ${z.unit==="%"?"%":"%-Pkt."}</td><td>${fmt(z.prev,2)}</td><td>${fmt(z.yearAgo,2)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="dim">keine Daten</div>`;
+  const br=b.breite, sek=b.sektoren||[];
+  const breite=br?`<div style="margin-bottom:8px"><b>${br.steigend}</b> steigend · <b>${br.fallend}</b> fallend von ${br.titel} Titeln · Median ${pct(br.median,2)}
+    <div style="display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:6px"><i style="flex:${br.steigend};background:var(--up,#0F7B5F)"></i><i style="flex:${br.titel-br.steigend-br.fallend};background:#ccd"></i><i style="flex:${br.fallend};background:var(--dn,#C0352B)"></i></div></div>`:"";
+  const mx=Math.max(...sek.map(s=>Math.abs(s.median)),0.5);
+  const sekt=sek.map(s=>`<div style="display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:12.5px;margin:3px 0"><span>${esc(s.sektor)}</span><div style="position:relative;height:10px"><i style="position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--line,#ccc)"></i><i style="position:absolute;top:1px;height:8px;${s.median>=0?`left:50%;width:${s.median/mx*50}%;background:var(--up,#0F7B5F)`:`right:50%;width:${-s.median/mx*50}%;background:var(--dn,#C0352B)`}"></i></div><span class="${s.median>=0?"up":"dn"}" style="text-align:right">${pct(s.median,2)}</span></div>`).join("");
+  const nws=tOk&&(t.news||[]).length?t.news.map(n=>`<div style="padding:7px 0;border-bottom:1px solid var(--line2,#eee)"><div class="dim" style="font-size:11px;text-transform:uppercase;letter-spacing:.04em">${esc(n.thema||"")}</div><div>${n.link?`<a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.text)}</a>`:esc(n.text)}</div><div class="dim" style="font-size:11px">${esc(n.quelle||"")} · ${brFb(n.finbert)}</div></div>`).join("")
+    :(b.news||[]).slice(0,10).map(n=>`<div style="padding:6px 0;border-bottom:1px solid var(--line2,#eee)"><a href="${esc(n.link)}" target="_blank" rel="noopener">${esc(n.title)}</a><div class="dim" style="font-size:11px">${esc(n.source||"")} · ${brFb(n.finbert)}</div></div>`).join("");
+  const st=(b.stimmung||{}).heute, h14=(b.stimmung||{})["14_tage"];
+  const stim=st?`<div style="display:flex;height:12px;border-radius:6px;overflow:hidden;margin:4px 0 6px"><i style="flex:${st.positiv};background:var(--up,#0F7B5F)"></i><i style="flex:${st.neutral};background:#b8c2c9"></i><i style="flex:${st.negativ};background:var(--dn,#C0352B)"></i></div>
+    <div style="font-size:12.5px">${st.positiv} positiv · ${st.neutral} neutral · ${st.negativ} negativ · Schnitt ${fmt(st.schnitt,2)} (${esc(st.tendenz)})${h14&&h14.score!=null?` · 14-Tage-Schnitt ${fmt(h14.score,2)}`:""}</div>${tOk&&t.stimmung?`<p style="margin:8px 0 0">${esc(t.stimmung)}</p>`:""}<p class="dim" style="font-size:11px;margin-top:6px">Automatische Einstufung englischer Schlagzeilen durch FinBERT, keine Bewertung durch einen Menschen.</p>`:`<div class="dim">keine Daten</div>`;
+  const mv=d=>(b.movers||[]).filter(m=>m.dir===d).map(m=>{ const n=(m.news||[])[0], s=tOk&&t.mover&&t.mover[m.s];
+    return `<div style="padding:6px 0;border-bottom:1px solid var(--line2,#eee)"><div style="display:flex;justify-content:space-between;gap:8px"><a href="#" data-sym="${esc(m.s)}"><b>${esc(m.n||m.s)}</b></a><b class="${m.chg>=0?"up":"dn"}">${pct(m.chg,1)}</b></div><div style="font-size:12.5px">${s?esc(s):n?esc(n.title):""}</div>${n?`<div class="dim" style="font-size:11px">${n.link?`<a href="${esc(n.link)}" target="_blank" rel="noopener" class="dim">${esc(n.source||"Quelle")}</a>`:esc(n.source||"")} · ${brFb(n.finbert)}</div>`:""}</div>`; }).join("")||`<div class="dim">–</div>`;
+  const evName=e=>e.t==="earn"?`Quartalszahlen ${esc(e.name||e.sym)}`:esc(e.title||e.name||"");
+  const ter=(b.termine||[]).length?`<div class="scroll"><table><tbody>${b.termine.map(e=>`<tr><td class="l" style="white-space:nowrap">${e.d===heute?"<b>heute</b>":brTag(e.d)}</td><td class="l">${e.t==="earn"&&e.sym?`<a href="#" data-sym="${esc(e.sym)}">${evName(e)}</a>`:evName(e)}</td><td class="dim" style="font-size:11px">${{cb:"Notenbank",mkt:"Konjunktur",earn:"Unternehmen"}[e.t]||""}</td></tr>`).join("")}</tbody></table></div>`:`<div class="dim">Keine wichtigen Termine heute und morgen.</div>`;
+  const an=(b.analysten||[]).length?`<div class="scroll"><table><thead><tr><th class="l">Titel</th><th class="l">Haus</th><th>Kursziel</th><th class="l">Einstufung</th></tr></thead><tbody>${b.analysten.map(a=>`<tr><td class="l"><a href="#" data-sym="${esc(a.s)}">${esc(a.n||a.s)}</a></td><td class="l">${esc(a.firm||"")}</td><td>${a.ppt?fmt(a.ppt,0)+" → ":""}${fmt(a.pt,0)}${a.chgPt!=null?` <span class="${a.chgPt>=0?"up":"dn"}">(${pct(a.chgPt,0)})</span>`:""}</td><td class="l">${esc(a.to||"")}${a.act==="up"?' <span class="up">Hochstufung</span>':a.act==="down"?' <span class="dn">Abstufung</span>':""}</td></tr>`).join("")}</tbody></table></div>`:"";
+  const achten=tOk&&(t.achten||[]).length?panel("Worauf heute achten",`<ul style="margin:0;padding-left:18px;line-height:1.6">${t.achten.map(a=>`<li>${esc(a)}</li>`).join("")}</ul>`):"";
+  return `<div id="brief">`+panel("Morgen-Briefing", head+`<div style="margin-top:8px">${txt}</div>`)
+    +(achten?`<div style="margin-top:10px">${achten}</div>`:"")
+    +`<div class="grid g2" style="margin-top:10px">${panel("Aktienmärkte",qtab(b.indices))}${panel("Devisen und Rohstoffe",qtab(b.markets))}</div>`
+    +`<div class="grid g2" style="margin-top:10px">${panel("Zinsen und Risikoaufschläge",zins)}${panel("Marktbreite und Sektoren",breite+sekt)}</div>`
+    +`<div class="grid g2" style="margin-top:10px">${panel("Nachrichtenlage",nws)}${panel("Stimmung laut FinBERT",stim)}</div>`
+    +`<div class="grid g2" style="margin-top:10px">${panel("Gewinner",mv("up"))}${panel("Verlierer",mv("down"))}</div>`
+    +`<div class="grid g2" style="margin-top:10px">${panel("Termine heute und morgen",ter)}${an?panel("Analysten",an):panel("Analysten",`<div class="dim">Keine größeren Kursziel-Änderungen bei großen Titeln in den letzten drei Tagen.</div>`)}</div>`
+    +`<p class="dim" style="font-size:11px;margin-top:8px">${esc(b.hinweis||"")} Reine Marktinformation, keine Anlageempfehlung.</p></div>`;
+};
+V.BRIEF.after = el => {
+  const r=el.querySelector("#brRel"); if(r) r.onclick=async()=>{ r.textContent="lädt …"; await briefLoad(true); render(); };
+  const p=el.querySelector("#brPrint"); if(p) p.onclick=()=>window.print();
+  el.querySelectorAll("[data-sym]").forEach(a=>a.onclick=ev=>{ ev.preventDefault(); go("DES", a.dataset.sym); });
+};
+
 V.MKT = async () => {
   const m = await lazy("marktupdate"), eds = (m && m.editions) || [];
   if (!eds.length) return panel("Marktupdate", `<div class="empty">Noch kein Marktupdate im Terminal.<br><br>Sobald im Projekt „WP-Research“ ein Marktupdate erstellt wird, legt Claude die Daten verschlüsselt im Repository ab – nach dem nächsten Lauf erscheinen sie hier.</div>`);
