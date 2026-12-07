@@ -1882,10 +1882,67 @@ function sparSim(s, A, n=1500){
   ends.sort((a,b)=>a-b); const q=x=>ends[Math.min(n-1,Math.floor(x*n))];
   return {p10:q(0.1), p50:q(0.5), p90:q(0.9), win:ends.filter(e=>e>T).length/n, loss:ends.filter(e=>e<tEnd[tEnd.length-1].pay).length/n, ab:ser[0][0].slice(0,4)};
 }
+/* Historie im Detail: echte Sparpläne je Startmonat, Bootstrap je Laufzeit, Kennzahlen der Portfolio-Reihe */
+function sparPlanOn(s, R, st, M){ const kk=s.kk/100, dg=s.dg/100/12; let v=s.einmal*(1-kk), b=v;
+  for(let m=0;m<M;m++){ v+=s.rate*(1-kk); b+=s.rate*(1-kk); v*=(1+R[st+m])*(1-dg); }
+  return v-(s.kest?Math.max(0,v-b)*0.275:0); }
+function sparHist(s, A){
+  const p=PORTF.find(x=>x.id===s.pf), ser=p&&akSeries(pfTo9(p.w),A); if(!ser||ser.length<60) return null;
+  const R=ser.slice(1).map((x,i)=>x[1]/ser[i][1]-1), months=ser.map(x=>x[0]);
+  const tVal=j=>{ const o=sparCalc({...s,jahre:j},0); return o[o.length-1]; };
+  // echte Sparpläne: jeder mögliche Startmonat
+  const maxJ=Math.floor(R.length/12), J=Math.min(s.jahre,maxJ), M=J*12, T=tVal(J);
+  const real=[]; for(let st=0;st+M<=R.length;st++) real.push({von:months[st], bis:months[st+M], net:sparPlanOn(s,R,st,M)});
+  const rs=[...real].sort((a,b)=>a.net-b.net);
+  // Bootstrap je Laufzeit
+  let seed=4711; const rnd=()=>{ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  const boot=j=>{ const MM=j*12, n=800, kk=s.kk/100, dg=s.dg/100/12, t=tVal(j), e=[];
+    for(let k=0;k<n;k++){ let v=s.einmal*(1-kk), b=v, m=0; while(m<MM){ const st=Math.floor(rnd()*(R.length-12)); for(let q=0;q<12&&m<MM;q++){ m++; v+=s.rate*(1-kk); b+=s.rate*(1-kk); v*=(1+R[st+q])*(1-dg); } } e.push(v-(s.kest?Math.max(0,v-b)*0.275:0)); }
+    e.sort((a,b)=>a-b); return {j, win:e.filter(x=>x>t.t).length/n, p10:e[Math.floor(n*0.1)]-t.t, p50:e[Math.floor(n*0.5)]-t.t, under:e.filter(x=>x<t.pay).length/n}; };
+  const laufz=[...new Set([3,5,10,15,20,25,s.jahre])].filter(j=>j<=40).sort((a,b)=>a-b).map(boot);
+  // Kennzahlen der Reihe
+  const yr={}; ser.forEach(([m,v])=>{ const y=m.slice(0,4); (yr[y]=yr[y]||[]).push(v); });
+  const ys=Object.keys(yr).sort(), cal=[]; for(let i=1;i<ys.length;i++){ const a=yr[ys[i-1]], b=yr[ys[i]]; cal.push([ys[i], (b[b.length-1]/a[a.length-1]-1)*100, b.length===12||i===ys.length-1&&b.length<12]); }
+  let pk=ser[0][1], pkI=0, dd=0, ddI=0, ddPk=0; ser.forEach((x,i)=>{ if(x[1]>pk){ pk=x[1]; pkI=i; } const d=x[1]/pk-1; if(d<dd){ dd=d; ddI=i; ddPk=pkI; } });
+  let rec=null; for(let i=ddI;i<ser.length;i++) if(ser[i][1]>=ser[ddPk][1]){ rec=i; break; }
+  return {real, rs, J, T, laufz, cal, st:akStats(ser,null), dd:{v:dd*100, von:months[ddPk], tief:months[ddI], erholt:rec!=null?months[rec]:null, dauer:rec!=null?rec-ddPk:null}, ab:months[0], bis:months[months.length-1]};
+}
+function sparHistHtml(s, H){
+  if(!H) return `<div class="dim">Die Historie erscheint, sobald die Anlageklassen-Daten geladen sind.</div>`;
+  const E=v=>fmt(Math.round(v),0)+" €", Ed=v=>(v>=0?"+":"−")+fmt(Math.abs(Math.round(v)),0)+" €", mon=m=>{ const [y,mm]=m.split("-"); return mm+"/"+y; };
+  const pf=PORTF.find(x=>x.id===s.pf).label, win=H.real.filter(x=>x.net>H.T.t).length, under=H.real.filter(x=>x.net<H.T.pay).length, n=H.real.length;
+  const worst=H.rs[0], best=H.rs[n-1], med=H.rs[Math.floor(n/2)];
+  const realBox=n?`<h3 style="font-size:13px;margin:4px 0 6px">1. Tatsächliche Sparpläne seit ${H.ab.slice(0,4)}</h3>
+    <p style="font-size:12.5px;margin:0 0 6px">Ein Sparplan über <b>${H.J} Jahre</b> in ${pf} hätte in jedem Monat zwischen ${mon(H.real[0].von)} und ${mon(H.real[n-1].von)} beginnen können – das sind <b>${n} echte Verläufe</b>.${H.J<s.jahre?` <span class="amb">Für ${s.jahre} Jahre reicht die Historie nicht; gezeigt sind ${H.J} Jahre.</span>`:""}</p>
+    <div class="scroll"><table><tbody>
+    <tr><td class="l">VAB besser als Sondertilgung</td><td class="${win/n>=0.6?"up":win/n>=0.4?"amb":"dn"}"><b>${win} von ${n}</b> Startmonaten (${fmt(win/n*100,0)} %)</td></tr>
+    <tr><td class="l">VAB unter der Einzahlungssumme</td><td>${under} von ${n} (${fmt(under/n*100,0)} %)</td></tr>
+    <tr><td class="l">schlechtester Start: ${mon(worst.von)} bis ${mon(worst.bis)}</td><td>${E(worst.net)} <span class="${worst.net-H.T.t>=0?"up":"dn"}">(${Ed(worst.net-H.T.t)})</span></td></tr>
+    <tr><td class="l">mittlerer Start: ${mon(med.von)} bis ${mon(med.bis)}</td><td>${E(med.net)} <span class="${med.net-H.T.t>=0?"up":"dn"}">(${Ed(med.net-H.T.t)})</span></td></tr>
+    <tr><td class="l">bester Start: ${mon(best.von)} bis ${mon(best.bis)}</td><td>${E(best.net)} <span class="${best.net-H.T.t>=0?"up":"dn"}">(${Ed(best.net-H.T.t)})</span></td></tr></tbody></table></div>
+    <div class="dim" style="font-size:11px;margin-top:3px">Werte nach Kaufkosten, Depotgebühr${s.kest?" und KESt":""}; in Klammern der Abstand zur Sondertilgung (${E(H.T.t)} nach ${H.J} Jahren).</div>
+    <div id="sparReal" style="margin-top:6px"></div>`:"";
+  const bt=`<h3 style="font-size:13px;margin:14px 0 6px">2. Simulation je Laufzeit</h3>
+    <p style="font-size:12.5px;margin:0 0 6px">Weil es seit ${H.ab.slice(0,4)} nur wenige lange Zeiträume gibt, werden zusätzlich je 800 Verläufe aus zufällig aneinandergereihten 12-Monats-Blöcken der echten Monatsrenditen gebildet. Je länger gespart wird, desto eher gleichen sich schlechte Phasen aus:</p>
+    <div class="scroll"><table><thead><tr><th class="l">Laufzeit</th><th>VAB schlägt Sondertilgung</th><th>Abstand mittel</th><th>Abstand ungünstig (10 %)</th><th>unter Einzahlung</th></tr></thead><tbody>
+    ${H.laufz.map(x=>`<tr${x.j===s.jahre?' style="background:rgba(14,124,134,.08);font-weight:600"':""}><td class="l">${x.j} Jahre</td><td class="${x.win>=0.6?"up":x.win>=0.4?"amb":"dn"}">${fmt(x.win*100,0)} %</td><td class="${x.p50>=0?"up":"dn"}">${Ed(x.p50)}</td><td class="${x.p10>=0?"up":"dn"}">${Ed(x.p10)}</td><td>${fmt(x.under*100,0)} %</td></tr>`).join("")}</tbody></table></div>`;
+  const neg=H.cal.filter(c=>c[1]<0), wc=[...H.cal].sort((a,b)=>a[1]-b[1])[0], bc=[...H.cal].sort((a,b)=>b[1]-a[1])[0];
+  const kz=`<h3 style="font-size:13px;margin:14px 0 6px">3. So ist ${pf} seit ${H.ab.slice(0,4)} gelaufen</h3>
+    <div class="scroll"><table><tbody>
+    <tr><td class="l">Ø Wertentwicklung p.a. / Schwankung (Volatilität)</td><td>${pct(H.st.pa,1)} / ${fmt(H.st.vola,1)} %</td></tr>
+    <tr><td class="l">größter Rückgang</td><td class="dn">${pct(H.dd.v,1)} <span class="dim">(${mon(H.dd.von)} bis ${mon(H.dd.tief)})</span></td></tr>
+    <tr><td class="l">Dauer bis zum alten Höchststand</td><td>${H.dd.dauer!=null?fmt(H.dd.dauer/12,1)+" Jahre (bis "+mon(H.dd.erholt)+")":"noch nicht erreicht"}</td></tr>
+    <tr><td class="l">schlechtestes / bestes Kalenderjahr</td><td><span class="dn">${wc[0]}: ${pct(wc[1],1)}</span> · <span class="up">${bc[0]}: ${pct(bc[1],1)}</span></td></tr>
+    <tr><td class="l">Jahre mit Verlust</td><td>${neg.length} von ${H.cal.length} (${neg.map(c=>c[0]).join(", ")||"keine"})</td></tr></tbody></table></div>
+    ${(()=>{ const C=H.cal, mx=Math.max(...C.map(x=>Math.abs(x[1])),1), W=600, Hh=110, z=Hh/2, bw=W/C.length;
+      return `<svg viewBox="0 0 ${W} ${Hh+16}" style="width:100%;margin-top:8px;font-family:inherit"><line x1="0" y1="${z}" x2="${W}" y2="${z}" stroke="var(--dim)" stroke-width=".5"/>${C.map((c,i)=>{ const h=Math.abs(c[1])/mx*(z-12), x=i*bw+bw*0.15, y=c[1]>=0?z-h:z;
+        return `<g><title>${c[0]}: ${pct(c[1],1)}</title><rect x="${x}" y="${y}" width="${bw*0.7}" height="${Math.max(h,1)}" fill="${c[1]>=0?"var(--up,#0F7B5F)":"var(--dn,#C0352B)"}"/><text x="${x+bw*0.35}" y="${c[1]>=0?y-3:y+h+9}" font-size="8.5" text-anchor="middle" fill="var(--dim)">${fmt(c[1],0)}</text><text x="${x+bw*0.35}" y="${Hh+12}" font-size="8.5" text-anchor="middle" fill="var(--dim)">${"'"+c[0].slice(2)}</text></g>`; }).join("")}</svg><div class="dim" style="font-size:10.5px;text-align:center">Wertentwicklung je Kalenderjahr in %${C[C.length-1][2]?"":" (letztes Jahr laufend)"}</div>`; })()}`;
+  return realBox+bt+kz+`<p class="dim" style="font-size:11px;margin-top:8px">Grundlage: monatliche Gesamtertrags-Indexreihen in EUR je Anlageklasse (${mon(H.ab)} bis ${mon(H.bis)}), gewichtet wie ${pf}, ohne Produktkosten. Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`;
+}
 V.SPAR = async () => {
   await lazy("allokation"); const A=D.allokation&&D.allokation.klassen?D.allokation:null;
   const auto=sparPfRet(A,spar.pf,spar.pk), r=spar.ret!=null?spar.ret:(auto!=null?auto:5);
-  const o=sparCalc(spar,r), e=o[o.length-1], be=sparBreakEven(spar), sim=A?sparSim(spar,A):null, E=v=>fmt(Math.round(v),0)+" €", diff=e.net-e.t;
+  const o=sparCalc(spar,r), e=o[o.length-1], be=sparBreakEven(spar), E=v=>fmt(Math.round(v),0)+" €", diff=e.net-e.t;
   const inp=`<div class="fbar" id="sparIn" style="gap:14px;flex-wrap:wrap">
     <label>Sparrate <input data-sk="rate" type="number" step="25" min="0" value="${spar.rate}" style="width:80px;text-align:right"> € / Monat</label>
     <label>Einmalbetrag <input data-sk="einmal" type="number" step="1000" min="0" value="${spar.einmal}" style="width:100px;text-align:right"> €</label>
@@ -1913,15 +1970,11 @@ V.SPAR = async () => {
     <tr><td class="l">KESt (27,5 % auf ${E(Math.max(0,e.v-e.basis))} Ertrag)</td><td class="dn">${spar.kest?"−"+E(e.tax):"nicht berücksichtigt"}</td></tr>
     <tr><td class="l"><b>VAB netto</b></td><td><b>${E(e.net)}</b></td></tr>
     <tr><td class="l">Sondertilgung: ersparte Zinsen</td><td class="up">+${E(e.t-e.pay*(1-spar.ste/100))}</td></tr></tbody></table></div>`;
-  const simTxt=sim?`<div class="scroll"><table><tbody>
-    <tr><td class="l">VAB schlägt die Sondertilgung</td><td class="${sim.win>=0.6?"up":sim.win>=0.4?"amb":"dn"}"><b>${fmt(sim.win*100,0)} %</b> der Verläufe</td></tr>
-    <tr><td class="l">VAB unter der Einzahlungssumme</td><td>${fmt(sim.loss*100,0)} % der Verläufe</td></tr>
-    <tr><td class="l">ungünstig (10 %)</td><td>${E(sim.p10)}</td></tr><tr><td class="l">mittel</td><td>${E(sim.p50)}</td></tr><tr><td class="l">günstig (90 %)</td><td>${E(sim.p90)}</td></tr></tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:6px">1.500 Verläufe aus den Monatsrenditen von ${PORTF.find(p=>p.id===spar.pf).label} seit ${sim.ab}, abzüglich Kaufkosten, Depotgebühr${spar.kest?" und KESt":""}.</p>`:`<div class="dim">Bandbreite erscheint, sobald die Anlageklassen-Daten geladen sind.</div>`;
+  const simTxt=sparHistHtml(spar, A?sparHist(spar,A):null);
   const step=spar.jahre<=10?1:spar.jahre<=20?2:5, yrs=o.filter(x=>x.j>0&&(x.j%step===0||x.j===spar.jahre));
   const tbl=`<div class="scroll"><table><thead><tr><th class="l">Jahr</th><th>eingezahlt</th><th>VAB netto</th><th>Sondertilgung</th><th>Unterschied</th></tr></thead><tbody>${yrs.map(x=>`<tr><td class="l">${x.j}</td><td>${E(x.pay)}</td><td>${E(x.net)}</td><td>${E(x.t)}</td><td class="${x.net>=x.t?"up":"dn"}">${x.net>=x.t?"+":"−"}${E(Math.abs(x.net-x.t))}</td></tr>`).join("")}</tbody></table></div>`;
   return panel("Ansparrechner – VAB oder Sondertilgung?", inp+tiles+`<div id="sparChart"></div>`)
-    + `<div class="grid g2" style="margin-top:10px">${panel("Kosten und Steuer im Detail", kosten)}${panel("Bandbreite aus der Portfolio-Historie", simTxt)}</div>`
+    + `<div class="grid g32" style="margin-top:10px">${panel("Was die Historie zeigt", simTxt)}${panel("Kosten und Steuer im Detail", kosten)}</div>`
     + `<div style="margin-top:10px">${panel("Verlauf", tbl+`<p class="dim" style="font-size:11px;margin-top:6px">Annahmen: Sparrate jeweils zu Monatsbeginn, Kaufkosten von jeder Rate abgezogen, Depotgebühr monatlich anteilig vom Kurswert. KESt vereinfachend einmalig am Ende auf den Ertrag; Kaufkosten und Depotgebühren sind im Privatvermögen steuerlich nicht absetzbar (§ 27a Abs. 4 EStG). Bei thesaurierenden Fonds fällt die KESt laufend auf ausschüttungsgleiche Erträge an, das Ergebnis ist dann etwas niedriger. Sondertilgung: dieselben Beträge mindern die Kreditschuld, die ersparten Sollzinsen (${fmt(spar.kz,2)} % p.a., monatlich) sind sicher und steuerfrei; angenommen wird, dass der Kredit mindestens ${spar.jahre} Jahre läuft und die Kreditrate gleich bleibt. Zu bedenken: Ein VAB bleibt verfügbar und flexibel, eine Sondertilgung ist gebunden; bei variablem Zinssatz ändert sich der Vergleich mit dem Zins. Keine Prognose, vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`)}</div>`;
 };
 V.SPAR.after = el => {
@@ -1935,6 +1988,8 @@ V.SPAR.after = el => {
   const ch=el.querySelector("#sparChart"); if(ch){ const A=D.allokation&&D.allokation.klassen?D.allokation:null, auto=sparPfRet(A,spar.pf,spar.pk), r=spar.ret!=null?spar.ret:(auto!=null?auto:5);
     const o=sparCalc(spar,r), y0=new Date().getFullYear(), ts=j=>+new Date(y0+j,0,1);
     multiChart(ch,[{name:"VAB netto", color:getComputedStyle(document.documentElement).getPropertyValue("--amber").trim()||"#0E7C86", data:o.map(x=>[ts(x.j),x.net])},{name:"Sondertilgung", color:"#B5523B", data:o.map(x=>[ts(x.j),x.t])},{name:"eingezahlt", color:"#9AA5AB", data:o.map(x=>[ts(x.j),x.pay])}],{h:280, eur:true}); }
+  const cr=el.querySelector("#sparReal"); const A2=D.allokation&&D.allokation.klassen?D.allokation:null; if(cr&&A2){ const H=sparHist(spar,A2); if(H&&H.real.length>1){ const ts=m=>+new Date(m+"-01");
+    multiChart(cr,[{name:"VAB netto je Startmonat", color:getComputedStyle(document.documentElement).getPropertyValue("--amber").trim()||"#0E7C86", data:H.real.map(x=>[ts(x.von),x.net])},{name:"Sondertilgung", color:"#B5523B", data:H.real.map(x=>[ts(x.von),H.T.t])},{name:"eingezahlt", color:"#9AA5AB", data:H.real.map(x=>[ts(x.von),H.T.pay])}],{h:200, eur:true}); } }
 };
 
 /* --- Jahresgespräch: Depot heute gegen den Depotauszug vom letzten Gespräch (Screenshot) --- */
