@@ -356,7 +356,7 @@ footer{color:var(--dim2);font-size:11px;padding:8px 10px 20px;border-top:1px sol
       <div class="ng" data-g="mkt"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M3 21h18"/></svg><span>Märkte</span></button><div class="ddm"><div class="gh">Märkte</div><button data-v="HOME">Übersicht</button><button data-v="WEI">Märkte</button><button data-v="MKT">Marktupdate</button><button data-v="ECO">Makro</button><button data-v="TOP">News</button><button data-v="CAL">Kalender</button></div></div>
       <div class="ng" data-g="ana"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span>Analyse</span></button><div class="ddm"><div class="gh">Analyse</div><button data-v="DES">Aktie (Detail)</button><button data-v="SCR">Screener</button><button data-v="BRA">Branchen & Regionen</button><button data-v="CMP">Vergleich (Chart & Kennzahlen)</button></div></div>
       <div class="ng" data-g="prod"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 10v10"/></svg><span>Produkte</span></button><div class="ddm"><div class="gh">Produkte</div><button data-v="ETF">ETFs & Fonds</button><button data-v="ZERT">Zertifikate</button><button data-v="BANK">Bank- & Wohnbauanleihen</button><button data-v="GOVT">Bundesanleihen AT</button></div></div>
-      <div class="ng" data-g="ber"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 8l-2 6h6zM19 8l-2 6h6z"/></svg><span>Beratung</span></button><div class="ddm"><div class="gh">Beratung</div><button data-v="DEP">Depotanalyse</button><button data-v="ALLOK">Asset-Allokation</button><button data-v="PLAN">Spar- & Entnahmeplan</button><button data-v="BER">Zinsen & Duration</button><button data-v="NET">Renditevergleich</button></div></div>
+      <div class="ng" data-g="ber"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8h14M5 8l-2 6h6zM19 8l-2 6h6z"/></svg><span>Beratung</span></button><div class="ddm"><div class="gh">Beratung</div><button data-v="DEP">Depotanalyse</button><button data-v="ALLOK">Asset-Allokation</button><button data-v="PLAN">Spar- & Entnahmeplan</button><button data-v="SPAR">Ansparrechner</button><button data-v="BER">Zinsen & Duration</button><button data-v="NET">Renditevergleich</button></div></div>
       <div class="ng" data-g="sys"><button class="ngb" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><span>System</span></button><div class="ddm"><div class="gh">System</div><button data-v="STATUS">Datenstatus</button><button data-v="HELP">Hilfe & Befehle</button></div></div>
     </nav>
     <form class="cmd" id="cmdForm" autocomplete="off">
@@ -1686,81 +1686,74 @@ function akCands(k){
   const pref=AK_PREF[k]||[], pr=n=>{ const i=pref.findIndex(p=>n.startsWith(p)); return i<0?99:i; }; const all=[...F,...E].filter(c=>c.id);
   return all.sort((a,b)=>pr(a.name)-pr(b.name)||(b.rai-a.rai)||(b.data-a.data)||a.name.localeCompare(b.name));
 }
+/* --- Vereinfachte Darstellung: 5 Portfolios über 6 Anlageklassen (wie die Raiffeisen-Grafik), ohne Produkte --- */
+const PK=["geld","anlStd","anlSpez","aktStd","aktSpez","alt"];
+const PK_LAB={geld:"Geldmarkt", anlStd:"Anleihen Standard", anlSpez:"Anleihen Spezial", aktStd:"Aktien Standard", aktSpez:"Aktien Spezial", alt:"Alternatives"};
+const PK_SUB={geld:"Cash und geldmarktnahe Anlagen", anlStd:"Staats- und Unternehmensanleihen guter Bonität", anlSpez:"risikoreichere Staats- und Unternehmensanleihen", aktStd:"Unternehmen aus Industriestaaten", aktSpez:"Unternehmen aus Schwellenländern", alt:"Rohstoffe"};
+const PK_COL={geld:"#6A4BB0", anlStd:"#9FDEC8", anlSpez:"#1F5C45", aktStd:"#F48C6B", aktSpez:"#C65A47", alt:"#C9C2BB"};
+const PK_MAP={geld:{geld:1}, anlStd:{staat:0.5,corp:0.5}, anlSpez:{hy:1}, aktStd:{na:1}, aktSpez:{em:1}, alt:{gold:1}};  // Indexreihen je Klasse
+const PORTF=[
+  {id:"p1", label:"Portfolio 01", w:{geld:75, anlStd:25, anlSpez:0, aktStd:0, aktSpez:0, alt:0}},
+  {id:"p2", label:"Portfolio 02", w:{geld:8, anlStd:57, anlSpez:17, aktStd:18, aktSpez:0, alt:0}},
+  {id:"p3", label:"Portfolio 03", w:{geld:4, anlStd:30, anlSpez:15, aktStd:38, aktSpez:5, alt:8}},
+  {id:"p4", label:"Portfolio 04", w:{geld:3, anlStd:3, anlSpez:10, aktStd:64, aktSpez:10, alt:10}},
+  {id:"p5", label:"Portfolio 05", w:{geld:0, anlStd:0, anlSpez:0, aktStd:75, aktSpez:15, alt:10}}];
+let pfSel="p3", pfRange="max";
+const pfTo9=w=>{ const o={}; AK.forEach(k=>o[k]=0); PK.forEach(p=>Object.entries(PK_MAP[p]).forEach(([k,v])=>o[k]+=(w[p]||0)*v)); return o; };
+const pfFrom9=x=>({geld:x.geld, anlStd:x.staat+x.corp, anlSpez:x.hy, aktStd:x.na+x.eu, aktSpez:x.em, alt:x.gold+x.sonst});
+function donut(w, r=46, hole=22){
+  let a=-Math.PI/2, out=""; const tot=PK.reduce((s,k)=>s+(w[k]||0),0)||1;
+  PK.forEach(k=>{ const v=(w[k]||0)/tot; if(v<=0) return; const b=a+v*2*Math.PI, large=v>0.5?1:0;
+    const p=(ang,rr)=>`${(rr*Math.cos(ang)).toFixed(2)},${(rr*Math.sin(ang)).toFixed(2)}`;
+    out+=v>=0.9999?`<circle r="${(r+hole)/2}" fill="none" stroke="${PK_COL[k]}" stroke-width="${r-hole}"><title>${PK_LAB[k]} ${fmt(v*100,0)} %</title></circle>`:`<path d="M${p(a,r)} A${r},${r} 0 ${large} 1 ${p(b,r)} L${p(b,hole)} A${hole},${hole} 0 ${large} 0 ${p(a,hole)} Z" fill="${PK_COL[k]}" stroke="var(--panel,#fff)" stroke-width="1.5"><title>${PK_LAB[k]} ${fmt(v*100,0)} %</title></path>`;
+    a=b; });
+  return out;
+}
 V.ALLOK = async () => {
   await Promise.all(["allokation","fonds","etfs","holdings","universe","anleihen","zertifikate"].map(k=>lazy(k)));
   const A=D.allokation; if(!A||!A.klassen) return panel("Asset-Allokation", noData("Anlageklassen-Daten (erscheinen nach dem nächsten Lauf)"));
-  const w=akWeights(), base=akWeights(akProf,false), rowsIst=depNeu?(depSaved||[]):depRows, ist=akIst(rowsIst), tot=ist?ist.tot:akTot;
-  const yrs={max:null,"10J":10,"5J":5}[akRange];
-  const prof=Object.keys(AK_PROF), sers={}; prof.forEach(p=>sers[p]=akSeries(akWeights(p),A));
-  const istSer=ist?akSeries(ist.pct,A):null;
-  const st=p=>akStats(sers[p],yrs), sI=istSer?akStats(istSer,yrs):null;
-  const eqQ=x=>AK.filter(k=>AK_EQ.has(k)).reduce((a,k)=>a+(x[k]||0),0);
-  const P1=v=>v==null?"–":fmt(v,1)+" %", Pp=v=>v==null?"–":pct(v,1);
-  const amp=k=>akAmp[k]||"";
-  // 1) Zielaufteilung
-  const tbl=`<div class="scroll"><table><thead><tr><th class="l">Anlageklasse</th><th>Ziel %</th><th title="Einschätzung, z. B. laut Raiffeisen Research – nur in diesem Browser gespeichert">Research</th>${ist?"<th>Ist %</th><th>Abweichung</th><th>€ Ist → Ziel</th>":""}<th class="l">Produkt (Vorschlag)</th></tr></thead><tbody>
-    ${AK.map(k=>{ const c=akCands(k); if(!akPick[k]||!c.some(x=>x.id===akPick[k])) akPick[k]=c[0]?c[0].id:""; const d=ist?w[k]-ist.pct[k]:null;
-      return `<tr><td class="l">${AK_LAB[k]}${AK_EQ.has(k)?' <span class="dim" style="font-size:10.5px">Aktien</span>':""}</td>
-        <td><input data-akw="${k}" type="number" min="0" max="100" step="1" value="${+base[k].toFixed(1)}" style="width:60px;text-align:right">${akTilt&&Math.abs(w[k]-base[k])>0.05?`<div class="dim" style="font-size:10.5px">→ ${fmt(w[k],1)} %</div>`:""}</td>
-        <td><select data-akamp="${k}" style="font-size:12px"><option value=""${!amp(k)?" selected":""}>–</option><option value="+"${amp(k)==="+"?" selected":""}>▲ über</option><option value="="${amp(k)==="="?" selected":""}>● neutral</option><option value="-"${amp(k)==="-"?" selected":""}>▼ unter</option></select></td>
-        ${ist?`<td>${P1(ist.pct[k])}</td><td class="${Math.abs(d)<2?"dim":d>0?"up":"dn"}">${d>0?"+":""}${fmt(d,1)} %-Pkt.</td><td>${Math.abs(d)<2?"–":(d>0?"+":"−")+fmt(Math.abs(d)/100*tot,0)+" €"}</td>`:""}
-        <td class="l"><select data-akp="${k}" style="max-width:340px;font-size:12px">${c.length?c.slice(0,40).map(x=>`<option value="${esc(x.id)}"${x.id===akPick[k]?" selected":""}>${esc(x.name)} · ${x.kind}${x.cost!=null?` · ${fmt(x.cost,2)} %`:""}${x.data?"":" · ohne Kurs"}</option>`).join(""):`<option value="">– kein Produkt im Terminal –</option>`}</select></td></tr>`; }).join("")}
-    <tr><td class="l"><b>Summe</b> <span class="dim">· Aktienquote ${fmt(eqQ(w),0)} %</span></td><td><b>${fmt(AK.reduce((a,k)=>a+base[k],0),0)} %</b></td><td></td>${ist?`<td><b>100 %</b></td><td colspan="2" class="dim" style="font-size:11px">Aktienquote Ist ${fmt(eqQ(ist.pct),0)} %${ist.unk>1?` · ${fmt(ist.unk,0)} € nur geschätzt zugeordnet`:""}</td>`:""}<td></td></tr></tbody></table></div>`;
-  const hints=ist?AK.map(k=>[k,w[k]-ist.pct[k]]).filter(([,d])=>Math.abs(d)>=5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).map(([k,d])=>`<b>${AK_LAB[k]}</b> ${d>0?"untergewichtet":"übergewichtet"} (${d>0?"−":"+"}${fmt(Math.abs(d),1)} %-Pkt. ggü. Ziel)`):[];
-  const top=panel("Asset-Allocation-Baukasten", `<div class="fbar"><div class="btns" id="akp">${prof.map(p=>`<button data-p="${p}" class="${p===akProf?"on":""}">${AK_PROF[p].label} <span class="dim" style="font-size:10.5px">${fmt(eqQ(akWeights(p,false)),0)} % Aktien</span></button>`).join("")}</div>
-      <label><input type="checkbox" id="aktilt"${akTilt?" checked":""}> Research-Einschätzung berücksichtigen (±3 %-Pkt.)</label>
-      ${akW[akProf]?`<button class="info" id="akreset" style="padding:3px 10px">Profil zurücksetzen</button>`:""}</div>
-    <p class="dim" style="font-size:11.5px;margin:4px 0 8px">${ist?`Abgleich mit dem Depot aus der Depotanalyse (${fmt(ist.tot,0)} €, Aktien über den Durchblick nach Ländern, Anleihen nach Art).`:"Für den Ist-Abgleich zuerst ein Depot in der Depotanalyse einlesen."} Zielgewichte und Research-Einschätzung lassen sich ändern und bleiben nur in diesem Browser.</p>${tbl}
-    ${hints.length?`<div style="margin-top:8px;font-size:12.5px">${hints.map(h=>`<div>• ${h}</div>`).join("")}</div>`:""}`);
-  // 2) Kennzahlen je Profil
-  const kz=panel("Kennzahlen der Modellportfolios", `<div class="fbar"><div class="btns" id="akr">${[["max","seit 2008"],["10J","10 Jahre"],["5J","5 Jahre"]].map(([k,l])=>`<button data-r="${k}" class="${k===akRange?"on":""}">${l}</button>`).join("")}</div></div>
-    <div class="scroll"><table><thead><tr><th class="l">Profil</th><th>Aktien</th><th>Rendite p.a.</th><th>Volatilität</th><th>Risikoklasse</th><th>max. Verlust</th><th>schlechteste 12 Mon.</th></tr></thead><tbody>
-    ${prof.map(p=>{ const s=st(p); return `<tr style="${p===akProf?"background:var(--sel,rgba(14,124,134,.08))":""}"><td class="l">${p===akProf?"<b>":""}${AK_PROF[p].label}${p===akProf?"</b>":""}</td><td>${fmt(eqQ(akWeights(p)),0)} %</td><td class="amb">${Pp(s&&s.pa)}</td><td>${P1(s&&s.vola)}</td><td>${s?s.cls+" von 7":"–"}</td><td class="dn">${Pp(s&&s.mdd)}</td><td class="dn">${Pp(s&&s.w12)}</td></tr>`; }).join("")}
-    ${sI?`<tr><td class="l">Ihr Depot (Ist, nach Anlageklassen)</td><td>${fmt(eqQ(ist.pct),0)} %</td><td class="amb">${Pp(sI.pa)}</td><td>${P1(sI.vola)}</td><td>${sI.cls} von 7</td><td class="dn">${Pp(sI.mdd)}</td><td class="dn">${Pp(sI.w12)}</td></tr>`:""}</tbody></table></div>
-    <div id="akChart" style="margin-top:10px"></div>
-    <p class="dim" style="font-size:11px;margin-top:6px">Indexreihen je Anlageklasse über ETFs (Gesamtertrag in EUR, monatlich, monatlich neu gewichtet, ohne Produktkosten): ${AK.filter(k=>A.klassen[k]).map(k=>`${AK_LAB[k]}: ${A.klassen[k].proxy.map(x=>x.replace("$"," (USD→EUR)")).join(" / ")}`).join(" · ")}. Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`);
-  // 3) Stresstest
-  const scP=akScen(w,A), scI=ist?akScen(ist.pct,A):null;
-  const stress=panel("Stresstest", `<div class="scroll"><table><thead><tr><th class="l">Szenario</th><th>${AK_PROF[akProf].label}</th><th>€ bei ${fmt(tot,0)} €</th>${scI?"<th>Ihr Depot (Ist)</th><th>€</th>":""}</tr></thead><tbody>
-    ${scP.map((s,i)=>`<tr><td class="l">${s.l}${s.syn?' <span class="dim" style="font-size:10.5px">Modell</span>':` <span class="dim" style="font-size:10.5px">${s.a} – ${s.b}</span>`}</td><td class="${s.v<0?"dn":"up"}">${Pp(s.v)}</td><td>${s.v!=null?fmt(s.v/100*tot,0)+" €":"–"}</td>${scI?`<td class="${scI[i].v<0?"dn":"up"}">${Pp(scI[i].v)}</td><td>${scI[i].v!=null?fmt(scI[i].v/100*ist.tot,0)+" €":"–"}</td>`:""}</tr>`).join("")}</tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:6px">Historische Szenarien: Wertveränderung der Anlageklassen im Zeitraum, mit dem heutigen Gewicht. Modellszenarien: Zinsanstieg über eine typische Duration je Klasse (Staat 7, Unternehmen 4,5, Hochzins 3,5), Aktienrückgang mit typischer Mitreaktion der übrigen Klassen.</p>`);
-  // 4) Umsetzung
-  const uw=AK.filter(k=>w[k]>0.05), miss=uw.filter(k=>!akPick[k]);
-  const umsetz=panel("Umsetzung als neues Depot", `<div class="fbar"><label>Anlagebetrag <input id="aktot" type="number" step="1000" min="0" value="${akTot}" style="width:120px;text-align:right"> €</label>
-      <button class="info" id="akgo" style="padding:6px 14px;color:var(--amber);border-color:var(--amber)">→ Als neues Depot übernehmen (mit Beratungsprotokoll)</button></div>
-    <div class="scroll"><table><thead><tr><th class="l">Anlageklasse</th><th>Anteil</th><th>Betrag</th><th class="l">Produkt</th></tr></thead><tbody>
-    ${uw.map(k=>{ const c=akCands(k).find(x=>x.id===akPick[k]); return `<tr><td class="l">${AK_LAB[k]}</td><td>${fmt(w[k],1)} %</td><td>${fmt(akTot*w[k]/100,0)} €</td><td class="l">${c?esc(c.name):'<span class="dn">kein Produkt – Anteil wird als Liquidität geführt</span>'}</td></tr>`; }).join("")}</tbody></table></div>
-    <p class="dim" style="font-size:11px;margin-top:6px">Gleiche Produkte in mehreren Klassen werden zusammengefasst. Danach in der Depotanalyse Feinschliff (Prozente, Produkte) und Protokoll für Gesamtdepot und je Produkt.</p>`);
-  return top + `<div style="margin-top:10px">${kz}</div><div style="margin-top:10px">${stress}</div><div style="margin-top:10px">${umsetz}</div>`;
+  const yrs={max:null,"10J":10,"5J":5}[pfRange];
+  const S=PORTF.map(p=>{ const ser=akSeries(pfTo9(p.w),A); return {...p, ser, st:akStats(ser,yrs)}; });
+  const rowsIst=depNeu?(depSaved||[]):depRows, ist9=akIst(rowsIst), ist=ist9?pfFrom9(ist9.pct):null, istSer=ist9?akSeries(ist9.pct,A):null, istSt=istSer?akStats(istSer,yrs):null;
+  // Rendite-/Risiko-Grafik mit Ringdiagrammen
+  const W=1000, H=430, L=60, B=380, T=40, R=960, pts=S.filter(x=>x.st).map(x=>x.st);
+  const vx=[0, Math.max(...pts.map(s=>s.vola), istSt?istSt.vola:0)*1.12], vy=[Math.min(0,...pts.map(s=>s.pa))-0.5, Math.max(...pts.map(s=>s.pa), istSt?istSt.pa:0)*1.18];
+  const X=v=>L+(v-vx[0])/(vx[1]-vx[0])*(R-L), Y=v=>B-(v-vy[0])/(vy[1]-vy[0])*(B-T);
+  const svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:460px;font-family:inherit">
+    <line x1="${L}" y1="${B}" x2="${R}" y2="${B}" stroke="var(--dim)" /><line x1="${L}" y1="${B}" x2="${L}" y2="${T-10}" stroke="var(--dim)" />
+    <text x="${L}" y="${T-18}" font-size="13" fill="var(--dim)">Ertrag p.a.</text><text x="${R}" y="${B+30}" font-size="13" fill="var(--dim)" text-anchor="end">Risiko (Volatilität p.a.) →</text>
+    ${[0,2,4,6,8,10,12].filter(v=>v>=vy[0]&&v<=vy[1]).map(v=>`<text x="${L-8}" y="${Y(v)+4}" font-size="11" fill="var(--dim)" text-anchor="end">${v} %</text>`).join("")}
+    ${[0,5,10,15,20].filter(v=>v<=vx[1]).map(v=>`<text x="${X(v)}" y="${B+16}" font-size="11" fill="var(--dim)" text-anchor="middle">${v} %</text>`).join("")}
+    ${S.filter(x=>x.st).map(x=>{ const cx=X(x.st.vola), cy=Y(x.st.pa), on=x.id===pfSel;
+      return `<g data-pf="${x.id}" style="cursor:pointer"><line x1="${L}" y1="${cy}" x2="${cx}" y2="${cy}" stroke="var(--dim)" stroke-dasharray="4 4" opacity=".5"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${B}" stroke="var(--dim)" stroke-dasharray="4 4" opacity=".5"/>
+        <g transform="translate(${cx},${cy})">${on?`<circle r="52" fill="none" stroke="var(--amber)" stroke-width="2"/>`:""}${donut(x.w)}</g>
+        <text x="${cx}" y="${cy-58}" font-size="16" font-weight="700" text-anchor="middle" fill="var(--fg,#1b2a33)">${x.label}</text>
+        <text x="${cx}" y="${cy+66}" font-size="11.5" text-anchor="middle" fill="var(--dim)">${pct(x.st.pa,1)} p.a. · Vola ${fmt(x.st.vola,1)} %</text></g>`; }).join("")}
+    ${istSt?`<g><circle cx="${X(istSt.vola)}" cy="${Y(istSt.pa)}" r="7" fill="var(--amber)"/><text x="${X(istSt.vola)+10}" y="${Y(istSt.pa)+4}" font-size="12" fill="var(--amber)" font-weight="600">Ihr Depot</text></g>`:""}
+  </svg>`;
+  const legend=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 16px;margin-top:6px">${PK.map(k=>`<div style="display:flex;gap:8px;align-items:flex-start"><i style="width:12px;height:12px;background:${PK_COL[k]};flex:none;margin-top:3px"></i><div><b style="font-size:13px">${PK_LAB[k]}</b><div class="dim" style="font-size:11.5px">${PK_SUB[k]}</div></div></div>`).join("")}</div>`;
+  const sel=S.find(x=>x.id===pfSel)||S[2];
+  const tbl=`<div class="scroll"><table><thead><tr><th class="l">Portfolio</th>${PK.map(k=>`<th><i style="display:inline-block;width:9px;height:9px;background:${PK_COL[k]};margin-right:4px"></i>${PK_LAB[k]}</th>`).join("")}<th>Rendite p.a.</th><th>Volatilität</th><th>Risikoklasse</th><th>max. Verlust</th></tr></thead><tbody>
+    ${S.map(x=>`<tr data-pf="${x.id}" style="cursor:pointer;${x.id===pfSel?"background:rgba(14,124,134,.08)":""}"><td class="l">${x.id===pfSel?"<b>":""}${x.label}${x.id===pfSel?"</b>":""}</td>${PK.map(k=>`<td>${x.w[k]?fmt(x.w[k],0)+" %":"–"}</td>`).join("")}<td class="amb">${x.st?pct(x.st.pa,1):"–"}</td><td>${x.st?fmt(x.st.vola,1)+" %":"–"}</td><td>${x.st?x.st.cls+" von 7":"–"}</td><td class="dn">${x.st?pct(x.st.mdd,1):"–"}</td></tr>`).join("")}
+    ${ist?`<tr><td class="l">Ihr Depot (Ist)</td>${PK.map(k=>`<td>${ist[k]>=0.5?fmt(ist[k],0)+" %":"–"}</td>`).join("")}<td class="amb">${istSt?pct(istSt.pa,1):"–"}</td><td>${istSt?fmt(istSt.vola,1)+" %":"–"}</td><td>${istSt?istSt.cls+" von 7":"–"}</td><td class="dn">${istSt?pct(istSt.mdd,1):"–"}</td></tr>`:""}</tbody></table></div>`;
+  const gap=ist?PK.map(k=>[k,(sel.w[k]||0)-ist[k]]).filter(([,d])=>Math.abs(d)>=5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])):[];
+  const sc=akScen(pfTo9(sel.w),A), scI=ist9?akScen(ist9.pct,A):null;
+  const stress=`<div class="scroll"><table><thead><tr><th class="l">Szenario</th><th>${sel.label}</th>${scI?"<th>Ihr Depot</th>":""}</tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td class="${s.v<0?"dn":"up"}">${s.v!=null?pct(s.v,1):"–"}</td>${scI?`<td class="${scI[i].v<0?"dn":"up"}">${scI[i].v!=null?pct(scI[i].v,1):"–"}</td>`:""}</tr>`).join("")}</tbody></table></div>`;
+  return panel("Asset-Allokation – Portfolios nach Ertrag und Risiko", `<div class="fbar"><div class="btns" id="pfr">${[["max","seit 2008"],["10J","10 Jahre"],["5J","5 Jahre"]].map(([k,l])=>`<button data-r="${k}" class="${k===pfRange?"on":""}">${l}</button>`).join("")}</div><span class="dim" style="font-size:11.5px">Portfolio anklicken für Details${ist?" · Punkt = eingelesenes Depot":""}</span></div>${svg}${legend}`)
+    + `<div style="margin-top:10px">${panel("Aufteilung und Kennzahlen", tbl+(gap.length?`<div style="margin-top:8px;font-size:12.5px"><b>${sel.label} gegenüber Ihrem Depot:</b> ${gap.map(([k,d])=>`${PK_LAB[k]} ${d>0?"+":"−"}${fmt(Math.abs(d),0)} %-Pkt.`).join(" · ")}</div>`:"")
+      +`<p class="dim" style="font-size:11px;margin-top:6px">Kennzahlen aus Indexreihen je Anlageklasse (ETF-Gesamtertrag in EUR, monatlich neu gewichtet, ohne Produktkosten): Geldmarkt XEON, Anleihen Standard je zur Hälfte Euro-Staats- und Unternehmensanleihen, Anleihen Spezial Euro High Yield, Aktien Standard MSCI World, Aktien Spezial MSCI Emerging Markets, Alternatives Gold. Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`)}</div>`
+    + `<div style="margin-top:10px">${panel("Stresstest – "+sel.label, stress)}</div>`;
 };
 V.ALLOK.after = el => {
-  const A=D.allokation; if(!A||!A.klassen) return;
   const rr=()=>{ const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); };
-  el.querySelectorAll("#akp button").forEach(b=>b.onclick=()=>{ akProf=b.dataset.p; rr(); });
-  el.querySelectorAll("#akr button").forEach(b=>b.onclick=()=>{ akRange=b.dataset.r; rr(); });
-  const t=el.querySelector("#aktilt"); if(t) t.onchange=()=>{ akTilt=t.checked; rr(); };
-  const rs=el.querySelector("#akreset"); if(rs) rs.onclick=()=>{ delete akW[akProf]; akSave("rt_alloc",akW); rr(); };
-  el.querySelectorAll("[data-akw]").forEach(i=>i.onchange=()=>{ const cur={...AK_PROF[akProf].w, ...(akW[akProf]||{})}; cur[i.dataset.akw]=Math.max(0,+i.value||0); akW[akProf]=cur; akSave("rt_alloc",akW); rr(); });
-  el.querySelectorAll("[data-akamp]").forEach(s=>s.onchange=()=>{ if(s.value) akAmp[s.dataset.akamp]=s.value; else delete akAmp[s.dataset.akamp]; akSave("rt_ampel",akAmp); rr(); });
-  el.querySelectorAll("[data-akp]").forEach(s=>s.onchange=()=>{ akPick[s.dataset.akp]=s.value; rr(); });
-  const tt=el.querySelector("#aktot"); if(tt) tt.onchange=()=>{ akTot=Math.max(0,+tt.value||0); rr(); };
-  const c=el.querySelector("#akChart"); if(c){ const yrs={max:null,"10J":10,"5J":5}[akRange], cols=["#8A98A3","#5B8DB8","#0E7C86","#C98A2B","#B5523B"];
-    const ser=Object.keys(AK_PROF).map((p,i)=>{ let s=akSeries(akWeights(p),A); if(!s) return null; if(yrs) s=s.slice(-(yrs*12+1)); const b=s[0][1]; return {name:AK_PROF[p].label, color:cols[i], data:s.map(x=>[+new Date(x[0]+"-15"), x[1]/b*100])}; }).filter(Boolean);
-    multiChart(c, ser, {h:260, ref:100}); }
-  const g=el.querySelector("#akgo"); if(g) g.onclick=()=>{
-    const w=akWeights(), rows=new Map();
-    AK.forEach(k=>{ if(w[k]<=0.05) return; const id=akPick[k]; const key=id||"__liq"; const r=rows.get(key)||{isin:id||"", name:id?(akCands(k).find(x=>x.id===id)||{}).name||"":"Liquidität", pct:0, kat:id?"":"Liquidität"}; r.pct+=w[k]; rows.set(key,r); });
-    if(!depNeu) depSaved=depRows;
-    depNeu={total:akTot, mode:"pct"}; depScen=null;
-    depRows=[...rows.values()].filter(r=>r.isin).map(r=>({isin:r.isin, name:r.name, pct:Math.round(r.pct*10)/10, amt:akTot*r.pct/100, kat:""}));
-    depNeuDoc.ziel=akProf==="konservativ"?"erhalt":akProf==="solide"?"ertrag":"aufbau"; depNeuDoc.edit=null;
-    go("DEP"); };
+  el.querySelectorAll("[data-pf]").forEach(g=>g.onclick=()=>{ pfSel=g.dataset.pf; rr(); });
+  el.querySelectorAll("#pfr button").forEach(b=>b.onclick=()=>{ pfRange=b.dataset.r; rr(); });
 };
 
 /* ============================================================ Spar- & Entnahmeplan: Bandbreite aus historischen Monatsrenditen des Modellportfolios (Bootstrap in 12-Monats-Blöcken) */
-let plan={kap:100000, modus:"entnahme", betrag:500, jahre:20, prof:"ausgewogen", kosten:1.0, infl:true, inflR:2};
+let plan={kap:100000, modus:"entnahme", betrag:500, jahre:20, prof:"p3", kosten:1.0, infl:true, inflR:2};
 function planSim(p, A, nPath=1500, betragOverride=null){
-  const ser=akSeries(akWeights(p.prof,false),A); if(!ser||ser.length<60) return null;
+  const P=PORTF.find(x=>x.id===p.prof)||PORTF[2], ser=akSeries(pfTo9(P.w),A); if(!ser||ser.length<60) return null;
   const R=ser.slice(1).map((x,i)=>x[1]/ser[i][1]-1), M=p.jahre*12, k=p.kosten/100/12, b0=betragOverride!=null?betragOverride:p.betrag;
   let seed=12345; const rnd=()=>{ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
   const paths=[], depl=[];
@@ -1786,7 +1779,7 @@ V.PLAN = async () => {
       <label>Startkapital <input data-pk="kap" type="number" step="1000" min="0" value="${plan.kap}" style="width:110px;text-align:right"> €</label>
       <label>${plan.modus==="sparen"?"Sparrate":"Entnahme"} <input data-pk="betrag" type="number" step="50" min="0" value="${plan.betrag}" style="width:80px;text-align:right"> € / Monat</label>
       <label>Laufzeit <input data-pk="jahre" type="number" min="1" max="40" value="${plan.jahre}" style="width:56px"> Jahre</label>
-      <label>Profil <select data-pk="prof">${Object.entries(AK_PROF).map(([k,v])=>`<option value="${k}"${k===plan.prof?" selected":""}>${v.label}</option>`).join("")}</select></label>
+      <label>Portfolio <select data-pk="prof">${PORTF.map(p=>`<option value="${p.id}"${p.id===plan.prof?" selected":""}>${p.label}</option>`).join("")}</select></label>
       <label>Kosten <input data-pk="kosten" type="number" step="0.1" min="0" value="${plan.kosten}" style="width:56px"> % p.a.</label>
       <label><input type="checkbox" data-pinf${plan.infl?" checked":""}> Betrag steigt jährlich um <input data-pk="inflR" type="number" step="0.5" min="0" value="${plan.inflR}" style="width:48px"> % (Inflation)</label></div>`;
   const tiles=`<div class="grid g4" style="margin:10px 0">
@@ -1797,7 +1790,7 @@ V.PLAN = async () => {
       <div class="tile"><div class="dim">Vermögen nach ${plan.jahre} Jahren</div><div style="font-size:22px;font-weight:700">${E(end[2])}</div><div class="dim" style="font-size:11px">mittlerer Verlauf</div></div>
       <div class="tile"><div class="dim">Bandbreite (9 von 10 Verläufen darüber / darunter)</div><div style="font-size:16px;font-weight:600">${E(end[1])} – ${E(end[3])}</div><div class="dim" style="font-size:11px">ungünstig – günstig</div></div></div>`;
   return panel("Spar- & Entnahmeplan", inp+tiles+`<div id="planChart"></div>
-    <p class="dim" style="font-size:11px;margin-top:6px">1.500 simulierte Verläufe aus den tatsächlichen Monatsrenditen des Modellportfolios „${AK_PROF[plan.prof].label}“ seit ${r.ser[0][0].slice(0,4)} (${st?`Ø ${fmt(st.pa,1)} % p.a., Volatilität ${fmt(st.vola,1)} %`:""}, vor Kosten), in zufällig gezogenen 12-Monats-Blöcken; abzüglich ${fmt(plan.kosten,1)} % laufender Kosten, vor Steuern (KESt). Keine Prognose: vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`);
+    <p class="dim" style="font-size:11px;margin-top:6px">1.500 simulierte Verläufe aus den tatsächlichen Monatsrenditen des Modellportfolios „${(PORTF.find(x=>x.id===plan.prof)||PORTF[2]).label}“ seit ${r.ser[0][0].slice(0,4)} (${st?`Ø ${fmt(st.pa,1)} % p.a., Volatilität ${fmt(st.vola,1)} %`:""}, vor Kosten), in zufällig gezogenen 12-Monats-Blöcken; abzüglich ${fmt(plan.kosten,1)} % laufender Kosten, vor Steuern (KESt). Keine Prognose: vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`);
 };
 V.PLAN.after = el => {
   const rr=()=>{ const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); };
@@ -1808,6 +1801,89 @@ V.PLAN.after = el => {
     const ts=m=>{ const d=new Date(t0); d.setMonth(d.getMonth()+m); return +d; };
     multiChart(ch, [{name:"günstig (90 %)", color:"#7FB8BE", data:r.band.map(x=>[ts(x[0]),x[3]])},{name:"mittel", color:getComputedStyle(document.documentElement).getPropertyValue("--amber").trim()||"#0E7C86", data:r.band.map(x=>[ts(x[0]),x[2]])},{name:"ungünstig (10 %)", color:"#B5523B", data:r.band.map(x=>[ts(x[0]),x[1]])}], {h:280, eur:true}); } }
 };
+/* ============================================================ Ansparrechner: Wertpapier-Ansparplan (VAB) nach Kaufkosten, Depotgebühr und KESt gegenüber Sondertilgung eines Kredits */
+let spar={rate:300, einmal:0, jahre:15, pf:"p3", pk:0.8, ret:null, kk:3, dg:0.36, kest:true, kz:4.0, ste:0};
+const sparPfRet=(A,pf,pk)=>{ const p=PORTF.find(x=>x.id===pf), st=A&&p?akStats(akSeries(pfTo9(p.w),A),null):null; return st?Math.round((st.pa-pk)*10)/10:null; };
+/* deterministischer Verlauf, jährliche Stützpunkte */
+function sparCalc(s, r){
+  const M=s.jahre*12, rm=Math.pow(1+r/100,1/12)-1, kk=s.kk/100, dg=s.dg/100/12, im=s.kz/100/12, ste=s.ste/100;
+  let v=s.einmal*(1-kk), basis=v, pay=s.einmal, kauf=s.einmal*kk, gebuehr=0, t=s.einmal*(1-ste); const out=[{j:0,pay,v,net:v,t}];
+  for(let m=1;m<=M;m++){ v+=s.rate*(1-kk); basis+=s.rate*(1-kk); pay+=s.rate; kauf+=s.rate*kk;
+    v*=1+rm; const g=v*dg; v-=g; gebuehr+=g;
+    t+=s.rate*(1-ste); t*=1+im;
+    if(m%12===0){ const tax=s.kest?Math.max(0,v-basis)*0.275:0; out.push({j:m/12,pay,v,net:v-tax,tax,t,basis,kauf,gebuehr}); } }
+  return out;
+}
+const sparBreakEven=s=>{ let lo=-5, hi=25; const f=r=>{ const o=sparCalc(s,r), e=o[o.length-1]; return e.net-e.t; };
+  if(f(hi)<0) return null; for(let i=0;i<50;i++){ const mid=(lo+hi)/2; if(f(mid)>=0) hi=mid; else lo=mid; } return hi; };
+/* Bandbreite: historische Monatsrenditen des Portfolios in 12-Monats-Blöcken */
+function sparSim(s, A, n=1500){
+  const p=PORTF.find(x=>x.id===s.pf), ser=p&&akSeries(pfTo9(p.w),A); if(!ser||ser.length<60) return null;
+  const R=ser.slice(1).map((x,i)=>x[1]/ser[i][1]-1), M=s.jahre*12, kk=s.kk/100, dg=s.dg/100/12, pkm=s.pk/100/12;
+  const tEnd=sparCalc(s,0); const T=tEnd[tEnd.length-1].t;
+  let seed=4711; const rnd=()=>{ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  const ends=[]; for(let k=0;k<n;k++){ let v=s.einmal*(1-kk), b=v, m=0;
+    while(m<M){ const st=Math.floor(rnd()*(R.length-12)); for(let j=0;j<12&&m<M;j++){ m++; v+=s.rate*(1-kk); b+=s.rate*(1-kk); v*=(1+R[st+j])*(1-pkm)*(1-dg); } }
+    ends.push(v-(s.kest?Math.max(0,v-b)*0.275:0)); }
+  ends.sort((a,b)=>a-b); const q=x=>ends[Math.min(n-1,Math.floor(x*n))];
+  return {p10:q(0.1), p50:q(0.5), p90:q(0.9), win:ends.filter(e=>e>T).length/n, loss:ends.filter(e=>e<tEnd[tEnd.length-1].pay).length/n, ab:ser[0][0].slice(0,4)};
+}
+V.SPAR = async () => {
+  await lazy("allokation"); const A=D.allokation&&D.allokation.klassen?D.allokation:null;
+  const auto=sparPfRet(A,spar.pf,spar.pk), r=spar.ret!=null?spar.ret:(auto!=null?auto:5);
+  const o=sparCalc(spar,r), e=o[o.length-1], be=sparBreakEven(spar), sim=A?sparSim(spar,A):null, E=v=>fmt(Math.round(v),0)+" €", diff=e.net-e.t;
+  const inp=`<div class="fbar" id="sparIn" style="gap:14px;flex-wrap:wrap">
+    <label>Sparrate <input data-sk="rate" type="number" step="25" min="0" value="${spar.rate}" style="width:80px;text-align:right"> € / Monat</label>
+    <label>Einmalbetrag <input data-sk="einmal" type="number" step="1000" min="0" value="${spar.einmal}" style="width:100px;text-align:right"> €</label>
+    <label>Laufzeit <input data-sk="jahre" type="number" min="1" max="40" value="${spar.jahre}" style="width:56px"> Jahre</label>
+    <label>Portfolio <select data-sk="pf">${PORTF.map(p=>`<option value="${p.id}"${p.id===spar.pf?" selected":""}>${p.label}</option>`).join("")}</select></label>
+    <label>Produktkosten <input data-sk="pk" type="number" step="0.1" min="0" value="${spar.pk}" style="width:56px"> % p.a.</label>
+    <label>Rendite-Annahme <input data-sk="ret" type="number" step="0.1" value="${r}" style="width:60px"> % p.a.${spar.ret!=null?` <a href="#" data-sauto class="dim" style="font-size:11px">(zurück auf Portfolio${auto!=null?" "+fmt(auto,1)+" %":""})</a>`:` <span class="dim" style="font-size:11px">aus Portfolio-Historie nach Produktkosten</span>`}</label></div>
+  <div class="fbar" style="gap:14px;flex-wrap:wrap;margin-top:6px">
+    <label>Kaufkosten <input data-sk="kk" type="range" min="1" max="5" step="0.25" value="${spar.kk}" style="width:120px;vertical-align:middle"> <b>${fmt(spar.kk,2)} %</b></label>
+    <label>Depotgebühr <input data-sk="dg" type="number" step="0.01" min="0" value="${spar.dg}" style="width:72px"> % p.a.</label>
+    <label><input type="checkbox" data-skest${spar.kest?" checked":""}> KESt 27,5 % auf den Ertrag</label>
+    <span style="border-left:1px solid var(--line,#ccc);height:22px"></span>
+    <label>Kreditzins <input data-sk="kz" type="number" step="0.05" min="0" value="${spar.kz}" style="width:64px"> % p.a.</label>
+    <label>Entgelt Sondertilgung <input data-sk="ste" type="number" step="0.25" min="0" value="${spar.ste}" style="width:56px"> %</label></div>`;
+  const verdict=diff>=0?`<span class="up">VAB liegt vorne</span>`:`<span class="dn">Sondertilgung liegt vorne</span>`;
+  const tiles=`<div class="grid g4" style="margin:10px 0">
+    <div class="tile"><div class="dim">VAB nach Kosten und KESt</div><div style="font-size:22px;font-weight:700">${E(e.net)}</div><div class="dim" style="font-size:11px">bei ${fmt(r,1)} % p.a. · eingezahlt ${E(e.pay)}</div></div>
+    <div class="tile"><div class="dim">Sondertilgung (Wert der Ersparnis)</div><div style="font-size:22px;font-weight:700">${E(e.t)}</div><div class="dim" style="font-size:11px">Raten zu ${fmt(spar.kz,2)} % verzinst, sicher und steuerfrei</div></div>
+    <div class="tile"><div class="dim">Unterschied nach ${spar.jahre} Jahren</div><div style="font-size:22px;font-weight:700" class="${diff>=0?"up":"dn"}">${diff>=0?"+":"−"}${E(Math.abs(diff))}</div><div class="dim" style="font-size:11px">${verdict}</div></div>
+    <div class="tile"><div class="dim">Gleichstand ab Rendite</div><div style="font-size:22px;font-weight:700" class="amb">${be!=null?fmt(be,2)+" % p.a.":"–"}</div><div class="dim" style="font-size:11px">nötige Fondsrendite nach Produktkosten, vor Depotgebühr und KESt</div></div></div>`;
+  const kosten=`<div class="scroll"><table><tbody>
+    <tr><td class="l">Eingezahlt</td><td>${E(e.pay)}</td></tr>
+    <tr><td class="l">Kaufkosten (${fmt(spar.kk,2)} % je Rate)</td><td class="dn">−${E(e.kauf)}</td></tr>
+    <tr><td class="l">Depotgebühren (${fmt(spar.dg,2)} % p.a. vom Wert)</td><td class="dn">−${E(e.gebuehr)}</td></tr>
+    <tr><td class="l">Kurswert vor Steuer</td><td>${E(e.v)}</td></tr>
+    <tr><td class="l">KESt (27,5 % auf ${E(Math.max(0,e.v-e.basis))} Ertrag)</td><td class="dn">${spar.kest?"−"+E(e.tax):"nicht berücksichtigt"}</td></tr>
+    <tr><td class="l"><b>VAB netto</b></td><td><b>${E(e.net)}</b></td></tr>
+    <tr><td class="l">Sondertilgung: ersparte Zinsen</td><td class="up">+${E(e.t-e.pay*(1-spar.ste/100))}</td></tr></tbody></table></div>`;
+  const simTxt=sim?`<div class="scroll"><table><tbody>
+    <tr><td class="l">VAB schlägt die Sondertilgung</td><td class="${sim.win>=0.6?"up":sim.win>=0.4?"amb":"dn"}"><b>${fmt(sim.win*100,0)} %</b> der Verläufe</td></tr>
+    <tr><td class="l">VAB unter der Einzahlungssumme</td><td>${fmt(sim.loss*100,0)} % der Verläufe</td></tr>
+    <tr><td class="l">ungünstig (10 %)</td><td>${E(sim.p10)}</td></tr><tr><td class="l">mittel</td><td>${E(sim.p50)}</td></tr><tr><td class="l">günstig (90 %)</td><td>${E(sim.p90)}</td></tr></tbody></table></div>
+    <p class="dim" style="font-size:11px;margin-top:6px">1.500 Verläufe aus den Monatsrenditen von ${PORTF.find(p=>p.id===spar.pf).label} seit ${sim.ab}, abzüglich ${fmt(spar.pk,1)} % Produktkosten, Kaufkosten, Depotgebühr${spar.kest?" und KESt":""}.</p>`:`<div class="dim">Bandbreite erscheint, sobald die Anlageklassen-Daten geladen sind.</div>`;
+  const step=spar.jahre<=10?1:spar.jahre<=20?2:5, yrs=o.filter(x=>x.j>0&&(x.j%step===0||x.j===spar.jahre));
+  const tbl=`<div class="scroll"><table><thead><tr><th class="l">Jahr</th><th>eingezahlt</th><th>VAB netto</th><th>Sondertilgung</th><th>Unterschied</th></tr></thead><tbody>${yrs.map(x=>`<tr><td class="l">${x.j}</td><td>${E(x.pay)}</td><td>${E(x.net)}</td><td>${E(x.t)}</td><td class="${x.net>=x.t?"up":"dn"}">${x.net>=x.t?"+":"−"}${E(Math.abs(x.net-x.t))}</td></tr>`).join("")}</tbody></table></div>`;
+  return panel("Ansparrechner – VAB oder Sondertilgung?", inp+tiles+`<div id="sparChart"></div>`)
+    + `<div class="grid g2" style="margin-top:10px">${panel("Kosten und Steuer im Detail", kosten)}${panel("Bandbreite aus der Portfolio-Historie", simTxt)}</div>`
+    + `<div style="margin-top:10px">${panel("Verlauf", tbl+`<p class="dim" style="font-size:11px;margin-top:6px">Annahmen: Sparrate jeweils zu Monatsbeginn, Kaufkosten von jeder Rate abgezogen, Depotgebühr monatlich anteilig vom Kurswert. KESt vereinfachend einmalig am Ende auf den Ertrag; Kaufkosten und Depotgebühren sind im Privatvermögen steuerlich nicht absetzbar (§ 27a Abs. 4 EStG). Bei thesaurierenden Fonds fällt die KESt laufend auf ausschüttungsgleiche Erträge an, das Ergebnis ist dann etwas niedriger. Sondertilgung: dieselben Beträge mindern die Kreditschuld, die ersparten Sollzinsen (${fmt(spar.kz,2)} % p.a., monatlich) sind sicher und steuerfrei; angenommen wird, dass der Kredit mindestens ${spar.jahre} Jahre läuft und die Kreditrate gleich bleibt. Zu bedenken: Ein VAB bleibt verfügbar und flexibel, eine Sondertilgung ist gebunden; bei variablem Zinssatz ändert sich der Vergleich mit dem Zins. Keine Prognose, vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`)}</div>`;
+};
+V.SPAR.after = el => {
+  const rr=()=>{ const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); };
+  el.querySelectorAll("[data-sk]").forEach(i=>{ const k=i.dataset.sk;
+    if(k==="kk") i.oninput=()=>{ i.nextElementSibling.textContent=fmt(+i.value,2)+" %"; };
+    i.onchange=()=>{ if(k==="pf") spar.pf=i.value; else if(k==="ret") spar.ret=i.value===""?null:+i.value; else spar[k]=Math.max(0,+i.value||0);
+      if(k==="jahre") spar.jahre=Math.max(1,Math.min(40,spar.jahre)); if(k==="pf"||k==="pk") spar.ret=null; rr(); }; });
+  const a=el.querySelector("[data-sauto]"); if(a) a.onclick=ev=>{ ev.preventDefault(); spar.ret=null; rr(); };
+  const c=el.querySelector("[data-skest]"); if(c) c.onchange=()=>{ spar.kest=c.checked; rr(); };
+  const ch=el.querySelector("#sparChart"); if(ch){ const A=D.allokation&&D.allokation.klassen?D.allokation:null, auto=sparPfRet(A,spar.pf,spar.pk), r=spar.ret!=null?spar.ret:(auto!=null?auto:5);
+    const o=sparCalc(spar,r), y0=new Date().getFullYear(), ts=j=>+new Date(y0+j,0,1);
+    multiChart(ch,[{name:"VAB netto", color:getComputedStyle(document.documentElement).getPropertyValue("--amber").trim()||"#0E7C86", data:o.map(x=>[ts(x.j),x.net])},{name:"Sondertilgung", color:"#B5523B", data:o.map(x=>[ts(x.j),x.t])},{name:"eingezahlt", color:"#9AA5AB", data:o.map(x=>[ts(x.j),x.pay])}],{h:280, eur:true}); }
+};
+
 /* --- Jahresgespräch: Depot heute gegen den Depotauszug vom letzten Gespräch (Screenshot) --- */
 let jgRows=[], jgPaste=false, jgMsg="", jgDate="";
 function jgPanel(){
