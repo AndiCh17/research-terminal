@@ -787,6 +787,14 @@
    "vertreter": null,
    "ertrag": "thesaurierend",
    "letzteMeldung": null
+  },
+  {
+   "isin": "IE00BG0J4C88",
+   "ticker": "L0CK.DE",
+   "name": "iShares Digital Security UCITS ETF USD (Acc)",
+   "kategorie": "Thema",
+   "meldefonds": null,
+   "ertrag": "thesaurierend"
   }
  ],
  "_holdings_hinweis": "Positionslisten: Xtrackers und SPDR direkt vom Anbieter (täglich), S&P-500-, DAX- und Euro-Stoxx-50-ETFs über die Indexzusammensetzung. iShares und Vanguard geben ihre Listen nicht automatisiert heraus."
