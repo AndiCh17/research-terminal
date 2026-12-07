@@ -1412,24 +1412,107 @@ ALLOC_CLASSES = {
 }
 
 
+# Verlängerung nach hinten (vor den ETF-Daten): Indexfonds mit langer Historie (Yahoo, inkl. Ausschüttungen) und
+# Zinsreihen der OECD über FRED. USD-Anleihefonds werden auf EUR abgesichert gerechnet (+ Zinsdifferenz EUR–USD),
+# USD-Aktienfonds ungesichert in EUR umgerechnet. Staatsanleihen: synthetisch aus der deutschen 10J-Rendite (Duration 7).
+ALLOC_BACK = {
+    "geld":  {"rate": "IR3TIB01DEM156N"},
+    "staat": {"yield": "IRLTLT01DEM156N", "dur": 7.0},
+    "corp":  {"fund": [("VFICX", 1.0)], "hedge": True},
+    "hy":    {"fund": [("VWEHX", 1.0)], "hedge": True},
+    "na":    {"fund": [("VFINX", 0.60), ("VEURX", 0.25), ("VPACX", 0.15)]},
+    "eu":    {"fund": [("VEURX", 1.0)]},
+    "em":    {"fund": [("VEIEX", 1.0)]},
+    "gold":  {"gold": True},
+}
+ALLOC_V = 2
+_FRED_M = {}
+
+
+def _fred_m(sid: str) -> pd.Series:
+    """FRED-Reihe als Monatswerte (Monatsanfang), je Lauf nur einmal geladen."""
+    if sid not in _FRED_M:
+        s_ = fred_series(sid, "1970-01-01")
+        _FRED_M[sid] = s_.groupby(s_.index.to_period("M")).last().to_timestamp()
+    return _FRED_M[sid]
+
+
+def _alloc_back(df: pd.DataFrame, fx: pd.Series, k: str) -> pd.Series | None:
+    """Monatsrenditen in EUR vor Beginn der ETF-Reihen (Index = Monatsanfang wie bei Yahoo)."""
+    b = ALLOC_BACK.get(k)
+    if not b:
+        return None
+    if "rate" in b:
+        y = _fred_m(b["rate"])
+        return (y.shift(1) / 1200).dropna()
+    if "yield" in b:
+        y = _fred_m(b["yield"])
+        return (y.shift(1) / 1200 - b["dur"] * (y - y.shift(1)) / 100).dropna()
+    if b.get("gold"):
+        g = df["GC=F"].dropna() if "GC=F" in df else None
+        try:
+            c = pd.read_csv(io.StringIO(HTTP.get("https://raw.githubusercontent.com/datasets/gold-prices/main/data/monthly.csv", timeout=60).text))
+            c = pd.Series(c.iloc[:, 1].astype(float).values, index=pd.to_datetime(c.iloc[:, 0].astype(str) + "-01"))
+            g = c if g is None or g.empty else g.combine_first(c[c.index < g.index[0]])
+        except Exception as ex:
+            log(f"  Allokation Gold-CSV: {ex}")
+        return None if g is None else (g / fx).pct_change(fill_method=None).dropna()
+    parts = []
+    for sym, w in b["fund"]:
+        if sym not in df:
+            return None
+        parts.append(df[sym].pct_change(fill_method=None) * w)
+    r = pd.concat(parts, axis=1).dropna().sum(axis=1)  # nur Monate, in denen alle Bausteine Kurse haben
+    usd_eur = (1 / fx).pct_change(fill_method=None)
+    if b.get("hedge"):
+        eu = _fred_m("IR3TIB01DEM156N").shift(1) / 1200
+        us = _fred_m("TB3MS").shift(1) / 1200
+        return (r + eu - us).dropna()
+    return ((1 + r) * (1 + usd_eur) - 1).dropna()
+
+
 def build_allocation():
     old = load(DATA / "allokation.json") or {}
-    if old.get("updated") and (NOW - datetime.fromisoformat(old["updated"])).days < 7 and MODE != "nightly":
+    if old.get("updated") and old.get("v") == ALLOC_V and (NOW - datetime.fromisoformat(old["updated"])).days < 7 and MODE != "nightly":
         return
-    syms = sorted({x.rstrip("$") for _, L in ALLOC_CLASSES.values() for x in L} | {"EURUSD=X"})
-    df = yf.download(syms, start="2007-12-01", interval="1mo", auto_adjust=True, progress=False, threads=True, timeout=60)["Close"]
+    back_syms = {s for b in ALLOC_BACK.values() for s, _ in b.get("fund", [])}
+    syms = sorted({x.rstrip("$") for _, L in ALLOC_CLASSES.values() for x in L} | {"EURUSD=X"} | back_syms)
+    df = yf.download(syms, start="1970-01-01", interval="1mo", auto_adjust=True, progress=False, threads=True, timeout=90)["Close"]
     df = df[df.index <= pd.Timestamp(NOW.date())]
-    fx = df["EURUSD=X"].ffill()
+    # EUR/USD: Yahoo, davor FRED (ab 1999 USD je EUR, davor über die D-Mark: 1,95583 DEM je EUR)
+    fx = df["EURUSD=X"].copy()
+    try:
+        f1 = _fred_m("EXUSEU")
+        f0 = 1.95583 / _fred_m("EXGEUS")
+        fl = f1.combine_first(f0[f0.index < f1.index[0]])
+        fx = fx.combine_first(fl).sort_index()
+    except Exception as ex:
+        log(f"  Allokation EUR/USD lang: {ex}")
+    fx = fx.ffill()
     out = {}
     for k, (lab, L) in ALLOC_CLASSES.items():
         rets = None
         for x in L:  # erstes Papier hat Vorrang, weitere füllen nur frühere Monate
             s_ = df[x.rstrip("$")].copy()
             if x.endswith("$"):
-                s_ = s_ / fx
+                s_ = s_ / fx.reindex(s_.index)
             r_ = s_.pct_change(fill_method=None)
             rets = r_ if rets is None else rets.where(rets.notna(), r_)
         rets = rets.dropna()
+        back = safe(lambda: _alloc_back(df, fx, k), None, f"Allokation Verlängerung {k}")
+        src = list(L)
+        if back is not None and len(back):
+            first = rets.index[0] if len(rets) else back.index[-1] + pd.offsets.MonthBegin(1)
+            early = back[back.index < first]
+            if len(early):
+                rets = pd.concat([early, rets]).sort_index()
+                src.append("lang:" + ",".join(s for s, _ in ALLOC_BACK[k].get("fund", [])) if ALLOC_BACK[k].get("fund")
+                           else "lang:" + (ALLOC_BACK[k].get("rate") or ALLOC_BACK[k].get("yield") or "Gold-CSV"))
+        # Lücken zwischen Verlängerung und ETF-Reihe nicht überbrücken: nur die zusammenhängende jüngste Strecke
+        idx = rets.index
+        gaps = [i for i in range(1, len(idx)) if (idx[i].to_period("M") - idx[i - 1].to_period("M")).n > 1]
+        if gaps:
+            rets = rets.iloc[gaps[-1]:]
         if rets.empty:
             continue
         lvl, v = [], 100.0
@@ -1438,9 +1521,10 @@ def build_allocation():
         for d, r in rets.items():
             v *= 1 + float(r)
             lvl.append([d.strftime("%Y-%m"), round(v, 3)])
-        out[k] = {"label": lab, "proxy": L, "s": lvl}
+        out[k] = {"label": lab, "proxy": src, "s": lvl}
+        log(f"  Allokation {k}: ab {lvl[0][0]} ({', '.join(src)})")
     if out:
-        save(DATA / "allokation.json", {"updated": NOW.isoformat(), "klassen": out})
+        save(DATA / "allokation.json", {"updated": NOW.isoformat(), "v": ALLOC_V, "klassen": out})
         log(f"Asset-Allokation: {len(out)} Anlageklassen, ab {min(v['s'][0][0] for v in out.values())}")
 
 
