@@ -793,7 +793,7 @@
    "ticker": "L0CK.DE",
    "name": "iShares Digital Security UCITS ETF USD (Acc)",
    "kategorie": "Thema",
-   "meldefonds": null,
+   "meldefonds": true,
    "ertrag": "thesaurierend"
   }
  ],
