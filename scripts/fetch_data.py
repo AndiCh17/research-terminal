@@ -3812,7 +3812,7 @@ def add_report_holdings(cfg: dict, keys: dict, first: dict, by_sym: dict, tops: 
     def equity(name, depth=0):
         """(Aktienpositionen als {Schlüssel: [Name, Gewicht %, Symbol]}, Anteile je Art)"""
         r = reps.get(name) or {}
-        pos, art = {}, {"aktie": 0.0, "anleihe": 0.0, "fonds": 0.0}
+        pos, art = {}, {"aktie": 0.0, "anleihe": 0.0, "fonds": 0.0, "sonst": 0.0}
         for it in r.get("items") or []:
             kd = pos_kind(it)
             art[kd] += it["w"]
