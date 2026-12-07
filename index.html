@@ -1345,7 +1345,7 @@ function bondSection(rep, fname){
   /* Anteil des Anleihenteils am gesamten Fonds (direkt + über Subfonds); daraus Wirkung auf den Gesamtfonds */
   const shr=Math.min(100, ((b.w||0)+(b.via||0))||(rep&&rep.anleihen)||(f&&f.kat==="Anleihen"?100:0));
   const part=shr>0&&shr<99.5, fD=fb.d!=null?fb.d*shr/100:null, fY=fb.y!=null?fb.y*shr/100:null;
-  const top=(b.top||[]).slice(0,15).map(([n,w,c,m,px,y,d,cur,fl],i)=>`<tr><td class="l" style="white-space:normal">${i+1}. ${esc(n)}${fl==="var"?' <span class="chip">variabel</span>':""}</td><td>${fmt(w,2)} %</td><td>${c!=null?fmt(c,2)+" %":"–"}</td><td>${m?(fl==="~"?String(m).slice(0,4):new Date(m).toLocaleDateString("de-AT")):"–"}</td><td>${px!=null?fmt(px,2):"–"}</td><td class="amb">${y!=null?fmt(y,2)+" %":"–"}</td><td>${d!=null?fmt(d,1):"–"}</td><td class="dim">${esc(cur||"")}</td></tr>`).join("");
+  const top=(b.top||[]).slice(0,15).map(([n,w,c,m,px,y,d,cur,fl,lfd],i)=>`<tr><td class="l" style="white-space:normal">${i+1}. ${esc(n)}${fl==="var"?' <span class="chip">variabel</span>':""}</td><td>${fmt(w,2)} %</td><td>${c!=null?fmt(c,2)+" %":"–"}</td><td>${m?(fl==="~"?String(m).slice(0,4):new Date(m).toLocaleDateString("de-AT")):"–"}</td><td>${px!=null?fmt(px,2):"–"}</td><td class="amb">${y!=null?fmt(y,2)+" %":lfd!=null?`<span title="variabel bzw. Hybridanleihe: laufende Verzinsung = Kupon / Kurs (keine Rendite auf Verfall)">${fmt(lfd,2)} % lfd.</span>`:"–"}</td><td>${d!=null?fmt(d,1):"–"}</td><td class="dim">${esc(cur||"")}</td></tr>`).join("");
   const srcTxt=fb.manual?`${esc(fb.src&&fb.src!=="eigene Kennzahl"?fb.src:"eigene Kennzahl")}, Stand ${esc(fb.stand||"")}`:fb.src.startsWith("Factsheet")?`laut Factsheet der KAG per ${esc(fb.stand||"")}${fb.shift?` (${fmt(fb.y0,2)} %), Rendite mit der Zinsbewegung seither fortgeschrieben (${fb.shift.dy>0?"+":""}${fmt(fb.shift.dy,2)} %-Pkt.)`:""}${fb.url?` · <a href="${esc(fb.url)}" target="_blank" rel="noopener">PDF ↗</a>`:""}`:fb.src.startsWith("Bericht")&&fb.shift&&Math.abs(fb.shift.dy)>=0.05?`aus dem Bericht per ${esc(fb.stand||"")} berechnet (${fmt(fb.y0,2)} %), mit der Renditeänderung seither fortgeschrieben (${fb.shift.dy>0?"+":""}${fmt(fb.shift.dy,2)} %-Pkt., Österreich 10 J., bis ${new Date(fb.shift.bis).toLocaleDateString("de-AT",{month:"short",year:"numeric"})})`:fb.src==="Produktblatt"?`laut Produktblatt${fb.stand?" per "+esc(fb.stand):""}${fb.url?` · <a href="${esc(fb.url)}" target="_blank" rel="noopener">PDF ↗</a>`:""}`:`aus dem Bericht berechnet${fb.stand?" per "+esc(fb.stand):""}`;
   return `<div class="dim" style="font-size:11px;margin:4px 0 6px">ANLEIHENTEIL <span style="text-transform:none">· ${srcTxt}${b.via&&fb.src!=="Produktblatt"?` · inkl. ${fmt(b.via,0)} % über Subfonds`:""}</span></div>
     <div class="tiles" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr));margin-bottom:10px">
@@ -1394,6 +1394,15 @@ function printFundSheet(id){
 }
 /* Fonds-Einblick: Kurs & Kennzahlen, Aufteilung, Währungen, alle größten Positionen (inkl. Anleihen, Subfonds) + Aktien-Durchblick */
 const KIND = {aktie:["Aktie","var(--blue)"], anleihe:["Anleihe","var(--cyan)"], fonds:["Fonds","var(--violet)"]};
+/* Goldpreis für Gold-ETCs in Fondsbeständen (Unze in USD und EUR, Veränderung 1 Jahr in EUR) */
+function goldInfo(){
+  const h=D.history&&D.history.series, g=h&&h["GC=F"], fx=h&&h["EURUSD=X"]; if(!g||!g.d||!g.d.length) return null;
+  const last=g.d[g.d.length-1], m=fx&&fx.d&&new Map(fx.d.map(x=>[x[0],x[1]])), fxAt=dt=>{ if(!m) return null; if(m.has(dt)) return m.get(dt); const k=fx.d.filter(x=>x[0]<=dt); return k.length?k[k.length-1][1]:null; };
+  const e=fxAt(last[0]), y0=(g.w||g.d).find(x=>+new Date(x[0])>=+new Date(last[0])-365*864e5), e0=y0&&fxAt(y0[0]);
+  return {usd:last[1], eur:e?last[1]/e:null, ch:y0&&e&&e0?((last[1]/e)/(y0[1]/e0)-1)*100:null, d:last[0]};
+}
+const goldTag=n=>{ if(!/\bGOLD\b|Gold ETC|Physical Gold|Xetra-Gold|Gold Bullion/i.test(n||"")) return ""; const g=goldInfo(); if(!g) return "";
+  return ` <span class="dim" style="font-size:11px" title="Goldpreis je Feinunze (Future GC=F), Stand ${esc(g.d)}">· Gold ${fmt(g.usd,0)} $/oz${g.eur?` (${fmt(g.eur,0)} €)`:""}${g.ch!=null?` · 1 J. <span class="${g.ch>=0?"up":"dn"}">${pct(g.ch,1)}</span> in €`:""} <a href="#" data-kzv="I:GC=F">⊕</a></span>`; };
 function fondsInsight(f, rep, o={}){
   const fe=fondsFee(f), kpi=(l,v)=>`<div class="tile" style="cursor:default;padding:8px 10px"><div class="t"><span>${l}</span></div><div class="v" style="font-size:17px">${v}</div></div>`;
   const P=v=>v==null?"–":`<span class="${cls(v)}">${pct(v,1)}</span>`;
@@ -1415,7 +1424,7 @@ function fondsInsight(f, rep, o={}){
     const canOpen=k==="fonds"&&!sub&&pis&&lab&&!lab.startsWith("≈")&&D.holdings&&D.holdings.top&&D.holdings.top[pis];
     const open=canOpen&&fondsEtfOpen===pis;
     const dl=k==="fonds"&&!sub?` <span style="font-size:11px" class="${lab?(lab.startsWith("≈")?"":"up"):"dim"}" title="${lab?(lab.startsWith("≈")?"Zerlegt über ein ETF mit gleichem Index (Näherung)":"Zerlegt mit dem tatsächlichen Bestand dieses ETFs"):"Nicht zerlegt – keine Bestandsdaten verfügbar"}">${lab?(lab.startsWith("≈")?"→ "+esc(lab):"✓ "+esc(lab)):"· nicht zerlegt"}</span>`:"";
-    return `<tr><td class="l" style="white-space:normal">${i+1}. ${esc(n)}${sub?` <span class="dim" style="font-size:11px">→ ${inCat?`<a href="#" data-fsub="${esc(sub)}">${esc(sub)}</a>`:esc(sub)}</span>`:""}${dl}${canOpen?` <a href="#" data-fetf="${esc(pis)}" style="font-size:11px;white-space:nowrap">${open?"▾ Bestand schließen":"▸ Bestand ansehen"}</a>`:""}</td><td class="l"><span class="chip" style="color:${kk[1]}">${kk[0]}</span></td><td>${fmt(w,2)} %</td></tr>${open?`<tr><td colspan="3" style="background:var(--bg);padding:10px 12px;white-space:normal"><div class="dim" style="font-size:11px;margin-bottom:6px">BESTAND ${esc(n.toUpperCase())} <span style="text-transform:none">(${esc(pis)})</span></div>${etfInsight({isin:pis})}</td></tr>`:""}`; }).join("");
+    return `<tr><td class="l" style="white-space:normal">${i+1}. ${esc(n)}${goldTag(n)}${sub?` <span class="dim" style="font-size:11px">→ ${inCat?`<a href="#" data-fsub="${esc(sub)}">${esc(sub)}</a>`:esc(sub)}</span>`:""}${dl}${canOpen?` <a href="#" data-fetf="${esc(pis)}" style="font-size:11px;white-space:nowrap">${open?"▾ Bestand schließen":"▸ Bestand ansehen"}</a>`:""}</td><td class="l"><span class="chip" style="color:${kk[1]}">${kk[0]}</span></td><td>${fmt(w,2)} %</td></tr>${open?`<tr><td colspan="3" style="background:var(--bg);padding:10px 12px;white-space:normal"><div class="dim" style="font-size:11px;margin-bottom:6px">BESTAND ${esc(n.toUpperCase())} <span style="text-transform:none">(${esc(pis)})</span></div>${etfInsight({isin:pis})}</td></tr>`:""}`; }).join("");
   const np=rep.npos||{};
   return tiles+chart+`<div class="grid g3" style="margin-bottom:10px">
       <div><div class="dim" style="font-size:11px;margin-bottom:6px">AUFTEILUNG</div>${bars(split,5)}<div class="dim" style="font-size:11px;margin-top:6px">${fmt(np.aktie||0,0)} Aktien · ${fmt(np.anleihe||0,0)} Anleihen · ${fmt(np.fonds||0,0)} Fonds</div></div>
@@ -1507,7 +1516,7 @@ function uniFilter(all){
     &&(uf.y1===""||(r.y1!=null&&r.y1>=+uf.y1))&&(!uf.look||r.hasL||r.by!=null));
 }
 V.ETF = async () => {
-  await Promise.all(["etfs","fonds","holdings","universe","macro"].map(k=>lazy(k)));
+  await Promise.all(["etfs","fonds","holdings","universe","macro","history"].map(k=>lazy(k)));
   if(!((D.etfs&&D.etfs.etfs)||[]).length && !((D.fonds&&D.fonds.fonds)||[]).length) return panel("ETFs & Fonds", noData("ETF- und Fondsdaten"));
   if(etfMode!=="look") etfMode="perf";
   const look=etfMode==="look", all=uniRows(), rows=uniFilter(all);
@@ -1832,7 +1841,7 @@ function fndResolve(id){
 }
 const fndSeries=(o,r)=>{ const h1=o.hist1y, h5=o.hist5y, hm=o.histMax; return r==="1J"?(h1&&h1.length>10?h1:h5):r==="5J"?(h5||h1):longOr(hm,h5)||h1; };
 V.FND = async () => {
-  await Promise.all(["etfs","fonds","holdings","universe","macro"].map(k=>lazy(k)));
+  await Promise.all(["etfs","fonds","holdings","universe","macro","history"].map(k=>lazy(k)));
   const R=fndResolve(fndId);
   if(!R) return panel("Fonds / ETF", `<div class="dim">Nicht gefunden: ${esc(fndId||"")}. <a href="#ETF" data-go="ETF">Zur Liste ETFs &amp; Fonds</a></div>`);
   const o=R.typ==="ETF"?R.x:R.f, kzv=R.typ==="ETF"?"E:"+R.x.isin:R.id;

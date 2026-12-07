@@ -2701,6 +2701,8 @@ def parse_fees(txt: str) -> dict:
 
 def pos_kind(it: dict) -> str:
     g = it.get("grp") or ""
+    if re.search(r"-WT\b|\bWARRANT|\bCW \d|Optionsschein", it.get("name") or "", re.I):
+        return "sonst"  # Optionsscheine (z. B. aus Kapitalmaßnahmen) – weder Aktie noch Anleihe
     if re.search(r"zertifikat|fonds|ETF|Investmentanteil|fund|investment certificate", g, re.I):
         return "fonds"
     if re.search(r"Aktie|ADR|GDR|REIT|Partizipation|Participation|P-Note|Genuss|Equit|Share", g, re.I):  # Participation notes = aktiengebundene Papiere (z. B. Indien) – keine Anleihen
@@ -3443,6 +3445,13 @@ def bond_stats(its: list[dict], stichtag: str | None) -> dict | None:
     for b in bonds:
         cpn, mat = parse_bond_ticker(" " + (b.get("name") or "") + " " + (b.get("tick") or "") + " ")
         approx = False
+        if not mat:  # Flossbach von Storch: „3,625% NOVO NORDISK FIN 3.625% 25-27/05/2037“ = Emissionsjahr-TT/MM/JJJJ
+            mf = re.search(r"\b\d{2}-(\d{2})/(\d{2})/(\d{4})\b", b.get("name") or "")
+            if mf:
+                mat = f"{mf.group(3)}-{mf.group(2)}-{mf.group(1)}"
+                if cpn is None:
+                    mc = re.match(r"^\s*(\d+[,.]\d+)\s*%", b.get("name") or "")
+                    cpn = float(mc.group(1).replace(",", ".")) if mc else None
         if not mat:  # KEPLER: „2,7500 % OESTERREICH 24/34 MTN" -> Kupon, Fälligkeitsjahr (Tag unbekannt: Jahresmitte)
             mk = re.match(r"^\s*(\d+,\d+)\s*%\s+.*?\b(\d{2})\s?[/-]\s?(\d{2})\b", b.get("name") or "")
             if mk:
@@ -3472,7 +3481,8 @@ def bond_stats(its: list[dict], stichtag: str | None) -> dict | None:
             wk += (cpn or 0) * b["w"]
             wr += (rl or 0) * b["w"]
             wsum += b["w"]
-        rows.append([(b["name"] + (" " + b["tick"] if b.get("tick") and "/" in b["tick"] else ""))[:60], rnd(b["w"], 2), cpn, mat, rnd(b.get("px"), 2), y, d, b.get("cur"), "var" if flo else ("~" if approx else "")])
+        lfd = rnd(cpn / b["px"] * 100, 2) if flo and cpn and b.get("px") and 20 < b["px"] < 250 else None  # variabel/Hybrid: laufende Verzinsung (Kupon / Kurs)
+        rows.append([(b["name"] + (" " + b["tick"] if b.get("tick") and "/" in b["tick"] else ""))[:60], rnd(b["w"], 2), cpn, mat, rnd(b.get("px"), 2), y, d, b.get("cur"), "var" if flo else ("~" if approx else ""), lfd])
     if not dsum:
         return {"n": len(bonds), "w": rnd(tot, 1), "cov": 0, "ladder": [[k, rnd(v, 1)] for k, v in ladder.items() if v]}
     return {"n": len(bonds), "w": rnd(tot, 1), "y": rnd(wy / wsum, 2) if wsum else None, "d": rnd(wd / dsum, 2),
