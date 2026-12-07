@@ -1425,7 +1425,7 @@ ALLOC_BACK = {
     "em":    {"fund": [("VEIEX", 1.0)]},
     "gold":  {"gold": True},
 }
-ALLOC_V = 2
+ALLOC_V = 3
 _FRED_M = {}
 
 
@@ -1504,8 +1504,8 @@ def build_allocation():
         if back is not None and len(back):
             first = rets.index[0] if len(rets) else back.index[-1] + pd.offsets.MonthBegin(1)
             early = back[back.index < first]
+            rets = rets.combine_first(back).sort_index()  # füllt frühere Monate und einzelne Datenlücken der ETF-Reihe
             if len(early):
-                rets = pd.concat([early, rets]).sort_index()
                 src.append("lang:" + ",".join(s for s, _ in ALLOC_BACK[k].get("fund", [])) if ALLOC_BACK[k].get("fund")
                            else "lang:" + (ALLOC_BACK[k].get("rate") or ALLOC_BACK[k].get("yield") or "Gold-CSV"))
         # Lücken zwischen Verlängerung und ETF-Reihe nicht überbrücken: nur die zusammenhängende jüngste Strecke
