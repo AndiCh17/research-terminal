@@ -1332,6 +1332,17 @@ def build_certificates():
             bp, br = bonus_calc(r, d)
             if bp is not None:
                 maxp, maxr, bonus_min = bp, br, True
+        # Kapitalschutz mit Cap (z. B. „Winner 118 %“): Rückzahlung höchstens Schutzbetrag + Partizipation × (Cap − Basispreis) / Startwert
+        if maxp is None and r.get("brief"):
+            sch, cap_, st_ = num(d.get("Kapitalschutzbetrag")), num(d.get("Cap")), num(d.get("Startwert"))
+            bp_, pf_ = num(d.get("Basispreis")) or st_, num(d.get("Partizipationsfaktor"))
+            rt_ = re.match(r"(\d\d)\.(\d\d)\.(\d{4})$", d.get("Rückzahlungstermin") or r.get("faellig") or "")
+            if sch and cap_ and st_ and bp_ and pf_ and rt_ and cap_ > bp_:
+                t_ = (datetime(int(rt_[3]), int(rt_[2]), int(rt_[1]), tzinfo=NOW.tzinfo) - NOW).days / 365.25
+                pay = sch + pf_ / 100 * (cap_ - bp_) / st_ * 100
+                if t_ > 0.05 and 50 < pay < 400:
+                    g_ = pay / r["brief"]
+                    maxp, maxr = rnd((g_ ** (1 / t_) - 1) * 100, 2), rnd((g_ - 1) * 100, 2)
         # Discount: max. Rendite gilt nur, wenn der Basiswert bis zum Cap steigt – realistischer ist die Seitwärtsrendite
         # (Basiswert unverändert): Discount ÷ (100 − Discount), höchstens die max. Rendite, auf die Restlaufzeit annualisiert
         seitw = None
