@@ -1,0 +1,83 @@
+{
+ "datum": "2026-12-08",
+ "warnung": null,
+ "blick": "Die Aktienmärkte schlossen am Montag überwiegend schwächer: Der S&P 500 verlor 1,0 %, der Nasdaq 100 1,6 %, während der ATX mit +0,3 % zulegte; der VIX stieg um 7,3 % auf 23,3. Die Nachrichtenlage prägen die erwarteten Zinsschritte von Fed (Entscheid am Mittwoch) und EZB, schwächere US-Arbeitsmarktdaten mit sinkenden Anleiherenditen sowie die geplatzte Fusion von Tesla und SpaceX. Die FinBERT-Stimmung liegt heute mit −0,10 leicht unter dem 14-Tage-Schnitt von −0,09.",
+ "einordnung": "Die Marktbreite war negativ (585 steigende gegenüber 757 fallenden Titeln, Median −0,2 %); Kommunikation (+0,92 %) und Gesundheit (+0,31 %) hielten sich am besten, Technologie (−1,08 %) und Industrie (−0,74 %) gaben am stärksten nach. Brent fiel um 2,3 % auf 89,56 US-Dollar, Gold stieg um 0,7 % auf 3.810,80 US-Dollar und EUR/USD legte um 0,4 % auf 1,0868 zu.",
+ "zinsen": "Die Renditen gaben nach (10-jährige Euro-AAA-Anleihen 3,27 % nach 3,31 %, US-Treasury 10J 5,00 % nach 5,02 %), während sich die Risikoaufschläge für Hochzinsanleihen in den USA (3,55 %-Pkt.) und im Euroraum (3,57 %-Pkt.) leicht ausweiteten; Österreich rentiert rund 26 Bp. über Euro-AAA.",
+ "news": [
+  {
+   "thema": "Notenbanken/Zinsen",
+   "text": "Bundesbankpräsident Nagel sagt, eine EZB-Zinserhöhung in der kommenden Woche sollte niemanden überraschen.",
+   "quelle": "Bloomberg",
+   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNNUxfWVI0Rk91Yk05TzJjZ0xIckcydE1jNG56MUdWV3JTcEhLMEhyelVwZmdMMl90Y3I3V0JUdmwwdzJjVE9HVmc4RVFqMmtpeHFaa05oSW9uVTdySkM1MVpXZHR1bzRUcWE5Z0ZaV2V0ZWE3MV9BUE1TQzZmcmNXRWpYbElXU2Y2X1pXa2xWY014d1JjZ1I2UGRyX2lCVEF3d05OVjhYUFhTWm9hcXlqcXpCd00?oc=5",
+   "finbert": "neutral"
+  },
+  {
+   "thema": "Notenbanken/Zinsen",
+   "text": "Laut CNBC ist die bevorstehende Zinserhöhung der Fed der leichte Teil, schwieriger werde der weitere Kurs.",
+   "quelle": "CNBC",
+   "link": "https://news.google.com/rss/articles/CBMifEFVX3lxTFBQcmJSeFRTVE1NQ08wOWFLcnlQcE92RjhCcnlGR2t6YjBiZEF1dGd6YVVzaHR0Z3g1VVBBY0JCWDN6NnZjTVJHRUlFaUdiMkY3NDA1SENlemZJY2VsSHhZd051djBha09lN2dGUW5RcUJkck1ta0VaWnNmNkzSAYIBQVVfeXFMT3JEQi1zV19nV00tVmxueERrTHhIYkJGSmlORWp5dXJJRDB3MExsMWFHLVRydUNIMjFtN0tyZHZUNVRUUXR3cG95Y2hMYlp2X05JaXhpczB0Q1JGYnkxSGtVMjRZenNpbVM4ZG5TOUt0WW9yUmh1RWxqQkJtaWswUVl5QQ?oc=5",
+   "finbert": "neutral"
+  },
+  {
+   "thema": "Notenbanken/Zinsen",
+   "text": "Fed-Chef Kevin Warsh tut sich laut WSJ sechs Monate nach Amtsantritt schwer, seine Linie zu vermitteln.",
+   "quelle": "WSJ",
+   "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxNaVlyNzZ1WEJQUDF2WjB1VExLejhpSE12QTNoR2E3bjgyaUJfdFpYLUtkckNFT3ktQUpDYzl2WUNuZlJzMm1XTDNtNkNIWjBJeGZpWmdZamR6aW1fcWpuVkdtelgtUlgxWVhWYk5oakxtQzU1VTZDbkZqYjZpMWhtT2xqa3YzWVY5dVpFMGNDeDY?oc=5",
+   "finbert": "negative"
+  },
+  {
+   "thema": "Konjunktur/Inflation",
+   "text": "Renditen von US- und europäischen Staatsanleihen fallen weiter, nachdem die US-Arbeitsmarktdaten enttäuschten.",
+   "quelle": "WSJ",
+   "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxQNUlmeUpQVndWQV9wTzV3OENoVlJzMVdpRzNnNW56eW5Vdmx4U3ZhSU00aWlHSFJPa0pQYktlYS1NWVN5dU8tcU9RVUZGSXFXYXBQSXZtZjdwb25aRERhbTMxMHY3a0xRa3FobE5xMDZ4RXpVRmJTb0J3dEpSSG9jNjVQWC0wblh2Q28tZHpIUzNiSDlNYWdGQTdyZ0tDMGt6a2ZQc0RoVTRoZWZnUEg3SW1zUXZ4MDlObUlDNjJPZDlpYVQ0bENjby1n?oc=5",
+   "finbert": "negative"
+  },
+  {
+   "thema": "Rohstoffe",
+   "text": "Die Ölpreise sind um rund 20 % gefallen, obwohl die Straße von Hormus weiterhin blockiert ist.",
+   "quelle": "Business Insider",
+   "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxOX3JmTHM2TFlmS0sybGY1aXZhNGpnR0dNXzFmUl9XX3VDZVNFVnRRUmdwZ3lSU0haV1QtTE5qUlZrSjcwcFV2SDczaktuTnBfRHQ5ZTVMTl9PWGxMejEyTFgyYi1WaEZaTDFlaC1TZGU1djNJanJWSVlzLUdabmc1Qzc5MWVzQTVVMHI1NmUtUUdPQ2R5SGc?oc=5",
+   "finbert": "negative"
+  },
+  {
+   "thema": "China",
+   "text": "China kündigt die Modernisierung seiner Fabriken an, während der Handelsfrieden mit den USA ausläuft.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPa0lKak12X2hGSHRFenNLb3BJN0dIMjZvOGlDN0VZcF8xRm9QSUM4bE9nNDVtZHBhUW1XZVVuWTJILXlVSkhma18zN2V5X3NfQW5BR01fYVBKa0Q4Q1liNjMzNi1XYnoxcVFrR2JlQkpjX21haUQzOUFpampxZnFKREY0WXBmbWVZX2pMYnRSMmxoWWdOY3lUSDNhWQ?oc=5",
+   "finbert": "positive"
+  },
+  {
+   "thema": "Aktienmärkte",
+   "text": "Europäische Aktien geben nach, belastet von Kursverlusten bei RENK und Vestas; der Fokus liegt auf der Fed.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQREhSNkRyb25qSE9yeEp3RTNOYmdwU1Y2dnhqNDMwWDA5VURwQkRiWktxSmp4YTN1M0hkUXRHeXlpMkhpRERXRVhNRWw4S3E0b0VJUVdjX05USlNVODFLNDFGcDBHMVQ4SGlkbzRDWDNkM3lsclQwN29veTlYcDBYWXl2U3djRHoweU1ONzJZR1ZIcDRhc19NM3NUc0hCazA2UF8xM1JFYVZGZU45?oc=5",
+   "finbert": "negative"
+  },
+  {
+   "thema": "Aktienmärkte",
+   "text": "An der Wall Street startet der Handel nahezu rund um die Uhr mit 23 Stunden pro Tag.",
+   "quelle": "BBC",
+   "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE9xYUVQMDZyZGJCelh0ODkzY2RvSnV0OVNiclZmU05CMlRKNnF1NXJiU2tKTVVyQkF3MlpsWTFuRHpIT3pDOVRCcU1xaTI2U3lBdHBWb29ma2pJUEk?oc=5",
+   "finbert": "neutral"
+  }
+ ],
+ "stimmung": "Von 53 ausgewerteten Schlagzeilen wurden 8 (15 %) als positiv, 26 (49 %) als neutral und 19 (36 %) als negativ eingestuft, der Durchschnitt liegt bei −0,10 und damit leicht unter dem 14-Tage-Schnitt von −0,09. Positiv fallen die Themen China-Konjunktur und Inflation aus, negativ dagegen Federal Reserve, Anleiherenditen, europäische Aktien, Öl und Gold; Wall Street, EZB und allgemeine Börsenberichte zeigen ein gemischtes Bild. Es handelt sich um eine automatische Einstufung englischer Schlagzeilen, keine Bewertung durch einen Menschen.",
+ "mover": {
+  "267250.KS": "HD Hyundai plant gemeinsam mit Kiewit eine Werft in den USA mit 3.000 Arbeitsplätzen.",
+  "005490.KS": "POSCO meldet einen Lithium-Liefervertrag mit CATL und den Zukauf eines US-Schiefergasfeldes.",
+  "051910.KS": "Die Schlagzeilen nennen keinen konkreten Auslöser für den Kurssprung von LG Chem.",
+  "RBLX": "Bank of America sieht den Kursrückgang als übertrieben und erwartet Impulse durch KI-Spieleentwicklung.",
+  "COIN": "Coinbase profitiert vom freundlicheren Kryptoumfeld mit einem Bitcoin-Plus von rund 1 %.",
+  "SNDK": "Sandisk leidet unter der Nasdaq-Schwäche und einer Warnung von Bernstein zu Speicherpreisen.",
+  "TSLA": "Tesla bricht nach dem Scheitern der Fusionsgespräche mit SpaceX auf Rekordniveau ein.",
+  "BE": "Bloom Energy zählt zu den größten Verlierern einer schwachen Nasdaq-Sitzung.",
+  "VRT": "Vertiv gibt mit anderen KI-Infrastrukturwerten nach einer sehr starken Kursentwicklung nach.",
+  "OKTA": "Okta fällt, da die Rally bei Cybersecurity-Aktien abflaut und CrowdStrike deutlich verliert."
+ },
+ "achten": [
+  "Fed-Zinsentscheid am Mittwoch (09.12.): Die Schlagzeilen rechnen mit einer Zinserhöhung, Anlass für Kundengespräche über Anleihen und Zinsbindung.",
+  "Höhere Schwankungen bei Technologiewerten (Nasdaq 100 −1,6 %, VIX 23,3) und Broadcom-Zahlen am Mittwoch als Gradmesser für den KI-Sektor.",
+  "Ölpreis trotz blockierter Straße von Hormus deutlich gefallen; der ATX liegt seit Jahresbeginn mit +18,4 % klar vor DAX und S&P 500."
+ ]
+}
