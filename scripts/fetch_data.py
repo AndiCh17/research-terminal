@@ -1436,7 +1436,7 @@ ALLOC_BACK = {
     "em":    {"fund": [("VEIEX", 1.0)]},
     "gold":  {"gold": True},
 }
-ALLOC_V = 6
+ALLOC_V = 7
 _FRED_M = {}
 
 
@@ -1446,6 +1446,20 @@ def _fred_m(sid: str) -> pd.Series:
         s_ = fred_series(sid, "1970-01-01")
         _FRED_M[sid] = s_.groupby(s_.index.to_period("M")).last().to_timestamp()
     return _FRED_M[sid]
+
+
+def _usd_per_eur_lang() -> pd.Series:
+    """USD je EUR seit 1971 – vor 1999 als „synthetischer Euro“ (wie MSCI/KAGs): ECU (1979–1998, 1:1 in den Euro getauscht),
+    davor der ECU-Währungskorb von 1979 aus den Einzelwährungen, an den ECU-Kurs Ende 1978 angeschlossen."""
+    eur = _fred_m("EXUSEU")
+    ecu = _fred_m("EXUSEC")
+    korb = {"EXGEUS": 0.828, "EXFRUS": 1.15, "EXITUS": 109.0, "EXNEUS": 0.286, "EXBEUS": 3.80, "EXDNUS": 0.217}  # Einheiten je ECU (je USD notiert)
+    k = sum(amt / _fred_m(sid) for sid, amt in korb.items()) + 0.0885 * _fred_m("EXUSUK")  # GBP: USD je GBP
+    k = k.dropna()
+    t0 = ecu.index[0]
+    k = k[k.index <= t0] * float(ecu.iloc[0]) / float(k.loc[t0])
+    out = eur.combine_first(ecu[ecu.index < eur.index[0]])
+    return out.combine_first(k[k.index < t0]).sort_index()
 
 
 def _alloc_back(df: pd.DataFrame, fx: pd.Series, k: str) -> pd.Series | None:
@@ -1518,16 +1532,14 @@ def build_allocation():
     syms = sorted({x.rstrip("$") for _, L in ALLOC_CLASSES.values() for x in L} | {"EURUSD=X"} | back_syms)
     df = yf.download(syms, start="1970-01-01", interval="1mo", auto_adjust=True, progress=False, threads=True, timeout=90)["Close"]
     df = df[df.index <= pd.Timestamp(NOW.date())]
-    # EUR/USD: Yahoo, davor FRED (ab 1999 USD je EUR, davor über die D-Mark: 1,95583 DEM je EUR)
+    # EUR/USD: Yahoo, davor FRED (ab 1999 USD je EUR, davor synthetischer Euro: ECU bzw. ECU-Korb)
     fx = df["EURUSD=X"].copy()
     try:
-        f1 = _fred_m("EXUSEU")
-        f0 = 1.95583 / _fred_m("EXGEUS")
-        fl = f1.combine_first(f0[f0.index < f1.index[0]])
+        fl = _usd_per_eur_lang()
         fx = fx.combine_first(fl).sort_index()
     except Exception as ex:
         log(f"  Allokation EUR/USD lang: {ex}")
-    fx = fx.ffill().bfill()  # 1970: fester D-Mark-Kurs (Bretton Woods) – erste FRED-Notiz rückwärts
+    fx = fx.ffill().bfill()  # vor 1971: erste Notiz rückwärts
     out = {}
     for k, (lab, L) in ALLOC_CLASSES.items():
         rets = None
