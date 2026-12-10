@@ -1431,12 +1431,12 @@ ALLOC_BACK = {
     "staat": {"yield": "IRLTLT01DEM156N", "dur": 7.0},
     "corp":  {"fund": [("VFICX", 1.0)], "hedge": True},
     "hy":    {"fund": [("VWEHX", 1.0)], "hedge": True},
-    "na":    {"fund": [("VFINX", 0.60), ("VEURX", 0.25), ("VPACX", 0.15)]},
+    "na":    {"msci": True},  # MSCI World: Monatsverlauf des Kursindex, je Kalenderjahr auf die offizielle Gross-Return-Jahresrendite skaliert
     "eu":    {"fund": [("VEURX", 1.0)]},
     "em":    {"fund": [("VEIEX", 1.0)]},
     "gold":  {"gold": True},
 }
-ALLOC_V = 4
+ALLOC_V = 5
 _FRED_M = {}
 
 
@@ -1468,6 +1468,27 @@ def _alloc_back(df: pd.DataFrame, fx: pd.Series, k: str) -> pd.Series | None:
         except Exception as ex:
             log(f"  Allokation Gold-CSV: {ex}")
         return None if g is None else (g / fx).pct_change(fill_method=None).dropna()
+    if b.get("msci"):
+        jahre = (load(ROOT / "manual" / "msci_world_gross_usd.json") or {}).get("jahre") or {}
+        path = None
+        for sym in ("^990100-USD-STRD", "^GSPC"):  # Monatsverlauf: MSCI-World-Kursindex, wo nicht vorhanden S&P 500
+            if sym in df and df[sym].notna().sum() > 24:
+                p_ = df[sym].pct_change(fill_method=None)
+                path = p_ if path is None else path.where(path.notna(), p_)
+        if path is None or not jahre:
+            return None
+        path = path.dropna()
+        adj = []
+        for y, grp in path.groupby(path.index.year):
+            tr = jahre.get(str(y))
+            if tr is not None and len(grp) == 12:
+                k = ((1 + tr / 100) / float((1 + grp).prod())) ** (1 / 12)  # Dividenden und Abweichungen gleichmäßig auf die Monate verteilen
+                adj.append((1 + grp) * k - 1)
+        if not adj:
+            return None
+        r = pd.concat(adj).sort_index()
+        usd_eur = (1 / fx).pct_change(fill_method=None)
+        return ((1 + r) * (1 + usd_eur.reindex(r.index)) - 1).dropna()
     parts = []
     for sym, w in b["fund"]:
         if sym not in df:
@@ -1486,7 +1507,7 @@ def build_allocation():
     old = load(DATA / "allokation.json") or {}
     if old.get("updated") and old.get("v") == ALLOC_V and (NOW - datetime.fromisoformat(old["updated"])).days < 7 and MODE != "nightly":
         return
-    back_syms = {s for b in ALLOC_BACK.values() for s, _ in b.get("fund", [])}
+    back_syms = {s for b in ALLOC_BACK.values() for s, _ in b.get("fund", [])} | {"^990100-USD-STRD", "^GSPC"}
     syms = sorted({x.rstrip("$") for _, L in ALLOC_CLASSES.values() for x in L} | {"EURUSD=X"} | back_syms)
     df = yf.download(syms, start="1970-01-01", interval="1mo", auto_adjust=True, progress=False, threads=True, timeout=90)["Close"]
     df = df[df.index <= pd.Timestamp(NOW.date())]
@@ -1499,7 +1520,7 @@ def build_allocation():
         fx = fx.combine_first(fl).sort_index()
     except Exception as ex:
         log(f"  Allokation EUR/USD lang: {ex}")
-    fx = fx.ffill()
+    fx = fx.ffill().bfill()  # 1970: fester D-Mark-Kurs (Bretton Woods) – erste FRED-Notiz rückwärts
     out = {}
     for k, (lab, L) in ALLOC_CLASSES.items():
         rets = None
@@ -1518,7 +1539,7 @@ def build_allocation():
             rets = rets.combine_first(back).sort_index()  # füllt frühere Monate und einzelne Datenlücken der ETF-Reihe
             if len(early):
                 src.append("lang:" + ",".join(s for s, _ in ALLOC_BACK[k].get("fund", [])) if ALLOC_BACK[k].get("fund")
-                           else "lang:" + (ALLOC_BACK[k].get("rate") or ALLOC_BACK[k].get("yield") or "Gold-CSV"))
+                           else "lang:" + (ALLOC_BACK[k].get("rate") or ALLOC_BACK[k].get("yield") or ("MSCI World Gross (Jahre) + Kursverlauf" if ALLOC_BACK[k].get("msci") else "Gold-CSV")))
         # Lücken zwischen Verlängerung und ETF-Reihe nicht überbrücken: nur die zusammenhängende jüngste Strecke
         idx = rets.index
         gaps = [i for i in range(1, len(idx)) if (idx[i].to_period("M") - idx[i - 1].to_period("M")).n > 1]
