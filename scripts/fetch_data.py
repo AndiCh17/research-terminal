@@ -1436,7 +1436,7 @@ ALLOC_BACK = {
     "em":    {"fund": [("VEIEX", 1.0)]},
     "gold":  {"gold": True},
 }
-ALLOC_V = 5
+ALLOC_V = 6
 _FRED_M = {}
 
 
@@ -1475,6 +1475,13 @@ def _alloc_back(df: pd.DataFrame, fx: pd.Series, k: str) -> pd.Series | None:
             if sym in df and df[sym].notna().sum() > 24:
                 p_ = df[sym].pct_change(fill_method=None)
                 path = p_ if path is None else path.where(path.notna(), p_)
+        try:  # vor den Yahoo-Daten: S&P-500-Monatsreihe (Shiller-Daten, seit 1871) als Verlaufsform
+            c = pd.read_csv(io.StringIO(HTTP.get("https://raw.githubusercontent.com/datasets/s-and-p-500/main/data/data.csv", timeout=60).text))
+            sp = pd.Series(pd.to_numeric(c["SP500"], errors="coerce").values, index=pd.to_datetime(c["Date"])).dropna()
+            sp = sp[sp.index >= "1969-01-01"].pct_change(fill_method=None)
+            path = sp if path is None else path.combine_first(sp[sp.index < path.dropna().index[0]])
+        except Exception as ex:
+            log(f"  Allokation S&P-CSV: {ex}")
         if path is None or not jahre:
             return None
         path = path.dropna()
