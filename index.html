@@ -1964,23 +1964,28 @@ V.SPAR = async () => {
     <label>Entgelt Sondertilgung <input data-sk="ste" type="number" step="0.25" min="0" value="${spar.ste}" style="width:56px"> %</label></div>`;
   const verdict=diff>=0?`<span class="up">VAB liegt vorne</span>`:`<span class="dn">Sondertilgung liegt vorne</span>`;
   const tiles=`<div class="grid g4" style="margin:10px 0">
-    <div class="tile"><div class="dim">VAB nach Kosten und KESt</div><div style="font-size:22px;font-weight:700">${E(e.net)}</div><div class="dim" style="font-size:11px">bei ${fmt(r,1)} % p.a. · eingezahlt ${E(e.pay)}</div></div>
+    <div class="tile"><div class="dim">VAB nach Kosten und KESt</div><div style="font-size:22px;font-weight:700">${E(e.net)}</div><div class="dim" style="font-size:11px">bei ${fmt(r,1)} % p.a. (${spar.ret==null?"Ø MSCI World":"eigene Annahme"}) · eingezahlt ${E(e.pay)}</div></div>
     <div class="tile"><div class="dim">Sondertilgung (Wert der Ersparnis)</div><div style="font-size:22px;font-weight:700">${E(e.t)}</div><div class="dim" style="font-size:11px">Raten zu ${fmt(spar.kz,2)} % verzinst, sicher und steuerfrei</div></div>
     <div class="tile"><div class="dim">Unterschied nach ${spar.jahre} Jahren</div><div style="font-size:22px;font-weight:700" class="${diff>=0?"up":"dn"}">${diff>=0?"+":"−"}${E(Math.abs(diff))}</div><div class="dim" style="font-size:11px">${verdict}</div></div>
     <div class="tile"><div class="dim">Gleichstand ab Rendite</div><div style="font-size:22px;font-weight:700" class="amb">${be!=null?fmt(be,2)+" % p.a.":"–"}</div><div class="dim" style="font-size:11px">nötige Rendite p.a. vor Kaufkosten, Depotgebühr und KESt</div></div></div>`;
-  const kosten=`<div class="scroll"><table><tbody>
+  const H=A?sparHist(spar,A):null, refA=A&&sparSer(A)?sparSer(A)[0][0].slice(0,4):"–";
+  const basisTxt=spar.ret==null?`Ø-Rendite des MSCI World seit ${refA}: <b>${fmt(r,1)} % p.a.</b> – geometrischer Durchschnitt (jährliche Durchschnittsrendite), gleichmäßig in jedem Jahr angesetzt`:`eigene Rendite-Annahme: <b>${fmt(r,1)} % p.a.</b>, gleichmäßig in jedem Jahr angesetzt`;
+  const hMed=H&&H.real.length?H.rs[Math.floor(H.rs.length/2)]:null, hMin=H&&H.real.length?H.rs[0]:null;
+  const kosten=`<div class="dim" style="font-size:12px;margin-bottom:6px;color:var(--fg,#1b2a33)"><span style="display:inline-block;background:rgba(14,124,134,.1);border-radius:4px;padding:1px 6px;margin-right:4px;font-size:11px">Rechenbasis</span>${basisTxt}. Ohne Schwankungen gerechnet.</div><div class="scroll"><table><tbody>
     <tr><td class="l">Eingezahlt</td><td>${E(e.pay)}</td></tr>
     <tr><td class="l">Kaufkosten (${fmt(spar.kk,2)} % je Rate)</td><td class="dn">−${E(e.kauf)}</td></tr>
     <tr><td class="l">Depotgebühren (${fmt(spar.dg,2)} % p.a. vom Wert)</td><td class="dn">−${E(e.gebuehr)}</td></tr>
     <tr><td class="l">Kurswert vor Steuer</td><td>${E(e.v)}</td></tr>
     <tr><td class="l">KESt (27,5 % auf ${E(Math.max(0,e.v-e.basis))} Ertrag)</td><td class="dn">${spar.kest?"−"+E(e.tax):"nicht berücksichtigt"}</td></tr>
     <tr><td class="l"><b>VAB netto</b></td><td><b>${E(e.net)}</b></td></tr>
-    <tr><td class="l">Sondertilgung: ersparte Zinsen</td><td class="up">+${E(e.t-e.pay*(1-spar.ste/100))}</td></tr></tbody></table></div>`;
-  const simTxt=sparHistHtml(spar, A?sparHist(spar,A):null);
+    <tr><td class="l">Sondertilgung: ersparte Zinsen</td><td class="up">+${E(e.t-e.pay*(1-spar.ste/100))}</td></tr>
+    ${hMed&&H.J===spar.jahre?`<tr><td class="l dim" colspan="2" style="padding-top:10px;font-size:11px">Zum Vergleich – echte Sparpläne ${spar.jahre} Jahre seit ${refA}, nach Kosten und KESt:</td></tr>
+    <tr><td class="l">mittlerer Verlauf (Median)</td><td>${E(hMed.net)}</td></tr><tr><td class="l">ungünstigster Verlauf (${hMin.von.slice(5)}/${hMin.von.slice(0,4)})</td><td>${E(hMin.net)}</td></tr>`:""}</tbody></table></div>`;
+  const simTxt=sparHistHtml(spar, H);
   const step=spar.jahre<=10?1:spar.jahre<=20?2:5, yrs=o.filter(x=>x.j>0&&(x.j%step===0||x.j===spar.jahre));
   const tbl=`<div class="scroll"><table><thead><tr><th class="l">Jahr</th><th>eingezahlt</th><th>VAB netto</th><th>Sondertilgung</th><th>Unterschied</th></tr></thead><tbody>${yrs.map(x=>`<tr><td class="l">${x.j}</td><td>${E(x.pay)}</td><td>${E(x.net)}</td><td>${E(x.t)}</td><td class="${x.net>=x.t?"up":"dn"}">${x.net>=x.t?"+":"−"}${E(Math.abs(x.net-x.t))}</td></tr>`).join("")}</tbody></table></div>`;
   return panel("Ansparrechner – VAB oder Sondertilgung?", inp+tiles+`<div id="sparChart"></div>`)
-    + `<div class="grid g32" style="margin-top:10px">${panel("Was die Historie zeigt", simTxt)}${panel("Kosten und Steuer im Detail", kosten)}</div>`
+    + `<div class="grid g32" style="margin-top:10px">${panel("Was die Historie zeigt", simTxt)}${panel(`Kosten und Steuer im Detail – bei ${fmt(r,1)} % p.a.`, kosten)}</div>`
     + `<div style="margin-top:10px">${panel("Verlauf", tbl+`<p class="dim" style="font-size:11px;margin-top:6px">Annahmen: Sparrate jeweils zu Monatsbeginn, Kaufkosten von jeder Rate abgezogen, Depotgebühr monatlich anteilig vom Kurswert. KESt vereinfachend einmalig am Ende auf den Ertrag; Kaufkosten und Depotgebühren sind im Privatvermögen steuerlich nicht absetzbar (§ 27a Abs. 4 EStG). Bei thesaurierenden Fonds fällt die KESt laufend auf ausschüttungsgleiche Erträge an, das Ergebnis ist dann etwas niedriger. Sondertilgung: dieselben Beträge mindern die Kreditschuld, die ersparten Sollzinsen (${fmt(spar.kz,2)} % p.a., monatlich) sind sicher und steuerfrei; angenommen wird, dass der Kredit mindestens ${spar.jahre} Jahre läuft und die Kreditrate gleich bleibt. Zu bedenken: Ein VAB bleibt verfügbar und flexibel, eine Sondertilgung ist gebunden; bei variablem Zinssatz ändert sich der Vergleich mit dem Zins. Keine Prognose, vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p>`)}</div>`;
 };
 V.SPAR.after = el => {
