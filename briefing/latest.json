@@ -1,36 +1,43 @@
 {
- "datum": "2026-12-09",
+ "datum": "2026-12-10",
  "warnung": null,
- "blick": "Die Wall Street schloss am Dienstag fester (S&P 500 +0,5 %, Nasdaq 100 +0,9 %), getragen von einer Erholung der Technologiewerte, während Europas Börsen vor dem Fed-Entscheid leicht nachgaben (Euro Stoxx 50 −0,2 %, ATX −0,1 %). Asien startet schwächer in den Mittwoch, Nikkei −1,0 % und Hang Seng −0,7 %. Die Nachrichtenlage wird von der heutigen Zinsentscheidung der US-Notenbank geprägt, für die laut Berichten eine Zinserhöhung erwartet wird. Die FinBERT-Stimmung liegt heute bei −0,13 und damit etwas unter dem 14-Tage-Schnitt von −0,10.",
- "einordnung": "Die Marktbreite war leicht negativ: 493 steigenden standen 587 fallende Titel gegenüber (Median −0,15 %); am stärksten zeigten sich Kommunikation (+0,59 %) und Energie (+0,20 %), am schwächsten Versorger (−0,96 %) und Rohstoffe (−0,44 %). Auffällig waren Kupfer (+2,5 %) und Silber (+1,7 %), während Brent um 1,9 % auf 88,16 US-Dollar nachgab und der VIX um 6,1 % auf 21,83 fiel.",
- "zinsen": "Der EZB-Einlagensatz liegt unverändert bei 2,50 % (Vorjahr 2,00 %), 10-jährige Euro-AAA-Anleihen rentieren mit 3,26 % leicht unter dem Vortag, Österreich bei 3,49 % (Aufschlag 23,4 Bp.), US-Treasuries 10J bei 5,00 %, und die Risikoaufschläge für Hochzinsanleihen in den USA weiteten sich auf 3,63 %-Punkte aus (Vortag 3,55).",
+ "blick": "Die Märkte reagierten gelassen auf die Zinserhöhung der US-Notenbank: Der S&P 500 schloss praktisch unverändert (+0,01 %), der Nasdaq 100 legte 0,6 % zu, in Europa gewannen DAX (+0,8 %) und ATX (+1,3 %). Die Nachrichtenlage prägt die Fed, die ihren Leitzins um einen Viertelpunkt anhob und weitere Schritte für 2027 signalisierte; auch für die EZB wird am 17. Dezember eine Anhebung erwartet. Die FinBERT-Stimmung liegt heute mit +0,04 leicht über dem 14-Tage-Schnitt von −0,02.",
+ "einordnung": "Die Marktbreite war ausgeglichen (543 steigende zu 526 fallenden Titeln, Median 0,0 %), Technologie führte mit +0,85 %, während Basiskonsum (−0,62 %) und Versorger (−0,56 %) am schwächsten waren. Brent verbilligte sich um 3,2 % auf 87,83 USD, Kupfer stieg um 2,1 %, Bitcoin um 3,3 % und der VIX fiel um 5,0 % auf 20,73.",
+ "zinsen": "Die Rendite zehnjähriger US-Staatsanleihen sank auf 4,94 % (Vortag 5,00 %, Vorjahr 4,19 %), Euro-AAA 10J auf 3,23 % (3,26 %), Österreich 10J liegt bei 3,51 % bzw. 27,7 Bp. über Euro-AAA, und der Aufschlag für US-Hochzinsanleihen bei 3,60 %-Pkt. (Vorjahr 2,89).",
  "news": [
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "Die US-Notenbank dürfte heute die Zinsen zum zweiten Mal in diesem Jahr anheben.",
-   "quelle": "NBC News",
-   "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNQi16NEhEbktQSjFHNmcwRVdPOVUzTUpaMzRKcE9JY1hTX1pfZUpIODVNdWJQWURYaDRzTFZXenNtQWNTeWM3QXplT3Jrdlo1RE5MQnNqN0xEY1VJYTRlU1pwaDNvZXpLMURqdS0tTzgwQl9rVUFLYzI1ckEyVXQyVzRwY2tzcXRXYjZiSzRndHdWdVFQa3FuV2pVUC0tdk0?oc=5",
-   "finbert": "negative"
-  },
-  {
-   "thema": "Notenbanken/Zinsen",
-   "text": "Laut einer CNBC-Umfrage deuten Inflationssorgen nach einer Dezember-Erhöhung auf einen weiteren Zinsschritt bis zum Frühjahr hin.",
-   "quelle": "CNBC",
-   "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE52TGtOMTQ0OTliSUVaRFF6Q1NLVTYxRmd2T2xSX2Rvck1qbE00S2FaeWtBUjRnUkFRd1FmRzhicGdreXlWT21BcjJCSlJYU0wtYkRWUS1jX1pqTlVjT1VXNVM4VG5tRlUyMmx0WFd5d3hCdjJXZExn0gF8QVVfeXFMTnY3X2hCemxGdjdmQno1X2dub0lwRjhRRVVlYzV2M0VvcEVPdlNJdE9ZMk1XTTFVZEY4c2FpREhJZ0dHVnVUUndtWDRlMnU0aldqcEdHUTR5dWZmWTR4eFFfRzVvaEN3aXBzM3NGNjFyZXV0cmNyTFpEakNHMA?oc=5",
+   "text": "Die Fed hebt den US-Leitzins an und signalisiert weitere Erhöhungen im Jahr 2027.",
+   "quelle": "BBC",
+   "link": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1ILVprakZaeHRrLUd5UkljRWNJUjBIdl9HV1YzcUdoVVlTVVNhLXBRTmZVa0VXbFBDUVlIX0o2Wmp5eURNUjRUeXVVcUxJbm9JaGNmdlZpSEhIQVE?oc=5",
    "finbert": "positive"
   },
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "EZB-Ratsmitglied Vujcic bezeichnet maßvolle Zinserhöhungen als angemessen.",
-   "quelle": "Bloomberg.com",
-   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNQ1JfNFBmc0duaFROWXIyR2tXNzBJNjhmbW8yUmowcTN0QUh6MXVXeTNBeFptMFQwYjRrdG1KY3E0WGx3NHpPWTZab255YUl3QWJtQ19Ucy1kUmhLSEZpWVpkOVAzazREMEhVbWdwci0xSDJhenVmRjN4ZDNNZ2V4eUhsY19sUC1lUVpMaUhhWnlFT0l2aDZ4aWZFbXJUZmIzQWlPTlU5bWdpUWRuRVpnYWxFaFI?oc=5",
+   "text": "Der Zinsentscheid fiel einstimmig, trotz der Forderungen von Präsident Trump nach Senkungen.",
+   "quelle": "NBC News",
+   "link": "https://news.google.com/rss/articles/CBMilAFBVV95cUxQWUlya1BlYUFobjd1RUlZcWx4ZzFfR3ppV2lFeDg3SFdJdUstMFlDd2tvN1VmRnkxeW1Qc21pWFFORnU5UXBKM2w3NXc3bXFRQTNxWjVxTlh6dF9xeER4UE8tZm1tSUNrak9xYmZ2bHVKYTZJWEFJMXdhZTlLbEtERjdGVXk5Z1lqemsyQzlfZDRmTkJQ?oc=5",
    "finbert": "neutral"
   },
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "Renditen von US- und Euro-Staatsanleihen stiegen mit Kursgewinnen an den Aktienmärkten und Aussicht auf Zinserhöhungen.",
+   "text": "Ökonomen erwarten eine EZB-Zinserhöhung am 17. Dezember und eine weitere im kommenden Quartal.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxQQlV0NUZzbWpZZFhVWlRmTkZ1Y3VQYnV6SVJjb2ZrV042d3MzRHhWYTh2TEQwYlJmVTdtTmVfeXFPZGNtT1VkeUhDdGNGTVRQOTNleElGNE5zNmdGY0U5RVRxN0V4RndJT0JyMmZhY1hmV1dpcmd5NXlpdEQ2N0JuU3ZnMXFBa0dRZGhPSnRHaUpkeENWQ1pvZ2Q5TDNhbFdtem91Wg?oc=5",
+   "finbert": "positive"
+  },
+  {
+   "thema": "Rohstoffe",
+   "text": "Das Fed-Signal weiterer Zinserhöhungen dämpft die Hoffnungen auf eine Goldrally.",
+   "quelle": "Forbes",
+   "link": "https://news.google.com/rss/articles/CBMiwgFBVV95cUxObGNSU0p5b0ZybmE2bkYzdkV0VnRJeEx3bnFJQTdpcEs2R0RZSGlvVVNncEljNDh0Y2NrNHRLalR0OVhEQTFYTjE2SVpBMVFCWWNFYVQxQmVOeUdSNDdRX3Zpb21XRTRhYW1IR2Z1cm5Cc2tPSE91SElfY2tYSWJzTVFTMTluMktfZGx4RnFoTkdpR21WOVBTTGozWUxReXdQaTN2dm9QZTNfRVhXWWhZRUZOY0JWQ3MtSWM4emRYb05iZw?oc=5",
+   "finbert": "positive"
+  },
+  {
+   "thema": "China",
+   "text": "China kündigt an, die wirtschaftspolitische Unterstützung auch 2027 fortzusetzen.",
    "quelle": "WSJ",
-   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxORHhZUFZsVnd4X19SU2tJYnVtUngwMmxfdGY3bFhTM2NXVWwxeEhDMFVINjVjYnRjWG1jcTlSM3l0OE5YRXh3SlB1U291RHhQUXdmNFZTVWNTVFBia0xOcG9XTmVIUWpTcTdNb1UxdjJNZWhEWGwzSXVpWDdSa3dvMkdoVjVFbmNFclhnbXFwX1ZaNWtLYkUwcjdEWFFLSEtRbkg0ZHBiT0IwNXl6UlJ5MWV5Rmk?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPcW9QbUZqaC05cTRhZmtTY1YtS0ZlWFZWTE9xTjNaNXJWcldlLTZpVnA4amRzM0tvSGpra2l6akxvUXZ6UjFRWWxCQzZBUV9vSUVYbGlwUExWdGRieGgtN0NTdGplMndWeEIwd3NWOU1OX05oMnNpWmY3Q2tGVWVuN0NJdG5aNlc0a1E?oc=5",
    "finbert": "positive"
   },
   {
@@ -41,50 +48,36 @@
    "finbert": "negative"
   },
   {
-   "thema": "China",
-   "text": "Chinas Handelsüberschuss von 1,16 Billionen US-Dollar erhöht die Bedeutung des Gipfeltreffens zwischen Xi und Trump.",
+   "thema": "Aktienmärkte",
+   "text": "Europäische Aktien schlossen vor dem Fed-Entscheid fester, gestützt von Rüstungswerten.",
    "quelle": "Reuters",
-   "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPcjNFU0hLaVd4VWFkRjhKMWlkUExQRlQ4XzFMV0ViZVdvMEhZRFJkejRheFp4N3JBbW9NSUJyNzZtQlVCdld0clFnVXdKWm5MeE9vN1N5c0ZvWUxyRUFmaHpPS0pVSWw0eXFyY08xS2RrU3FEUlRwajduWmF0R2NuWG1IT2VqQkZ2dEtTcGI0S1U0aFBRdEhyWUdKSi1oUGhSWE1OVDNKSXBoYjZablE?oc=5",
-   "finbert": "positive"
-  },
-  {
-   "thema": "Rohstoffe",
-   "text": "Sorgen um das Angebot aus dem Nahen Osten stützten den Ölpreis trotz Nachfragebedenken.",
-   "quelle": "Reuters",
-   "link": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOMmNEeHY1a2F2X2d6SWcwYVp3N1lBZk0xdDFabHBPYzI5Y1JNdlFFUEpXQXVoTmdFT3h1N1lua0hhVmNRdm5wLWhSRHdDSDRxUFdnbzlDUUM1bWM2SUVmUDVaalRzVUxxalltRlBHVmRLNWd6VG5QQ0JxREVTRFMtdUFxRllfeDhKejJaMmpPVnNmc0IwY3FMWjNPdmxGNGo3Z2tqdHo2TnZIMXkzTVFtVFdzb05Gam9GR1E?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNckZldTZjaUNsVlo0bExITFhnU3ZZcnc0NXNHczFGX1Y3QmkwU1FKY3d4QTJHTGFISVAwTFBkSTVjTlgwa19vZmQ3WmJPdnVfenAwQzFZSmdienQ5aXJ0SWRnNTEtX1g2TzhWRW5veU02MUZ2YUNXSWRqemU3OE8wLUZWUTFwS2E0Y2wwZ01iN2pybXVxeGtNZ2hHTndpakpSdU5fWnhMVnJhTTF5b29MaQ?oc=5",
    "finbert": "positive"
   },
   {
    "thema": "Aktienmärkte",
-   "text": "US-Indizes legten mit einer Erholung der Technologiewerte zu, Anleger warten auf die Fed-Entscheidung.",
-   "quelle": "Reuters",
-   "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOX1FneVpBMk4tTDlmeVlqeWFZRkZfMFBlMnBmUFZlQkZ6cXFpQzRldDBweGVrWVlkYnF6UDA1bHJFbGdWSENkZTFyeDNrVFlqVUlfQXNYMmZwY0ZlVWtFNTYzWHpYUFo3Yy1BYkNJQ1ZpeVNXVVFuVTZXdEc3eWZ3WjV5X0xqRlZuM0FLMlNZMTZqSzVHRGFZR0Ywaw?oc=5",
-   "finbert": "neutral"
-  },
-  {
-   "thema": "Aktienmärkte",
-   "text": "Europäische Aktien schlossen vor dem Fed-Entscheid vorsichtig tiefer, Thyssenkrupp gab nach.",
-   "quelle": "Yahoo Finance",
-   "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxOTFNIZWxLQ3p1WHAyTXE5NmRHRldHNGRsYXNqNHdlNzg2eVJsSk5OSWk2YnIwTS1jNnJMdmFUVnZ1TG5GaGpiOTl0N3h0eklIajA4bTZqVFBYYUZPUzdDMkpXcE1UTnlmZE1uWV9SLUdpa3d5ZmtpS2ZHUGpzOWN2azJueks1bkc1aHBmYzdrNXNBbHpHcmdOTUY0UWxOaWlmTWc2ZQ?oc=5",
+   "text": "US-Aktien erholten sich dank einer Rally bei Chipwerten und sinkender Anleiherenditen.",
+   "quelle": "Nasdaq",
+   "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxNX3NsdEZNSWpIUXlFOWM2M2EwTS11WDJlTzhQclBOZW5hVlNwTzlRamhhZ3laSGpVanI0YXh0OWVPQjM5NGNBQTJUc1ZjeUEzd3R1SXBkMFdPNDJ0TExuXzZ6eUY4d3ZnU1dMa2VQcHVSTTN3VGQ2Ry1RalJueG5yMzFSc0phRl9CRnNFOQ?oc=5",
    "finbert": "negative"
   }
  ],
- "stimmung": "Von 46 Schlagzeilen wurden heute 9 positiv (20 %), 19 neutral (41 %) und 18 negativ (39 %) eingestuft; der Durchschnitt von −0,13 liegt etwas unter dem 14-Tage-Schnitt von −0,10 (145 Schlagzeilen, davon 18 % positiv und 34 % negativ). Positiv fiel nur das Thema Anleiherenditen aus, gemischt bis neutral waren Fed, EZB und Inflation, negativ dagegen Gold, Aktienmärkte allgemein, Wall Street, europäische Aktien, China und Öl. Es handelt sich um eine automatische Einstufung englischer Schlagzeilen durch das Modell FinBERT, keine Bewertung durch einen Menschen.",
+ "stimmung": "Von 44 Schlagzeilen der letzten 36 Stunden wurden 14 positiv (rund 32 %), 17 neutral (39 %) und 13 negativ (30 %) eingestuft; der Schnitt von +0,04 ergibt ein gemischtes Bild und liegt leicht über dem 14-Tage-Wert von −0,02 (145 Schlagzeilen). Positiv fallen europäische Aktien (+0,61), EZB und Inflation aus, negativ dagegen China, Anleiherenditen, Gold und Öl, während die Fed-Schlagzeilen gemischt bleiben – es handelt sich um eine automatische Einstufung englischer Schlagzeilen, keine Bewertung durch einen Menschen.",
  "mover": {
-  "CHTR": "Kabelwerte zogen an, nachdem Wolfe Research den Konkurrenten Comcast auf Outperform hochstufte.",
-  "APP": "Stifel nannte AppLovin einen Top-Pick, der CEO verwies zudem auf ein Modell-Update.",
-  "012330.KS": "Neue Auslandsaufträge über eine Billion Won und Verkauf der Lichtsparte an OPmobility.",
-  "FTNT": "Cybersecurity-Werte waren gefragt, Fortinet profitierte von der Branchenrally.",
-  "CMCSA": "Wolfe Research stufte Comcast auf Outperform hoch, Kabelwerte legten insgesamt zu.",
-  "1109.HK": "Gewinnmitnahmen nach starkem Anstieg, Schlagzeilen thematisieren gespaltenen chinesischen Immobilienmarkt.",
-  "AZO": "AutoZone gab nach Vorlage der Zahlen zum ersten Geschäftsquartal deutlich nach.",
-  "JKHY": "Die Schlagzeilen nennen keinen konkreten Auslöser für den Kursrückgang.",
-  "3653.TW": "Der taiwanesische Leitindex fiel um 4,71 %, Jentech wurde mitgezogen.",
-  "2368.TW": "Schwacher Taiwan-Markt belastete, Schlagzeilen liefern keinen titelspezifischen Auslöser."
+  "MU": "Erholung der Technologiewerte und Chiprally nach dem Fed-Entscheid trieben die Aktie an.",
+  "3653.TW": "Kräftiges Plus trotz schwachen Taiwaner Gesamtmarkts; Schlagzeilen nennen keinen Einzelgrund.",
+  "SNPS": "Rekordquartal mit 2,61 Mrd. USD Umsatz und 14 Mrd. USD Auftragsbestand.",
+  "COIN": "Kryptowerte zogen an, nachdem Google-Forschung die Quanten-Bedrohung für Bitcoin relativierte.",
+  "6223.TWO": "Gefragt als KI-Infrastrukturwert im Zuge steigender Rechenzentrumsinvestitionen.",
+  "TKA.DE": "Vorsichtiger Ausblick für das Geschäftsjahr 2026/27 belastete trotz erreichter Prognose.",
+  "OKTA": "Rücksetzer nach 158 % Kursplus seit Jahresbeginn; konkreter Auslöser nicht genannt.",
+  "NTRS": "Abgabe nach starkem Lauf von 134 % in drei Jahren; Auslöser nicht genannt.",
+  "STLAP.PA": "Die Aktie fiel auf das tiefste Niveau seit Gründung des Konzerns.",
+  "ADBE": "Softwarewerte unter Druck vor den Q4-Zahlen; Morgan Stanley sieht kaum Impulse."
  },
  "achten": [
-  "Fed-Zinsentscheid heute Abend (MEZ): Erwartet wird eine Zinserhöhung, entscheidend für Anleihen, US-Dollar und Aktien dürfte der Ausblick auf 2027 sein. Guter Gesprächsanlass zu Zinsniveau und Laufzeiten im Anleihebereich.",
-  "Quartalszahlen von Broadcom und Adobe nach US-Börsenschluss, morgen Costco und Ciena: Hinweise auf die Stimmung rund um KI- und Technologiewerte.",
-  "Hochzins-Risikoaufschläge in den USA haben sich ausgeweitet und der VIX liegt über 20: Anlass, mit Kunden über Schwankungsbreite und Risikostreuung zu sprechen."
+  "Nachwirkungen der Fed-Zinserhöhung und des Signals weiterer Schritte 2027 – Anlass, im Kundengespräch das Zinsumfeld und Anleiherenditen nahe 5 % in den USA zu besprechen.",
+  "EZB-Sitzung am 17. Dezember: Laut Reuters rechnen Ökonomen mit einer Anhebung – relevant für Spar- und Kreditzinsen.",
+  "Ölpreis nach dem Rückgang von Brent um 3,2 % sowie Quartalszahlen von Costco und Ciena heute."
  ]
 }
