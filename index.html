@@ -1901,12 +1901,11 @@ function sparHist(s, A){
   const maxJ=Math.floor(R.length/12), J=Math.min(s.jahre,maxJ), M=J*12, T=tVal(J);
   const real=[]; for(let st=0;st+M<=R.length;st++) real.push({von:months[st], bis:months[st+M], net:sparPlanOn(s,R,st,M)});
   const rs=[...real].sort((a,b)=>a.net-b.net);
-  // Bootstrap je Laufzeit
-  let seed=4711; const rnd=()=>{ seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
-  const boot=j=>{ const MM=j*12, n=800, kk=s.kk/100, dg=s.dg/100/12, t=tVal(j), e=[];
-    for(let k=0;k<n;k++){ let v=s.einmal*(1-kk), b=v, m=0; while(m<MM){ const st=Math.floor(rnd()*(R.length-12)); for(let q=0;q<12&&m<MM;q++){ m++; v+=s.rate*(1-kk); b+=s.rate*(1-kk); v*=(1+R[st+q])*(1-dg); } } e.push(v-(s.kest?Math.max(0,v-b)*0.275:0)); }
-    e.sort((a,b)=>a-b); return {j, win:e.filter(x=>x>t.t).length/n, p10:e[Math.floor(n*0.1)]-t.t, p50:e[Math.floor(n*0.5)]-t.t, under:e.filter(x=>x<t.pay).length/n}; };
-  const laufz=[...new Set([3,5,10,15,20,25,s.jahre])].filter(j=>j<=40).sort((a,b)=>a-b).map(boot);
+  // echte Sparpläne je Laufzeit (alle Startmonate): Anteil besser, Median und schlechtester Zeitraum
+  const perJ=j=>{ const MM=j*12, t=tVal(j), e=[]; for(let st=0;st+MM<=R.length;st++) e.push({von:months[st], bis:months[st+MM], net:sparPlanOn(s,R,st,MM)});
+    if(!e.length) return null; const n=e.length, so=[...e].sort((a,b)=>a.net-b.net), med=so[Math.floor(n/2)], w=so[0];
+    return {j, n, win:e.filter(x=>x.net>t.t).length/n, med:med.net-t.t, worst:w.net-t.t, wv:w.von, wb:w.bis, under:e.filter(x=>x.net<t.pay).length/n}; };
+  const laufz=[...new Set([3,5,10,15,20,25,30,s.jahre])].filter(j=>j<=maxJ).sort((a,b)=>a-b).map(perJ).filter(Boolean);
   // Kennzahlen der Reihe
   const yr={}; ser.forEach(([m,v])=>{ const y=m.slice(0,4); (yr[y]=yr[y]||[]).push(v); });
   const ys=Object.keys(yr).sort(), cal=[]; for(let i=1;i<ys.length;i++){ const a=yr[ys[i-1]], b=yr[ys[i]]; cal.push([ys[i], (b[b.length-1]/a[a.length-1]-1)*100, b.length===12||i===ys.length-1&&b.length<12]); }
@@ -1925,14 +1924,15 @@ function sparHistHtml(s, H){
     <tr><td class="l">VAB besser als Sondertilgung</td><td class="${win/n>=0.6?"up":win/n>=0.4?"amb":"dn"}"><b>${win} von ${n}</b> Startmonaten (${fmt(win/n*100,0)} %)</td></tr>
     <tr><td class="l">VAB unter der Einzahlungssumme</td><td>${under} von ${n} (${fmt(under/n*100,0)} %)</td></tr>
     <tr><td class="l">schlechtester Start: ${mon(worst.von)} bis ${mon(worst.bis)}</td><td>${E(worst.net)} <span class="${worst.net-H.T.t>=0?"up":"dn"}">(${Ed(worst.net-H.T.t)})</span></td></tr>
-    <tr><td class="l">mittlerer Start: ${mon(med.von)} bis ${mon(med.bis)}</td><td>${E(med.net)} <span class="${med.net-H.T.t>=0?"up":"dn"}">(${Ed(med.net-H.T.t)})</span></td></tr>
+    <tr><td class="l">mittlerer Start (Median): ${mon(med.von)} bis ${mon(med.bis)}</td><td>${E(med.net)} <span class="${med.net-H.T.t>=0?"up":"dn"}">(${Ed(med.net-H.T.t)})</span></td></tr>
     <tr><td class="l">bester Start: ${mon(best.von)} bis ${mon(best.bis)}</td><td>${E(best.net)} <span class="${best.net-H.T.t>=0?"up":"dn"}">(${Ed(best.net-H.T.t)})</span></td></tr></tbody></table></div>
     <div class="dim" style="font-size:11px;margin-top:3px">Werte nach Kaufkosten, Depotgebühr${s.kest?" und KESt":""}; in Klammern der Abstand zur Sondertilgung (${E(H.T.t)} nach ${H.J} Jahren).</div>
     <div id="sparReal" style="margin-top:6px"></div>`:"";
-  const bt=`<h3 style="font-size:13px;margin:14px 0 6px">2. Simulation je Laufzeit</h3>
-    <p style="font-size:12.5px;margin:0 0 6px">Weil es seit ${H.ab.slice(0,4)} nur wenige lange Zeiträume gibt, werden zusätzlich je 800 Verläufe aus zufällig aneinandergereihten 12-Monats-Blöcken der echten Monatsrenditen gebildet. Je länger gespart wird, desto eher gleichen sich schlechte Phasen aus:</p>
-    <div class="scroll"><table><thead><tr><th class="l">Laufzeit</th><th>VAB schlägt Sondertilgung</th><th>Abstand mittel</th><th>Abstand ungünstig (10 %)</th><th>unter Einzahlung</th></tr></thead><tbody>
-    ${H.laufz.map(x=>`<tr${x.j===s.jahre?' style="background:rgba(14,124,134,.08);font-weight:600"':""}><td class="l">${x.j} Jahre</td><td class="${x.win>=0.6?"up":x.win>=0.4?"amb":"dn"}">${fmt(x.win*100,0)} %</td><td class="${x.p50>=0?"up":"dn"}">${Ed(x.p50)}</td><td class="${x.p10>=0?"up":"dn"}">${Ed(x.p10)}</td><td>${fmt(x.under*100,0)} %</td></tr>`).join("")}</tbody></table></div>`;
+  const bt=`<h3 style="font-size:13px;margin:14px 0 6px">2. Echte Sparpläne je Laufzeit</h3>
+    <p style="font-size:12.5px;margin:0 0 6px">Dieselbe Rechnung für andere Laufzeiten – jeweils alle möglichen Startmonate seit ${H.ab.slice(0,4)}. Je länger gespart wird, desto eher gleichen sich schlechte Phasen aus:</p>
+    <div class="scroll"><table><thead><tr><th class="l">Laufzeit</th><th>Verläufe</th><th>VAB besser als Sondertilgung</th><th>Abstand Median</th><th>Abstand schlechtester Zeitraum</th><th>unter Einzahlung</th></tr></thead><tbody>
+    ${H.laufz.map(x=>`<tr${x.j===H.J?' style="background:rgba(14,124,134,.08);font-weight:600"':""}><td class="l">${x.j} Jahre</td><td>${x.n}</td><td class="${x.win>=0.6?"up":x.win>=0.4?"amb":"dn"}">${fmt(x.win*100,0)} %</td><td class="${x.med>=0?"up":"dn"}">${Ed(x.med)}</td><td><span class="${x.worst>=0?"up":"dn"}">${Ed(x.worst)}</span> <span class="dim" style="font-size:11px">(${mon(x.wv)}–${mon(x.wb)})</span></td><td>${fmt(x.under*100,0)} %</td></tr>`).join("")}</tbody></table></div>
+    <div class="dim" style="font-size:11px;margin-top:3px">Abstand = VAB netto minus Sondertilgung am Ende der Laufzeit; Median = mittlerer Startmonat (die Hälfte der Verläufe lag darüber, die Hälfte darunter).</div>`;
   const neg=H.cal.filter(c=>c[1]<0), wc=[...H.cal].sort((a,b)=>a[1]-b[1])[0], bc=[...H.cal].sort((a,b)=>b[1]-a[1])[0];
   const kz=`<h3 style="font-size:13px;margin:14px 0 6px">3. So ist der MSCI World seit ${H.ab.slice(0,4)} gelaufen</h3>
     <div class="scroll"><table><tbody>
