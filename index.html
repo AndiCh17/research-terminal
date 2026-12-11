@@ -3574,8 +3574,35 @@ function depCatalog(){
   return (_depCat=out);
 }
 const depCatLabel=c=>`${c.n} · ${c.t} · ${c.isin}`;
+/* Kundenbericht (Jahresgespräch): Aufteilung im Vergleich zum nächstliegenden Modellportfolio, laufende Kosten, Stresstest */
+const safeNodes=f=>{ try{ return f()||[]; }catch(e){ console.warn(e); return []; } };
+function depReportNodes(rows){
+  const A=D.allokation, mk=(t,h)=>{ const d=document.createElement("div"); d.className="panel"; d.innerHTML=`<div class="ph"><h2>${t}</h2></div><div class="pb">${h}</div>`; return d; };
+  const ist9=akIst(rows); if(!ist9||!A||!A.klassen) return [];
+  const ist=pfFrom9(ist9.pct), dist=p=>PK.reduce((a,k)=>a+Math.abs((p.w[k]||0)-(ist[k]||0)),0), near=[...PORTF].sort((a,b)=>dist(a)-dist(b))[0];
+  const sI=akStats(akSeries(ist9.pct,A),null), sP=akStats(akSeries(pfTo9(near.w),A),null), E=v=>fmt(Math.round(v),0)+" €";
+  const pos=(rows||[]).filter(r=>r.amt>0), tot=pos.reduce((a,r)=>a+r.amt,0);
+  let kost=0, kostN=0; pos.forEach(r=>{ const c=depCost(depResolve(r)); if(c!=null){ kost+=r.amt*c/100; kostN+=r.amt; } });
+  const don=w=>`<svg viewBox="-50 -50 100 100" width="110" height="110">${donut(w)}</svg>`;
+  const tab=`<div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><div style="text-align:center">${don(ist)}<div style="font-size:12px"><b>Ihr Depot</b></div></div><div style="text-align:center">${don(near.w)}<div style="font-size:12px"><b>${near.label}</b></div></div>
+      <div style="font-size:11.5px">${PK.map(k=>`<div><i style="display:inline-block;width:9px;height:9px;background:${PK_COL[k]};margin-right:5px"></i>${PK_LAB[k]}</div>`).join("")}</div></div>
+    <table class="fit"><thead><tr><th class="l">Anlageklasse</th><th>Ihr Depot</th><th>${near.label}</th><th>Abweichung</th></tr></thead><tbody>
+    ${PK.map(k=>{ const a=ist[k]||0, b=near.w[k]||0; return `<tr><td class="l">${PK_LAB[k]} <span class="dim" style="font-size:10px">(${PK_SUB[k]})</span></td><td>${fmt(a,0)} %</td><td>${fmt(b,0)} %</td><td>${Math.abs(a-b)<0.5?"–":(a-b>0?"+":"−")+fmt(Math.abs(a-b),0)+" %-Pkt."}</td></tr>`; }).join("")}
+    <tr><td class="l">Ø Wertentwicklung p.a. (historisch)</td><td>${sI?pct(sI.pa,1):"–"}</td><td>${sP?pct(sP.pa,1):"–"}</td><td></td></tr>
+    <tr><td class="l">Schwankung (Volatilität p.a.)</td><td>${sI?fmt(sI.vola,1)+" %":"–"}</td><td>${sP?fmt(sP.vola,1)+" %":"–"}</td><td></td></tr>
+    <tr><td class="l">größter Rückgang (historisch)</td><td>${sI?pct(sI.mdd,1):"–"}</td><td>${sP?pct(sP.mdd,1):"–"}</td><td></td></tr></tbody></table>
+    <p class="dim" style="font-size:9.5px;margin-top:4px">${near.label} ist das Modellportfolio, dessen Aufteilung Ihrem Depot am nächsten liegt. Kennzahlen aus Indexreihen je Anlageklasse seit ${sI&&sI.von?sI.von.slice(0,4):"–"} (Gesamtertrag in EUR, ohne Produktkosten).</p>`;
+  const kosten=`<table class="fit"><tbody><tr><td class="l">Depotwert</td><td>${E(tot)}</td></tr>
+    <tr><td class="l">Laufende Produktkosten p.a. (gewichtet)</td><td>${kostN?fmt(kost/kostN*100,2)+" %":"–"}</td></tr>
+    <tr><td class="l">entspricht rund</td><td>${kostN?E(kost)+" pro Jahr":"–"}</td></tr></tbody></table>
+    <p class="dim" style="font-size:9.5px;margin-top:4px">Laufende Kosten laut Fondsbericht bzw. Anbieter (ETF: TER), für ${fmt(kostN/tot*100,0)} % des Depots bekannt; Einzeltitel ohne laufende Kosten. Depotgebühr und Transaktionskosten nicht enthalten.</p>`;
+  const sc=akScen(ist9.pct,A), scP=akScen(pfTo9(near.w),A);
+  const stress=`<table class="fit"><thead><tr><th class="l">Szenario</th><th>Ihr Depot</th><th>${near.label}</th><th>in € (Ihr Depot)</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${scP[i]&&scP[i].v!=null?pct(scP[i].v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
+    <p class="dim" style="font-size:9.5px;margin-top:4px">Wie sich die heutige Aufteilung in vergangenen Krisen entwickelt hätte (ohne Umschichtung). Keine Prognose.</p>`;
+  return [mk("Ihre Aufteilung im Vergleich zum Modellportfolio", tab), mk("Laufende Kosten", kosten), mk("Stresstest – historische Krisen", stress)];
+}
 V.DEP = async () => {
-  await Promise.all(["etfs","holdings","universe","fonds","zertifikate","anleihen","bonds"].map(k=>lazy(k)));
+  await Promise.all(["etfs","holdings","universe","fonds","zertifikate","anleihen","bonds","allokation"].map(k=>lazy(k)));
   const A=depAnalyse();
   const katOpts=r=>`<select data-kat="${r._i}" style="max-width:170px"><option value="">Kategorie …</option>${Object.keys(DEP_KAT).map(k=>`<option${r.kat===k?" selected":""}>${k}</option>`).join("")}</select>`;
   const posTbl = depRows.length ? `<div class="scroll"><table><thead><tr><th class="l">ISIN</th><th class="l">Bezeichnung</th><th>${depScen?"Vorher €":depNeu?(depNeu.mode==="pct"?"Anteil %":"Betrag €"):"Betrag €"}</th>${depScen?'<th>Nachher €</th>':""}<th class="l">Erkannt als</th><th class="l">Aktienanteil</th><th class="l">Kosten p.a.</th><th></th></tr></thead><tbody>
@@ -3626,8 +3653,8 @@ V.DEP = async () => {
       ${depNeu?"":`<button class="info" id="depScen" style="padding:6px 12px;font-size:12.5px;${depScen?"color:var(--amber);border-color:var(--amber)":""}">${depScen?"Simulation beenden":"⇄ Umschichtung simulieren"}</button>`}
       <button class="info" id="depNeuBtn" style="padding:6px 12px;font-size:12.5px;${depNeu?"color:var(--amber);border-color:var(--amber)":""}">${depNeu?"Neues Depot beenden":"＋ Neues Depot"}</button>
       <button class="info" id="depPrint" style="padding:6px 12px;font-size:12.5px">Drucken / PDF</button>
-      <button class="info" id="depKunde" style="padding:6px 12px;font-size:12.5px" title="Helle Kundenversion mit Hinweisen nach WAG 2018">📄 Kunden-PDF</button>
-      <input id="depKname" placeholder="Name für den Ausdruck (optional)" style="width:200px;font-size:12px" title="Wird nur für den Ausdruck verwendet und nirgends gespeichert">
+      <button class="info" id="depKunde" style="padding:6px 12px;font-size:12.5px" title="Kundenbericht fürs Jahresgespräch: Positionen, Aufteilung im Vergleich zum Modellportfolio, Kosten, Stresstest, Auswertungen – helle Version mit Hinweisen nach WAG 2018">📄 Kundenbericht (PDF)</button>
+      <input id="depKname" placeholder="Name für den Ausdruck (optional)" style="width:200px;font-size:12px" title="Wird nur für den Ausdruck verwendet und nirgends gespeichert"><label style="font-size:12px" title="Die Protokolltexte (MiFID-Dokumentation bzw. Beratungsprotokoll) an den Kundenbericht anhängen"><input type="checkbox" id="depKprot"> Protokoll anhängen</label>
       <span class="dim" id="depMsg" style="font-size:12px">${esc(depMsg)}</span></div>
     <div id="depPaste" style="display:none;margin-bottom:8px"><textarea id="depTxt" rows="6" style="width:100%;font-family:var(--mono);font-size:12px" placeholder="Je Zeile ISIN und Betrag, z. B. aus Excel kopiert:&#10;IE00B4L5Y983;25000&#10;AT0000859517 Raiffeisen-Nachhaltigkeit-Mix 18.450,00"></textarea><button class="info" id="depParse" style="margin-top:6px;padding:5px 12px">Übernehmen</button></div>
     ${depNeu?(()=>{ const sum=depRows.reduce((a,r)=>a+(r.amt||0),0), sp=depNeu.total?sum/depNeu.total*100:0, off=depNeu.total-sum;
@@ -3698,7 +3725,7 @@ V.DEP.after = el => {
         const cg=document.createElement("colgroup"); ws.forEach(w=>{ const c=document.createElement("col"); c.style.width=(w/tot*100).toFixed(1)+"%"; cg.appendChild(c); }); t.prepend(cg); }
       b.appendChild(cl); wrap.appendChild(b); }
     const st=[D.etfs&&D.etfs.updated, D.fonds&&D.fonds.updated].filter(Boolean).map(x=>new Date(x)).sort((a,b)=>b-a)[0];
-    printSheet(nm?`Depotauswertung – ${nm}`:"Depotauswertung", [wrap, el.querySelector("#depCmp"), ...[...el.querySelectorAll("#depBt .panel, #depPerf .panel, #depRes .panel, #depGuete .panel, #depFb .panel, #depRes ~ .grid .panel")]],
+    printSheet(nm?`Depotauswertung – ${nm}`:"Depotauswertung", [wrap, ...safeNodes(()=>depReportNodes(depScen?depScenRows():depRows)), el.querySelector("#depCmp"), ...((el.querySelector("#depKprot")||{}).checked?[...el.querySelectorAll("#depDoc .panel, #depNeuDoc .panel")]:[]), ...[...el.querySelectorAll("#depBt .panel, #depPerf .panel, #depRes .panel, #depGuete .panel, #depFb .panel, #depRes ~ .grid .panel")]],
       {kunde:true, sub:depScen?"Bestandsauswertung mit Umschichtungsvariante":"Bestandsauswertung", datenstand:st?st.toLocaleDateString("de-AT"):undefined}); };
   el.querySelectorAll("[data-del]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const k=+a.dataset.del; depRows.splice(k,1);
     if(depScen){ const m={}; Object.entries(depScen.amt).forEach(([i,v])=>{ i=+i; if(i<k) m[i]=v; else if(i>k) m[i-1]=v; }); depScen.amt=m; } render(); });
