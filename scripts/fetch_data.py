@@ -2415,29 +2415,35 @@ def merge_dual_listings(rows: list[dict]):
     by = {}
     for r in rows:
         k = name_key(r.get("n"))
-        if k and len(k) > 3:
+        if k and len(k) >= 3:  # auch kurze Namen (ABB), abgesichert über den Marktwert
             by.setdefault(k, []).append(r)
     n_pairs = 0
     for k, grp in by.items():
-        home = [r for r in grp if "." in r["s"] and not r["s"].startswith("^")]
-        us = [r for r in grp if "." not in r["s"] and not r["s"].startswith("^")]
-        if len(home) != 1 or len(us) != 1:
-            continue  # nur eindeutige Paare (keine Aktiengattungen wie GOOG/GOOGL)
-        h, a = home[0], us[0]
-        if h.get("mcap") and a.get("mcap") and not 0.7 < h["mcap"] / a["mcap"] < 1.4:
+        grp = [r for r in grp if not r["s"].startswith("^") and not r.get("alias")]
+        us = [r for r in grp if "." not in r["s"]]
+        if len(grp) < 2 or len(us) > 1:
+            continue  # mehrere US-Kürzel = Aktiengattungen (GOOG/GOOGL) – nicht zusammenlegen
+        ref = max((r.get("mcap") or 0) for r in grp)
+        if ref and any(r.get("mcap") and not 0.7 < ref / r["mcap"] < 1.4 for r in grp):
             continue  # Marktwert passt nicht – wohl verschiedene Unternehmen
-        nh, na = h.get("nan") or 0, a.get("nan") or 0
-        parts = [(x.get("up"), x.get("nan") or 0) for x in (h, a) if x.get("up") is not None and (x.get("nan") or 0) > 0]
-        h["dual"] = {"s": a["s"], "up": a.get("up"), "nan": na, "rating": a.get("rating"), "up_heim": h.get("up"), "nan_heim": nh}
+        # Hauptzeile: Notierung mit den meisten Analysten (meist die Heimatbörse), bei Gleichstand eine Nicht-US-Notierung
+        grp.sort(key=lambda r: (-(r.get("nan") or 0), "." not in r["s"]))
+        h, others = grp[0], grp[1:]
+        nh = h.get("nan") or 0
+        parts = [(x.get("up"), x.get("nan") or 0) for x in grp if x.get("up") is not None and (x.get("nan") or 0) > 0]
+        h["dual"] = {"s": others[0]["s"], "up": others[0].get("up"), "nan": others[0].get("nan") or 0, "rating": others[0].get("rating"),
+                     "up_heim": h.get("up"), "nan_heim": nh, "alle": [[x["s"], x.get("up"), x.get("nan") or 0, x.get("rating")] for x in others]}
         if parts and sum(n for _, n in parts):
             h["up"] = rnd(sum(u * n for u, n in parts) / sum(n for _, n in parts), 1)
-        rm = [(x.get("rmean"), x.get("nan") or 0) for x in (h, a) if x.get("rmean") and (x.get("nan") or 0) > 0]
+        rm = [(x.get("rmean"), x.get("nan") or 0) for x in grp if x.get("rmean") and (x.get("nan") or 0) > 0]
         if rm:
             h["rmean"] = rnd(sum(m * n for m, n in rm) / sum(n for _, n in rm), 2)
             h["rating"] = "strong_buy" if h["rmean"] <= 1.5 else "buy" if h["rmean"] <= 2.5 else "hold" if h["rmean"] <= 3.5 else "underperform" if h["rmean"] <= 4.5 else "sell"
-        h["nan"] = nh + na if (nh or na) else None
-        h["upsrc"] = f"{h.get('upsrc') or 'Y'}+{a['s']}"
-        a["alias"] = h["s"]
+        tot_n = sum((x.get("nan") or 0) for x in grp)
+        h["nan"] = tot_n or None
+        h["upsrc"] = f"{h.get('upsrc') or 'Y'}+" + "+".join(x["s"] for x in others)
+        for x in others:
+            x["alias"] = h["s"]
         n_pairs += 1
     if n_pairs:
         log(f"  Doppelnotierungen zusammengefasst: {n_pairs}")
