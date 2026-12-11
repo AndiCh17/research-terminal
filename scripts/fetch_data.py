@@ -972,13 +972,37 @@ def fred_series(sid: str, start="2000-01-01") -> pd.Series:
     return pd.Series(df["v"].values, index=pd.to_datetime(df["date"]))
 
 
+_ECB_CACHE: dict | None = None
+
+
 def ecb_series(key: str, start="2000-01") -> pd.Series:
+    """EZB-Datenportal mit bis zu 3 Versuchen; fällt das Portal aus (z. B. HTTP 503), wird die zuletzt geladene Reihe verwendet."""
+    global _ECB_CACHE
+    if _ECB_CACHE is None:
+        _ECB_CACHE = load(DATA / "ecb_cache.json") or {}
     flow, k = key.split("/", 1)
     url = f"https://data-api.ecb.europa.eu/service/data/{flow}/{k}?format=csvdata&startPeriod={start}"
-    df = pd.read_csv(io.StringIO(HTTP.get(url, timeout=30).text))
-    s = pd.Series(pd.to_numeric(df["OBS_VALUE"], errors="coerce").values,
-                  index=pd.to_datetime(df["TIME_PERIOD"].astype(str), errors="coerce")).dropna()
-    return s[s.index.notna()].sort_index()
+    err = None
+    for i in range(3):
+        try:
+            r = HTTP.get(url, timeout=30)
+            if r.status_code == 200 and "OBS_VALUE" in r.text[:2000]:
+                df = pd.read_csv(io.StringIO(r.text))
+                s = pd.Series(pd.to_numeric(df["OBS_VALUE"], errors="coerce").values,
+                              index=pd.to_datetime(df["TIME_PERIOD"].astype(str), errors="coerce")).dropna()
+                s = s[s.index.notna()].sort_index()
+                _ECB_CACHE[f"{key}|{start}"] = {"d": [x.strftime("%Y-%m-%d") for x in s.index], "v": [float(x) for x in s.values], "t": NOW.isoformat()}
+                save(DATA / "ecb_cache.json", _ECB_CACHE, quiet=True)
+                return s
+            err = f"HTTP {r.status_code}"
+        except Exception as ex:
+            err = str(ex)
+        time.sleep(3 * (i + 1))
+    c = _ECB_CACHE.get(f"{key}|{start}")
+    if c and c.get("d"):
+        log(f"  EZB {key}: Portal nicht erreichbar ({err}) – letzte Daten vom {c['t'][:10]} verwendet")
+        return pd.Series(c["v"], index=pd.to_datetime(c["d"]))
+    raise RuntimeError(f"EZB-Portal nicht erreichbar ({err})")
 
 
 def eurostat_series(indic: str, geo: str) -> pd.Series:
@@ -1356,7 +1380,7 @@ def build_certificates():
                 seitw = rnd(((1 + g / 100) ** (1 / max(t, 0.25)) - 1) * 100, 2)
         out.append({**r, "basis": d.get("Basiswert"), "seitw": seitw, "land": d.get("Land / Region Basiswert"), "klasse": kl,
                     "schutz": num(d.get("Kapitalschutzbetrag")), "kupon": num(d.get("Fixer Zinssatz jährlich")),
-                    "barriere": d.get("Barriere"), "abst": num(d.get("Abstand zur Barriere")), "verletzt": d.get("Barriere verletzt"),
+                    "barriere": d.get("Barriere"), "abst": num(d.get("Abstand zur Barriere")), "abst_bp": num(d.get("Abstand zum Basispreis")), "verletzt": d.get("Barriere verletzt"),
                     "cap": d.get("Cap"), "beob": d.get("Beobachtung Barriere"), "rueck": d.get("Rückzahlungsart"),
                     "eusipa": d.get("Wertpapier-Typ (Eusipa-Nr.)"), "markt": d.get("Geeignete Markterwartung"),
                     "maxp": maxp, "maxr": maxr, "bonusmin": bonus_min,
@@ -1987,7 +2011,16 @@ def parse_rcm_factsheet(pdf: bytes) -> dict:
                 return num(m.group(1))
         return None
     st = re.search(r"Stichtag\s+(\d\d\.\d\d\.\d{4})", t)
+    top, top_art = [], None
+    m = re.search(r"10 größte (Aktien|Anleihe|Fonds)\w*positionen[^\n]*\n(.*?)(?:\n\s*\n\s*\n|Tranchendaten|Struktur nach|$)", t, re.S)
+    if m:
+        top_art = {"Aktien": "aktie", "Anleihe": "anleihe", "Fonds": "fonds"}[m.group(1)]
+        for ln in m.group(2).split("\n"):
+            mm = re.match(r"\s*(\S.*?\S)\s{2,}(\d{1,2},\d{2})\s*$", ln) or re.match(r"\s*(\S.*?[A-Za-z].*?)\s+(\d{1,2},\d{2})\s*$", ln)
+            if mm and len(top) < 10:
+                top.append([mm.group(1).strip(), num(mm.group(2))])
     return {k: v for k, v in {
+        "top10": top or None, "top_art": top_art if top else None,
         "y": g(r"Ø\s*Rendite[^\n\d]{0,60}?\(%\)\s*(-?\d+,\d+)"),
         "d": g(r"Ø\s*(?:modifizierte\s*)?Duration[^\n\d]{0,40}?\(Jahre\)\s*(-?\d+,\d+)"),
         "kupon": g(r"Ø\s*Kupon\s*\(%\)\s*(-?\d+,\d+)"),
@@ -2064,10 +2097,13 @@ def rcm_factsheets(fonds: list[dict]) -> dict:
     """Kennzahlen der Raiffeisen-Anleihen- und Mischfonds aus den öffentlichen Factsheet-Kopien (finanzfluss.de, Original der KAG):
     je Fonds die Tranche mit dem jüngsten Stichtag; wöchentlich geprüft."""
     cache = load(DATA / "rcm_factsheets.json") or {}
+    reps_ = load(DATA / "fund_reports.json") or {}
     left = 220 if MODE == "nightly" else 90
     for f in fonds:
-        if "Raiffeisen" not in (f.get("kag") or "") or f.get("kat") not in ("Anleihen", "Misch", "Geldmarkt") or not f.get("isins"):
+        if "Raiffeisen" not in (f.get("kag") or "") or not f.get("isins"):
             continue
+        if f.get("kat") not in ("Anleihen", "Misch", "Geldmarkt") and (reps_.get(f["name"]) or {}).get("items"):
+            continue  # Aktienfonds mit Bericht brauchen das Factsheet nicht (nur Top 10 als Ersatz für fehlende Berichte)
         c = cache.get(f["name"]) or {}
         if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).days < 7:
             continue
@@ -2089,7 +2125,7 @@ def rcm_factsheets(fonds: list[dict]) -> dict:
                 kz = parse_rcm_factsheet(r.content)
             except Exception:
                 continue
-            if kz.get("stand") and (kz.get("y") is not None or kz.get("d") is not None):
+            if kz.get("stand") and (kz.get("y") is not None or kz.get("d") is not None or kz.get("top10")):
                 key = lambda k: datetime.strptime(k["stand"], "%d.%m.%Y")  # noqa: E731
                 if not best or key(kz) > key(best):
                     best = {**kz, "isin": isin, "url": FS_COPY.format(sub="hippoverse", isin=isin)}
@@ -2327,6 +2363,8 @@ def build_funds():
             n_fee += 1
     save(DATA / "tt_nav.json", ttn, quiet=True)
     cat["updated"] = NOW.isoformat()
+    for f in fonds:  # seit über 60 Tagen kein Rücknahmepreis: wohl fällig bzw. geschlossen – in Listen ausblenden
+        f["inaktiv"] = bool(f.get("pxd") and (NOW.date() - datetime.fromisoformat(f["pxd"]).date()).days > 60)
     save(DATA / "fonds.json", cat)
     log(f"Fonds: {len(fonds)}, mit NAV {n_px} (davon mit KEPLER-Produktblatt {n_kep}), über Gewinn/TeleTrader {n_tt}, mit Verwaltungsgebühr {n_fee}")
 
@@ -2745,7 +2783,7 @@ def build_holdings(uni_rows: list[dict], fund: dict):
     xrows = safe(lambda: extra_rows(extra, {r["s"] for r in uni_rows}), [], "Zusatztitel") or []
     log(f"  ISIN-Zuordnung Aktien: {len(isin_map)}")
     save(DATA / "holdings.json", {"updated": NOW.isoformat(), "bySymbol": by_sym, "top": tops, "meta": meta, "isin": isin_map,
-                                  "extra": xrows, "ov": safe(ov_maps, {}, "Überschneidungs-Bestände") or {}, "uni_add": sorted(_YH_SYMS), "v": 12, "berichte": sum(1 for k in meta if k.startswith("F:"))})
+                                  "extra": xrows, "ov": safe(ov_maps, {}, "Überschneidungs-Bestände") or {}, "uni_add": sorted(_YH_SYMS), "v": 13, "berichte": sum(1 for k in meta if k.startswith("F:"))})
 
 
 # ----------------------------------------------------------------- Fondsberichte & Factsheets (echte Bestände)
@@ -2870,10 +2908,29 @@ def parse_fees(txt: str) -> dict:
     return out
 
 
+def fund_kind_by_name(nm: str) -> str | None:
+    """Art eines Zielfonds aus dem Namen: 'aktie', 'anleihe', 'sonst' (Rohstoffe) oder None (unklar)."""
+    n = nm.upper()
+    if re.search(r"COMMODIT|ROHSTOFF|CMCI|ENERGY & METALS|PRECIOUS|GOLD\b|EDELMETALL", n):
+        return "sonst"
+    if re.search(r"BOND|GOVT|GOVERNMENT|TREASUR|\bCORP|AGGREGATE|ANLEIHE|RENTEN|\bRENT\b|HIGH YIELD|CREDIT|DEBT|MONEY|GELDMARKT|INFLATION|FIXED INCOME|SHORT DURATION", n):
+        return "anleihe"
+    if re.search(r"BALANCED|MULTI.?ASSET|\bMIX\b|ALLOCATION|ABSOLUTE RETURN|FLEXIB|TOTAL RETURN|\bINCOME\b|DEFENSIV|AUSGEWOGEN|DYNAMISCH|OPPORTUNIT(Y|IES) (FUND|II)", n):
+        return None  # Misch- und Absolute-Return-Fonds: Aufteilung unbekannt
+    if re.search(r"EQUIT|AKTIE|MSCI|S&P|STOXX|NASDAQ|\bDAX\b|NIKKEI|TOPIX|LARGE CAP|SMALL CAP|MID CAP|BEST STYLES|GLOBAL STARS|STRATEGIC VALUE|QEP GLOBAL CORE|RESEARCH ENHANCED|"
+                 r"EMERGING MARKETS|JAPAN|PACIFIC|EUROPE|\bUSA?\b|WORLD|VALUE FACTOR|DIVIDEND", n):
+        return "aktie"
+    return None
+
+
 def pos_kind(it: dict) -> str:
     g = it.get("grp") or ""
     if re.search(r"-WT\b|\bWARRANT|\bCW \d|Optionsschein", it.get("name") or "", re.I):
         return "sonst"  # Optionsscheine (z. B. aus Kapitalmaßnahmen) – weder Aktie noch Anleihe
+    if re.search(r"commodit|Rohstoff|Edelmetall", g, re.I):
+        return "sonst"  # ETCs (z. B. „Exchange-traded-commodities“) – keine Anleihen
+    if re.search(r"Future|Termingesch|Devisentermin|Swap|Optionen|Derivat", g, re.I):
+        return "sonst"  # Derivate: kein Bestand im eigentlichen Sinn
     if re.search(r"zertifikat|fonds|ETF|Investmentanteil|fund|investment certificate", g, re.I):
         return "fonds"
     if re.search(r"Aktie|ADR|GDR|REIT|Partizipation|Participation|P-Note|Genuss|Equit|Share", g, re.I):  # Participation notes = aktiengebundene Papiere (z. B. Indien) – keine Anleihen
@@ -3906,6 +3963,11 @@ def add_report_holdings(cfg: dict, keys: dict, first: dict, by_sym: dict, tops: 
                             p[1] += w * sc * it["w"] / 100
                         art["aktie"] += it["w"]
                         art["fonds"] -= it["w"]
+                    else:  # Fonds ohne bekannte Positionen: Art aus dem Namen (Aktienquote stimmt, Einzeltitel bleiben offen)
+                        fk = fund_kind_by_name(it.get("name") or "")
+                        if fk:
+                            art[fk] += it["w"]
+                            art["fonds"] -= it["w"]
         return pos, art
 
     nf = 0
@@ -4868,7 +4930,7 @@ def main():
     _need = {e["isin"] for e in json.loads((ROOT / "manual" / "etfs.json").read_text(encoding="utf-8")).get("etfs", []) if e.get("holdings")}
     _manual = {f.stem for f in (ROOT / "manual" / "bestaende").glob("*.*") if not f.name.startswith(".")} if (ROOT / "manual" / "bestaende").exists() else set()
     _man_new = any((_h.get("meta", {}).get(i) or {}).get("art") != "liste" for i in _manual)  # neue heruntergeladene Bestandsliste
-    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 12 or not _need <= set(_h.get("meta", {})) or _man_new:
+    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 13 or not _need <= set(_h.get("meta", {})) or _man_new:
         safe(lambda: build_holdings(uni_list, fund), None, "ETF-Positionen")
         safe(build_funds, None, "Fonds (Gebühren aus neuen Berichten)")
 
@@ -4964,6 +5026,9 @@ def quality_check() -> dict:
         if f.get("isins") and not f.get("px"):
             add("Fonds", n_, "kein Rücknahmepreis (weder Yahoo noch Produktblatt)")
         a_ = age_days(f.get("pxd")) if f.get("pxd") else None
+        if f.get("inaktiv"):
+            add("Fonds", n_, f"seit {f['pxd']} kein Rücknahmepreis – wohl fällig bzw. geschlossen, in Listen ausgeblendet", "info")
+            continue
         if a_ is not None and a_ > 7:
             add("Fonds", n_, f"letzter Rücknahmepreis vom {f['pxd']} – älter als eine Woche")
         if f.get("nav_isin") and f.get("nav_rt") is False and f.get("kag") != "KEPLER-FONDS KAG":
@@ -4971,7 +5036,10 @@ def quality_check() -> dict:
         if f.get("nav_thes") is False:
             add("Fonds", n_, "Kursreihe einer ausschüttenden Tranche (keine thesaurierende bei Yahoo)", "info")
         if not m_:
-            add("Fonds", n_, "kein Halbjahres-/Rechenschaftsbericht", "info" if not f.get("isins") else "warn")
+            if (f.get("fs") or {}).get("top10"):
+                add("Fonds", n_, f"kein Halbjahres-/Rechenschaftsbericht – Top 10 laut Factsheet per {f['fs'].get('stand')}", "info")
+            else:
+                add("Fonds", n_, "kein Halbjahres-/Rechenschaftsbericht", "info" if not f.get("isins") else "warn")
         else:
             a_ = age_days(m_.get("stichtag"))
             if a_ is not None and a_ > 300:
@@ -4998,8 +5066,8 @@ def quality_check() -> dict:
                 add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – auf wenige Wochen bis zum nächsten Bewertungstag hochgerechnet", "info")
             elif z.get("seitw") is not None:
                 add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % nur bei Anstieg bis zum Cap – Seitwärtsrendite {z['seitw']} % p.a.", "info")
-            elif str(z.get("verletzt") or "").lower().startswith("ja") or (z.get("brief") or 100) < 75 or (z.get("abst") is not None and z["abst"] < 0):
-                add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – Kurs {z.get('brief')} %, Basiswert deutlich gefallen; nur bei Erholung erreichbar", "info")
+            elif str(z.get("verletzt") or "").lower().startswith("ja") or (z.get("brief") or 100) < 75 or (z.get("abst") is not None and z["abst"] < 0) or (z.get("abst_bp") is not None and z["abst_bp"] < 0):
+                add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – Kurs {z.get('brief')} %, Basiswert unter Basispreis bzw. Barriere ({z.get('abst_bp') if z.get('abst_bp') is not None else z.get('abst')} %); nur bei Erholung erreichbar", "info")
             elif z["maxp"] < 0:
                 add("Zertifikat", n_, f"max. Rendite p.a. {z['maxp']} % – Kurs über dem maximalen Rückzahlungsbetrag", "info")
             else:
