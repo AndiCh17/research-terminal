@@ -2105,7 +2105,7 @@ def rcm_factsheets(fonds: list[dict]) -> dict:
         if f.get("kat") not in ("Anleihen", "Misch", "Geldmarkt") and (reps_.get(f["name"]) or {}).get("items"):
             continue  # Aktienfonds mit Bericht brauchen das Factsheet nicht (nur Top 10 als Ersatz für fehlende Berichte)
         c = cache.get(f["name"]) or {}
-        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).days < 7:
+        if c.get("checked") and c.get("fv") == 2 and (NOW - datetime.fromisoformat(c["checked"])).days < 7:
             continue
         if left <= 0:
             break
@@ -2132,7 +2132,7 @@ def rcm_factsheets(fonds: list[dict]) -> dict:
                 if (NOW.replace(tzinfo=None) - key(kz)).days < 45:
                     break  # aktuell genug
             time.sleep(0.3)
-        cache[f["name"]] = {**(best or {k: v for k, v in c.items() if k != "checked"}), "checked": NOW.isoformat()}
+        cache[f["name"]] = {**(best or {k: v for k, v in c.items() if k != "checked"}), "checked": NOW.isoformat(), "fv": 2}  # fv 2: mit Top 10
     save(DATA / "rcm_factsheets.json", cache, quiet=True)
     log(f"  Raiffeisen-Factsheets: {sum(1 for v in cache.values() if v.get('stand'))} Fonds mit Kennzahlen")
     return cache
