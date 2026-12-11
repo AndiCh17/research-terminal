@@ -2745,7 +2745,7 @@ def build_holdings(uni_rows: list[dict], fund: dict):
     xrows = safe(lambda: extra_rows(extra, {r["s"] for r in uni_rows}), [], "Zusatztitel") or []
     log(f"  ISIN-Zuordnung Aktien: {len(isin_map)}")
     save(DATA / "holdings.json", {"updated": NOW.isoformat(), "bySymbol": by_sym, "top": tops, "meta": meta, "isin": isin_map,
-                                  "extra": xrows, "ov": safe(ov_maps, {}, "Überschneidungs-Bestände") or {}, "uni_add": sorted(_YH_SYMS), "v": 11, "berichte": sum(1 for k in meta if k.startswith("F:"))})
+                                  "extra": xrows, "ov": safe(ov_maps, {}, "Überschneidungs-Bestände") or {}, "uni_add": sorted(_YH_SYMS), "v": 12, "berichte": sum(1 for k in meta if k.startswith("F:"))})
 
 
 # ----------------------------------------------------------------- Fondsberichte & Factsheets (echte Bestände)
@@ -3163,11 +3163,11 @@ def kepler_report_links(fonds: list[dict], reps: dict) -> dict[str, list[str]]:
         c = cache.get(f["name"]) or {}
         if cur.get("stichtag") and (NOW.replace(tzinfo=None) - d_(cur["stichtag"])).days < 213:
             continue
-        if c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).total_seconds() < 20 * 3600:  # täglich: Fondspreise
+        if cur.get("items") and c.get("checked") and (NOW - datetime.fromisoformat(c["checked"])).total_seconds() < 20 * 3600:
             continue
         if left[0] <= 0:
             break
-        since = c.get("d") or ""
+        since = (c.get("d") or "") if cur.get("items") else ""  # ohne gültigen Bestand alle Monatsenden neu prüfen
         hit = None
         for d in month_ends(14):  # JJJJMMTT, neueste zuerst -> erster Treffer ist der aktuellste Bericht
             if d <= since or left[0] <= 0:
@@ -3198,6 +3198,15 @@ def load_fund_reports() -> dict:
     from concurrent.futures import ThreadPoolExecutor
     fonds = fonds_catalog()[1]
     cache = load(DATA / "fund_reports.json") or {}
+    for n_, v_ in list(cache.items()):  # unplausible Bestände (Summe weit über 100 %, z. B. alte Käufe/Verkäufe-Liste) verwerfen und neu lesen
+        sw = sum(float(it.get("w") or 0) for it in v_.get("items") or [])
+        if sw > 130:
+            log(f"  Bericht {n_}: Summe der Gewichte {sw:.0f} % – wird neu gelesen")
+            pc_ = load(DATA / "report_pdfs.json") or {}
+            if v_.get("url") in pc_:
+                del pc_[v_["url"]]
+                save(DATA / "report_pdfs.json", pc_, quiet=True)
+            del cache[n_]
     todo = [f for f in fonds if f.get("isins") and f.get("kag") not in ("KEPLER-FONDS KAG", "Flossbach von Storch")]  # Raiffeisen KAG und andere deutsche/österr. KAGs (avl)
 
     def one(f):
@@ -4859,7 +4868,7 @@ def main():
     _need = {e["isin"] for e in json.loads((ROOT / "manual" / "etfs.json").read_text(encoding="utf-8")).get("etfs", []) if e.get("holdings")}
     _manual = {f.stem for f in (ROOT / "manual" / "bestaende").glob("*.*") if not f.name.startswith(".")} if (ROOT / "manual" / "bestaende").exists() else set()
     _man_new = any((_h.get("meta", {}).get(i) or {}).get("art") != "liste" for i in _manual)  # neue heruntergeladene Bestandsliste
-    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 11 or not _need <= set(_h.get("meta", {})) or _man_new:
+    if MODE == "nightly" or "meta" not in _h or "isin" not in _h or _h.get("v") != 12 or not _need <= set(_h.get("meta", {})) or _man_new:
         safe(lambda: build_holdings(uni_list, fund), None, "ETF-Positionen")
         safe(build_funds, None, "Fonds (Gebühren aus neuen Berichten)")
 
