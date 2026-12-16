@@ -3601,9 +3601,9 @@ function depReportNodes(rows){
     <tr><td class="l">entspricht rund</td><td>${kostN?E(kost)+" pro Jahr":"–"}</td></tr></tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">Laufende Kosten laut Fondsbericht bzw. Anbieter (ETF: TER), für ${fmt(kostN/tot*100,0)} % des Depots bekannt; Einzeltitel ohne laufende Kosten. Depotgebühr und Transaktionskosten nicht enthalten.</p>`;
   const sc=akScen(ist9.pct,A), scP=akScen(pfTo9(near.w),A);
-  const stress=`<table class="fit"><thead><tr><th class="l">Szenario</th><th>Ihr Depot</th><th>${near.label}</th><th>in € (Ihr Depot)</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${scP[i]&&scP[i].v!=null?pct(scP[i].v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
+  const stress=`<table class="fit"><thead><tr><th class="l">Szenario</th><th>Ihr Depot</th><th>in €</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">Wie sich die heutige Aufteilung in vergangenen Krisen entwickelt hätte (ohne Umschichtung). Keine Prognose.</p>`;
-  return [mk("Ihre Aufteilung im Vergleich zum Modellportfolio", tab), mk("Laufende Kosten", kosten), mk("Stresstest – historische Krisen", stress)];
+  return [mk("Laufende Kosten", kosten), mk("Stresstest – historische Krisen", stress)];
 }
 V.DEP = async () => {
   await Promise.all(["etfs","holdings","universe","fonds","zertifikate","anleihen","bonds","allokation"].map(k=>lazy(k)));
@@ -3657,7 +3657,7 @@ V.DEP = async () => {
       ${depNeu?"":`<button class="info" id="depScen" style="padding:6px 12px;font-size:12.5px;${depScen?"color:var(--amber);border-color:var(--amber)":""}">${depScen?"Simulation beenden":"⇄ Umschichtung simulieren"}</button>`}
       <button class="info" id="depNeuBtn" style="padding:6px 12px;font-size:12.5px;${depNeu?"color:var(--amber);border-color:var(--amber)":""}">${depNeu?"Neues Depot beenden":"＋ Neues Depot"}</button>
       <button class="info" id="depPrint" style="padding:6px 12px;font-size:12.5px">Drucken / PDF</button>
-      <button class="info" id="depKunde" style="padding:6px 12px;font-size:12.5px" title="Kundenbericht fürs Jahresgespräch: Positionen, Aufteilung im Vergleich zum Modellportfolio, Kosten, Stresstest, Auswertungen – helle Version mit Hinweisen nach WAG 2018">📄 Kundenbericht (PDF)</button>
+      <button class="info" id="depKunde" style="padding:6px 12px;font-size:12.5px" title="Kundenbericht fürs Jahresgespräch: Positionen, Kosten, Stresstest, Auswertungen – helle Version mit Hinweisen nach WAG 2018">📄 Kundenbericht (PDF)</button>
       <input id="depKname" placeholder="Name für den Ausdruck (optional)" style="width:200px;font-size:12px" title="Wird nur für den Ausdruck verwendet und nirgends gespeichert"><label style="font-size:12px" title="Die Protokolltexte (MiFID-Dokumentation bzw. Beratungsprotokoll) an den Kundenbericht anhängen"><input type="checkbox" id="depKprot"> Protokoll anhängen</label>
       <span class="dim" id="depMsg" style="font-size:12px">${esc(depMsg)}</span></div>
     <div id="depPaste" style="display:none;margin-bottom:8px"><textarea id="depTxt" rows="6" style="width:100%;font-family:var(--mono);font-size:12px" placeholder="Je Zeile ISIN und Betrag, z. B. aus Excel kopiert:&#10;IE00B4L5Y983;25000&#10;AT0000859517 Raiffeisen-Nachhaltigkeit-Mix 18.450,00"></textarea><button class="info" id="depParse" style="margin-top:6px;padding:5px 12px">Übernehmen</button></div>
