@@ -237,6 +237,11 @@ tr.click:hover td{background:var(--hl)}
   #printBox td,#printBox th{padding:3px 6px;line-height:1.3}
   #printBox table{font-size:9.5px}
   #printBox table.deptbl{table-layout:fixed;width:100%}
+  #printBox table.ktbl{font-size:9px;line-height:1.35;border-collapse:collapse}
+  #printBox table.ktbl th{font-size:8.5px;font-weight:600;color:#5b6470;border-bottom:1px solid #1d232b;text-align:right;vertical-align:bottom}
+  #printBox table.ktbl th.l,#printBox table.ktbl td.l{text-align:left}
+  #printBox table.ktbl td{text-align:right;border-bottom:1px solid #e3e6ea;padding:4px 5px!important;font-variant-numeric:tabular-nums}
+  #printBox table.ktbl tr{break-inside:avoid}
   #printBox table.deptbl th,#printBox table.deptbl td{padding:4px 5px;vertical-align:top;font-size:9.5px;line-height:1.35}
   #printBox table.deptbl td:nth-child(2){word-break:normal;overflow-wrap:break-word}
   #printBox img{max-width:100%}
@@ -3596,14 +3601,43 @@ function depReportNodes(rows){
     <tr><td class="l">Schwankung (Volatilität p.a.)</td><td>${sI?fmt(sI.vola,1)+" %":"–"}</td><td>${sP?fmt(sP.vola,1)+" %":"–"}</td><td></td></tr>
     <tr><td class="l">größter Rückgang (historisch)</td><td>${sI?pct(sI.mdd,1):"–"}</td><td>${sP?pct(sP.mdd,1):"–"}</td><td></td></tr></tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">${near.label} ist das Modellportfolio, dessen Aufteilung Ihrem Depot am nächsten liegt. Kennzahlen aus Indexreihen je Anlageklasse seit ${sI&&sI.von?sI.von.slice(0,4):"–"} (Gesamtertrag in EUR, ohne Produktkosten).</p>`;
-  const kosten=`<table class="fit"><tbody><tr><td class="l">Depotwert</td><td>${E(tot)}</td></tr>
+  const kosten=`<table class="fit ktbl" style="width:70%"><colgroup><col style="width:65%"><col style="width:35%"></colgroup><tbody><tr><td class="l">Depotwert</td><td>${E(tot)}</td></tr>
     <tr><td class="l">Laufende Produktkosten p.a. (gewichtet)</td><td>${kostN?fmt(kost/kostN*100,2)+" %":"–"}</td></tr>
     <tr><td class="l">entspricht rund</td><td>${kostN?E(kost)+" pro Jahr":"–"}</td></tr></tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">Laufende Kosten laut Fondsbericht bzw. Anbieter (ETF: TER), für ${fmt(kostN/tot*100,0)} % des Depots bekannt; Einzeltitel ohne laufende Kosten. Depotgebühr und Transaktionskosten nicht enthalten.</p>`;
   const sc=akScen(ist9.pct,A), scP=akScen(pfTo9(near.w),A);
-  const stress=`<table class="fit"><thead><tr><th class="l">Szenario</th><th>Ihr Depot</th><th>in €</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
+  const stress=`<table class="fit ktbl" style="width:70%"><colgroup><col style="width:50%"><col style="width:25%"><col style="width:25%"></colgroup><thead><tr><th class="l">Szenario</th><th>Ihr Depot</th><th>in €</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">Wie sich die heutige Aufteilung in vergangenen Krisen entwickelt hätte (ohne Umschichtung). Keine Prognose.</p>`;
   return [mk("Laufende Kosten", kosten), mk("Stresstest – historische Krisen", stress)];
+}
+/* Positionstabelle für den Kundenbericht: eigene, schlanke Spalten statt der Eingabetabelle */
+function depKundeTable(){
+  const rows=depRows.filter(r=>r.isin||r.name||r.amt), rowsN=depScen?depScenRows():null;
+  const tot=rows.reduce((a,r)=>a+(r.amt||0),0), totN=rowsN?rowsN.reduce((a,r)=>a+(r.amt||0),0):0;
+  const E=v=>v!=null&&isFinite(v)?fmt(v,2):"–", art=R=>R.typ==="unbekannt"?"–":R.typ;
+  const nameCell=(r,R)=>`<b>${esc(R.label&&R.typ!=="unbekannt"?R.label:(r.name||r.isin||""))}</b><br><span style="color:#5b6470">${esc(r.isin||"")}${art(R)!=="–"?" · "+art(R):""}</span>`;
+  let body, head, cols;
+  if(depScen){
+    const keys=new Map(); rows.forEach((r,i)=>keys.set(r.isin||"#"+i,{r,a:r.amt||0,b:0})); rowsN.forEach((r,i)=>{ const k=r.isin||"n#"+i; const x=keys.get(k)||{r,a:0,b:0}; x.b+=r.amt||0; keys.set(k,x); });
+    cols=[38,14,14,14,10,10]; head=`<th class="l">Wertpapier</th><th>Vorher €</th><th>Nachher €</th><th>Veränderung €</th><th>Aktien</th><th>Kosten p.a.</th>`;
+    body=[...keys.values()].map(({r,a,b})=>{ const R=depResolve(r), c=depCost(R); return `<tr><td class="l">${nameCell(r,R)}</td><td>${a?E(a):"–"}</td><td>${b?E(b):"–"}</td><td>${Math.abs(b-a)<0.5?"–":(b>a?"+":"−")+fmt(Math.abs(b-a),2)}</td><td>${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}</td><td>${c!=null?fmt(c,2)+" %":"–"}</td></tr>`; }).join("")
+      +`<tr style="border-top:1.5px solid #1d232b"><td class="l"><b>Summe</b></td><td><b>${E(tot)}</b></td><td><b>${E(totN)}</b></td><td>${Math.abs(totN-tot)<0.5?"–":(totN>tot?"+":"−")+fmt(Math.abs(totN-tot),2)}</td><td></td><td></td></tr>`;
+  } else {
+    cols=[30,10,10,10,13,8,11,8]; head=`<th class="l">Wertpapier</th><th>Stück / Nominale</th><th>Kurs</th><th>Einstand</th><th>Kurswert €</th><th>Anteil</th><th>Gewinn / Verlust</th><th>Aktien · Kosten</th>`;
+    let gvT=0, gvN=0;
+    body=rows.map(r=>{ const R=depResolve(r), c=depCost(R), nom=r.unit==="NOM", P=v=>v?fmt(v,2)+(nom?" %":""):"–";
+      const stale=r.amt0!=null&&Math.abs((r.amt||0)-r.amt0)>0.5, gv=!stale&&r.gv!=null?r.gv:null; if(gv!=null){ gvT+=gv; gvN++; }
+      const gp=gv!=null&&r.einst&&r.kurs?(r.kurs/r.einst-1)*100:null;
+      return `<tr><td class="l">${nameCell(r,R)}</td><td>${r.qty?(nom?fmt(r.qty,0):fmt(r.qty,r.qty%1?3:0)):"–"}</td><td>${stale?"–":P(r.kurs)}${r.kd&&!stale?`<br><span style="color:#5b6470">${new Date(r.kd).toLocaleDateString("de-AT")}</span>`:""}</td><td>${P(r.einst)}</td>
+        <td><b>${E(r.amt)}</b>${r.stz?`<br><span style="color:#5b6470">+ ${fmt(r.stz,2)} Stückz.</span>`:""}</td><td>${tot?fmt((r.amt||0)/tot*100,1)+" %":"–"}</td>
+        <td style="color:${gv==null?"inherit":gv>=0?"#0f7b5f":"#c0352b"}">${gv==null?"–":(gv>=0?"+":"−")+fmt(Math.abs(gv),2)}${gp!=null?`<br>${gp>=0?"+":"−"}${fmt(Math.abs(gp),1)} %`:""}</td>
+        <td>${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}<br><span style="color:#5b6470">${c!=null?fmt(c,2)+" % p.a.":"–"}</span></td></tr>`; }).join("")
+      +`<tr style="border-top:1.5px solid #1d232b"><td class="l"><b>Summe</b></td><td></td><td></td><td></td><td><b>${E(tot)}</b></td><td>100 %</td><td style="color:${gvT>=0?"#0f7b5f":"#c0352b"}">${gvN?(gvT>=0?"+":"−")+fmt(Math.abs(gvT),2):"–"}</td><td></td></tr>`;
+  }
+  const d=document.createElement("div"); d.className="panel";
+  d.innerHTML=`<div class="ph"><h2>${depScen?"Positionen vorher / nachher":"Ihre Positionen"}</h2></div><div class="pb"><table class="fit ktbl"><colgroup>${cols.map(w=>`<col style="width:${w}%">`).join("")}</colgroup><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
+    <p style="font-size:8.5px;color:#5b6470;margin-top:4px">Kurse und Einstand laut Depotauszug; Anleihen und Zertifikate in % der Nominale. Aktien = Aktienanteil des Wertpapiers (bei Fonds laut letztem Bericht), Kosten = laufende Produktkosten p.a.</p></div>`;
+  return d;
 }
 V.DEP = async () => {
   await Promise.all(["etfs","holdings","universe","fonds","zertifikate","anleihen","bonds","allokation"].map(k=>lazy(k)));
@@ -3721,15 +3755,9 @@ V.DEP.after = el => {
     render(); setTimeout(()=>{ const nx=document.querySelector(`input[data-sf="amt"][data-j="${inp.dataset.j}"]`); if(m&&nx) nx.focus(); },0); });
   el.querySelectorAll("[data-sdel]").forEach(a=>a.onclick=e=>{ e.preventDefault(); depScen.add.splice(+a.dataset.sdel,1); render(); });
   el.querySelector("#depKunde").onclick=()=>{ const nm=el.querySelector("#depKname").value.trim();
-    const posP=el.querySelector(".panel"); const tbl=posP&&posP.querySelector(".scroll");
-    const wrap=document.createElement("div"); wrap.className="panel"; wrap.innerHTML=`<div class="ph"><h2>${depScen?"Positionen vorher / nachher":"Positionen"}</h2></div>`; if(tbl){ const b=document.createElement("div"); b.className="pb"; const cl=tbl.cloneNode(true); const t=cl.querySelector("table");
-      if(t){ // feste Spaltenbreiten für A4: Bezeichnung breit, Beträge schmal
-        const W={"ISIN":13,"Bezeichnung":27,"Vorher €":10,"Betrag €":11,"Nachher €":10,"Erkannt als":24,"Aktienanteil":11,"Kosten p.a.":7};
-        t.classList.add("deptbl"); const ths=[...t.querySelectorAll("thead th")]; const ws=ths.map(th=>W[th.textContent.trim()]||0); const tot=ws.reduce((a,x)=>a+x,0)||1;
-        const cg=document.createElement("colgroup"); ws.forEach(w=>{ const c=document.createElement("col"); c.style.width=(w/tot*100).toFixed(1)+"%"; cg.appendChild(c); }); t.prepend(cg); }
-      b.appendChild(cl); wrap.appendChild(b); }
+    const wrap=depKundeTable();
     const st=[D.etfs&&D.etfs.updated, D.fonds&&D.fonds.updated].filter(Boolean).map(x=>new Date(x)).sort((a,b)=>b-a)[0];
-    printSheet(nm?`Depotauswertung – ${nm}`:"Depotauswertung", [wrap, ...safeNodes(()=>depReportNodes(depScen?depScenRows():depRows)), el.querySelector("#depCmp"), ...((el.querySelector("#depKprot")||{}).checked?[...el.querySelectorAll("#depDoc .panel, #depNeuDoc .panel")]:[]), ...[...el.querySelectorAll("#depBt .panel, #depPerf .panel, #depRes .panel, #depGuete .panel, #depFb .panel, #depRes ~ .grid .panel")]],
+    printSheet(nm?`Depotauswertung – ${nm}`:"Depotauswertung", [wrap, ...safeNodes(()=>depReportNodes(depScen?depScenRows():depRows)), el.querySelector("#depCmp"), ...((el.querySelector("#depKprot")||{}).checked?[...el.querySelectorAll("#depDoc .panel, #depNeuDoc .panel")]:[]), ...[...el.querySelectorAll("#depBt .panel, #depPerf .panel, #depRes .panel, #depRes ~ .grid .panel")]],
       {kunde:true, sub:depScen?"Bestandsauswertung mit Umschichtungsvariante":"Bestandsauswertung", datenstand:st?st.toLocaleDateString("de-AT"):undefined}); };
   el.querySelectorAll("[data-del]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const k=+a.dataset.del; depRows.splice(k,1);
     if(depScen){ const m={}; Object.entries(depScen.amt).forEach(([i,v])=>{ i=+i; if(i<k) m[i]=v; else if(i>k) m[i-1]=v; }); depScen.amt=m; } render(); });
