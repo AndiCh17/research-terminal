@@ -1663,7 +1663,7 @@ const AK_PROF={
   wachstum:{label:"Wachstum", w:{geld:3,staat:8,corp:12,hy:7,eu:17,na:35,em:10,gold:5,sonst:3}},
   dynamisch:{label:"Dynamisch", w:{geld:2,staat:3,corp:5,hy:5,eu:20,na:45,em:15,gold:5,sonst:0}}
 };
-const AK_SCEN=[["Zinsschock 1994","1994-01","1994-12"],["Dotcom-Crash 2000–03","2000-03","2003-03"],["Finanzkrise 2008/09","2008-03","2009-02"],["Euro-Schuldenkrise 2011","2011-04","2011-09"],["Corona-Crash 2020","2020-01","2020-03"],["Zinswende 2022","2021-12","2022-09"]];
+const AK_SCEN=[["Zinsschock 1994","1993-10","1995-06"],["Dotcom-Crash 2000–03","2000-01","2003-12"],["Finanzkrise 2007–09","2007-05","2009-12"],["Euro-Schuldenkrise 2011","2011-02","2012-06"],["Corona-Crash 2020","2019-12","2020-12"],["Krisenjahr 2022","2021-09","2023-06"]];  // Suchfenster: größter Rückgang (Hoch → Tief) darin
 const AK_DUR={geld:0.2,staat:7,corp:4.5,hy:3.5,eu:0,na:0,em:0,gold:0,sonst:0};
 const AK_EQ20={geld:0,staat:1.5,corp:-1,hy:-7,eu:-20,na:-20,em:-20,gold:3,sonst:-15};
 const AK_EU=new Set(["Austria","Germany","France","Italy","Spain","Netherlands","Belgium","Switzerland","United Kingdom","Sweden","Norway","Denmark","Finland","Ireland","Portugal","Luxembourg","Jersey","Guernsey","Isle of Man","Iceland"]);
@@ -1692,11 +1692,23 @@ function akStats(pts, yrs){
   return {pa:(Math.pow(P[n][1]/P[0][1],12/n)-1)*100, vola, mdd:dd*100, w12:w12*100, cls:riskClass(vola), von:P[0][0], yrs:n/12};
 }
 function akScen(w, A){
-  return AK_SCEN.map(([l,a,b])=>{ let s=0, cov=0; AK.forEach(k=>{ if(!w[k]) return; const c=A.klassen[k]; const M=c&&new Map(c.s); if(M&&M.has(a)&&M.has(b)){ s+=w[k]/100*(M.get(b)/M.get(a)-1)*100; cov+=w[k]; } });
-    return {l, v:cov>=50?s*100/cov:null, cov, a, b}; })
+  // je Krise: größter Rückgang vom Hoch zum Tief innerhalb des Suchfensters (Monatsendwerte, Aufteilung zu Beginn ohne Umschichtung)
+  // und die Erholungsdauer bis zum alten Hoch (auch nach dem Fenster)
+  const ks=AK.filter(k=>w[k]>0&&A.klassen[k]), Ms=Object.fromEntries(ks.map(k=>[k,new Map(A.klassen[k].s)])), all=[...new Set(ks.flatMap(k=>A.klassen[k].s.map(x=>x[0])))].sort();
+  return AK_SCEN.map(([l,a,b])=>{
+    const mon=all.filter(m=>m>=a), w0={}; let cov=0;
+    const start=mon.find(m=>m<=b&&ks.some(k=>Ms[k].has(m))); if(!start) return {l, v:null, cov:0, a, b};
+    ks.forEach(k=>{ if(Ms[k].has(start)){ w0[k]=w[k]; cov+=w[k]; } }); if(cov<50) return {l, v:null, cov, a, b};
+    const val=m=>{ let v=0; for(const k in w0){ const x=Ms[k].get(m); if(x==null) return null; v+=w0[k]/cov*x/Ms[k].get(start); } return v; };
+    let pk=null, pkM=null, dd=0, ddPk=null, ddTr=null;
+    for(const m of mon){ if(m>b) break; const v=val(m); if(v==null) continue; if(pk==null||v>pk){ pk=v; pkM=m; } const d=v/pk-1; if(d<dd){ dd=d; ddPk=pkM; ddTr=m; } }
+    let erholt=null; if(ddTr){ const target=val(ddPk); for(const m of mon){ if(m<=ddTr) continue; const v=val(m); if(v!=null&&v>=target){ erholt=m; break; } } }
+    const mDiff=(x,y)=>(+y.slice(0,4)-+x.slice(0,4))*12+(+y.slice(5)-+x.slice(5));
+    return {l, v:dd*100, cov, a:ddPk||a, b:ddTr||b, von:ddPk, bis:ddTr, erholt, dauer:ddTr&&erholt?mDiff(ddTr,erholt):null}; })
    .concat([{l:"Zinsen +1 %-Punkt (sofort)", v:AK.reduce((a,k)=>a-(w[k]||0)/100*AK_DUR[k],0), cov:100, syn:true},
             {l:"Aktienmärkte −20 %", v:AK.reduce((a,k)=>a+(w[k]||0)/100*AK_EQ20[k],0), cov:100, syn:true}]);
 }
+const akScenTxt=s=>s.syn||!s.von?"":`${s.von.slice(5)}/${s.von.slice(0,4)} – ${s.bis.slice(5)}/${s.bis.slice(0,4)} · ${s.erholt?`erholt nach ${s.dauer>=12?fmt(s.dauer/12,1)+" J.":s.dauer+" Mon."}`:"noch nicht erholt"}`;
 /* Ist-Aufteilung eines Depots nach Anlageklassen (Aktien nach Ländern aus dem Durchblick, Anleihen nach Art) */
 function akIst(rows){
   const pos=(rows||[]).filter(r=>r.amt>0).map(r=>({...r, R:depResolve(r)})); const tot=pos.reduce((a,p)=>a+p.amt,0); if(!tot) return null;
@@ -1801,7 +1813,7 @@ V.ALLOK = async () => {
   const mY=m=>m?m.slice(5)+"/"+m.slice(0,4):"", klR=(k,a,b)=>{ let v=0,c=0; Object.entries(PK_MAP[k]).forEach(([x,f])=>{ const C=A.klassen[x], M=C&&new Map(C.s); if(M&&M.has(a)&&M.has(b)){ v+=f*(M.get(b)/M.get(a)-1)*100; c+=f; } }); return c?v/c:null; };
   const scDet=s=>{ if(s.syn||!s.a) return ""; const yrs=((+s.b.slice(0,4)-+s.a.slice(0,4))*12+(+s.b.slice(5)-+s.a.slice(5)))/12;
     const parts=PK.filter(k=>sel.w[k]).map(k=>{ const v=klR(k,s.a,s.b); return `${PK_LAB[k]} ${v==null?"–":pct(v,1)}`; });
-    return `<div class="dim" style="font-size:11px">${mY(s.a)} bis ${mY(s.b)} (${fmt(yrs,1)} J., Gesamtveränderung ohne Umschichtung) · ${parts.join(" · ")}</div>`; };
+    return `<div class="dim" style="font-size:11px">Hoch ${akScenTxt(s)} · ${parts.join(" · ")}</div>`; };
   const stress=`<div class="scroll"><table><thead><tr><th class="l">Szenario</th><th>${sel.label}</th>${scI?"<th>Ihr Depot</th>":""}</tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}${scDet(s)}</td><td class="${s.v<0?"dn":"up"}">${s.v!=null?pct(s.v,1):"–"}</td>${scI?`<td class="${scI[i].v<0?"dn":"up"}">${scI[i].v!=null?pct(scI[i].v,1):"–"}</td>`:""}</tr>`).join("")}</tbody></table></div>`;
   return panel("Asset-Allokation – Portfolios nach Ertrag und Risiko", `<div class="fbar"><div class="btns" id="pfr">${[["max","gesamt"],["20J","20 Jahre"],["10J","10 Jahre"],["5J","5 Jahre"]].map(([k,l])=>`<button data-r="${k}" class="${k===pfRange?"on":""}">${l}</button>`).join("")}</div><span class="dim" style="font-size:11.5px">Portfolio anklicken für Details${ist?" · Punkt = eingelesenes Depot":""}</span></div>${svg}${legend}`)
     + `<div style="margin-top:10px">${panel("Aufteilung und Kennzahlen", tbl+(gap.length?`<div style="margin-top:8px;font-size:12.5px"><b>${sel.label} gegenüber Ihrem Depot:</b> ${gap.map(([k,d])=>`${PK_LAB[k]} ${d>0?"+":"−"}${fmt(Math.abs(d),0)} %-Pkt.`).join(" · ")}</div>`:"")
@@ -2773,7 +2785,7 @@ function depExtract(blk, amt){
   const kp=all.match(/verzinsung[:\s]*(\d{1,2}[,.]\d{1,4})\s*%/i); if(kp) o.kupon=parseFloat(kp[1].replace(",","."));
   const pk=all.match(/einstufung[:\s]*([1-7])\b/i); if(pk) o.pk=+pk[1];
   const bp=/WIENER\s*B(OE|Ö)RSE/i.test(all)?"VI":/XETRA|FRANKFURT/i.test(all)?"DE":/NASDAQ|NYSE/i.test(all)?"US":null; if(bp) o.bp=bp;
-  const kd=[...all.matchAll(/\b(\d\d)\.(\d\d)\.(20\d\d)\b/g)].map(m=>`${m[3]}-${m[2]}-${m[1]}`).find(d=>d!==o.lz); if(kd) o.kd=kd;
+  const today=new Date().toISOString().slice(0,10); const kd=[...all.matchAll(/\b(\d\d)\.(\d\d)\.(20\d\d)\b/g)].map(m=>`${m[3]}-${m[2]}-${m[1]}`).find(d=>d!==o.lz&&d<=today); if(kd) o.kd=kd;  // Kursdatum nie in der Zukunft (verlesen, z. B. 2028)
   // Stückzinsen: Betrag hinter dem Wort bzw. in der Folgezeile
   const stzOf=A=>{ const si=blk.findIndex(L=>/St(?:ü|u|ii|ue)ckzins/i.test(L));
     if(si>=0){ for(const L of [blk[si].split(/St(?:ü|u|ii|ue)ckzins\w*/i)[1]||"", blk[si+1]||"", blk[si+2]||""]){ const m=(L.match(/\d{1,3}(?:\.\d{3})*,\d{2}(?![\d,.%])/g)||[]).map(parseNum).filter(v=>v>0&&(!A||v<A*0.25)); if(m.length){ o.stz=m[0]; break; } } } };
@@ -3606,8 +3618,8 @@ function depReportNodes(rows){
     <tr><td class="l">entspricht rund</td><td>${kostN?E(kost)+" pro Jahr":"–"}</td></tr></tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">Laufende Kosten laut Fondsbericht bzw. Anbieter (ETF: TER), für ${fmt(kostN/tot*100,0)} % des Depots bekannt; Einzeltitel ohne laufende Kosten. Depotgebühr und Transaktionskosten nicht enthalten.</p>`;
   const sc=akScen(ist9.pct,A), scP=akScen(pfTo9(near.w),A);
-  const stress=`<table class="fit ktbl" style="width:70%"><colgroup><col style="width:50%"><col style="width:25%"><col style="width:25%"></colgroup><thead><tr><th class="l">Szenario</th><th>Ihr Depot</th><th>in €</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
-    <p class="dim" style="font-size:9.5px;margin-top:4px">Wie sich die heutige Aufteilung in vergangenen Krisen entwickelt hätte (ohne Umschichtung). Keine Prognose.</p>`;
+  const stress=`<table class="fit ktbl"><colgroup><col style="width:30%"><col style="width:36%"><col style="width:16%"><col style="width:18%"></colgroup><thead><tr><th class="l">Szenario</th><th class="l">Hoch – Tief · Erholung</th><th>Ihr Depot</th><th>in €</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td class="l" style="color:#5b6470">${akScenTxt(s)||(s.syn?"Modellrechnung":"–")}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
+    <p class="dim" style="font-size:9.5px;margin-top:4px">Größter Rückgang vom Hoch zum Tief, den die heutige Aufteilung in der jeweiligen Krise erlitten hätte (Monatsendwerte, ohne Umschichtung), und die Zeit bis zum Wiedererreichen des alten Hochs. Rückgänge innerhalb eines Monats (z. B. Tiefpunkt 23.3.2020) sind in Monatswerten nicht ganz enthalten. Keine Prognose.</p>`;
   return [mk("Laufende Kosten", kosten), mk("Stresstest – historische Krisen", stress)];
 }
 /* Positionstabelle für den Kundenbericht: eigene, schlanke Spalten statt der Eingabetabelle */
