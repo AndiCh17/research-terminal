@@ -3651,6 +3651,26 @@ function depKundeTable(){
     <p style="font-size:8.5px;color:#5b6470;margin-top:4px">Kurse und Einstand laut Depotauszug; Anleihen und Zertifikate in % der Nominale. Aktien = Aktienanteil des Wertpapiers (bei Fonds laut letztem Bericht), Kosten = laufende Produktkosten p.a.</p></div>`;
   return d;
 }
+/* Wertentwicklung für den Kundenbericht: Diagramm aus der Ansicht, Tabelle neu im Druckstil */
+function depKundePerf(el){
+  const items=depPerfItems(); if(!items.length) return null;
+  const my=d=>{ if(!d) return "–"; const x=new Date(d); return String(x.getMonth()+1).padStart(2,"0")+"/"+x.getFullYear(); };
+  const C=v=>v==null?"–":`<span style="color:${v>=0?"#0f7b5f":"#c0352b"}">${v>=0?"+":"−"}${fmt(Math.abs(v),1)} %</span>`;
+  const body=items.map((it,i)=>{ const p=depPerf(it.R), nm=esc(it.R.typ==="unbekannt"?(it.r.name||it.r.isin):it.R.label);
+    const cell=`<td class="l"><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${DEP_COL[i%DEP_COL.length]};margin-right:5px;-webkit-print-color-adjust:exact;print-color-adjust:exact"></i><b>${nm}</b><br><span style="color:#5b6470">${esc(it.r.isin||"")}</span></td>`;
+    if(it.R.typ==="Zertifikat"||it.R.typ==="Anleihe") return `<tr>${cell}<td class="l" colspan="6" style="color:#5b6470">${depYieldTxt(it.R).replace(/<br>.*$/s,"")}</td></tr>`;
+    const v=p?mddVal(p):null, dd=v==null?"–":`<span style="color:#c0352b">−${fmt(Math.abs(v),1)} %</span><br><span style="color:#5b6470">${p.mddAll!=null?`${my(p.mddFrom)}–${my(p.mddTo)}, ${p.mddRec?"erholt "+my(p.mddRec):"noch nicht erholt"}`:"nur 1 Jahr"}</span>`;
+    return `<tr>${cell}<td>${p?C(p.ytd):"–"}</td><td>${p?C(p.y1):"–"}</td><td>${p?C(p.y3):"–"}</td><td>${p?C(p.y5):"–"}</td><td>${p&&p.vola!=null?fmt(p.vola,1)+" %":"–"}</td><td>${dd}</td></tr>`; }).join("");
+  const since=items.map(it=>depPerf(it.R)).filter(p=>p&&p.mddSince).map(p=>new Date(p.mddSince).getFullYear());
+  const d=document.createElement("div"); d.className="panel";
+  const ch=el&&el.querySelector("#depHistChart"); 
+  d.innerHTML=`<div class="ph"><h2>Wertentwicklung Ihrer Positionen</h2></div><div class="pb"><div class="kchart"></div>
+    <table class="fit ktbl" style="margin-top:6px"><colgroup><col style="width:31%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:9%"><col style="width:10%"><col style="width:23%"></colgroup>
+    <thead><tr><th class="l">Wertpapier</th><th>lfd. Jahr</th><th>1 Jahr</th><th>3 J. p.a.</th><th>5 J. p.a.</th><th>Schwankung 1 J.</th><th>größter Rückgang</th></tr></thead><tbody>${body}</tbody></table>
+    <p style="font-size:8.5px;color:#5b6470;margin-top:4px">Fonds: Rücknahmepreis der thesaurierenden Tranche (inkl. Erträge, ohne Ausgabeaufschlag); ETFs: Börsenkurs. Schwankung = Volatilität p.a. Größter Rückgang vom Hoch zum Tief über die verfügbare Kurshistorie${since.length?` (Daten ab ${Math.min(...since)})`:""}, Monat/Jahr des Hochs und Tiefs sowie der Erholung. Zertifikate und Anleihen: Rendite statt Kursverlauf. Vergangene Wertentwicklung ist kein verlässlicher Indikator für künftige Ergebnisse.</p></div>`;
+  if(ch){ const c=ch.cloneNode(true); c.removeAttribute("id"); d.querySelector(".kchart").appendChild(c); }
+  return d;
+}
 V.DEP = async () => {
   await Promise.all(["etfs","holdings","universe","fonds","zertifikate","anleihen","bonds","allokation"].map(k=>lazy(k)));
   const A=depAnalyse();
@@ -3769,7 +3789,7 @@ V.DEP.after = el => {
   el.querySelector("#depKunde").onclick=()=>{ const nm=el.querySelector("#depKname").value.trim();
     const wrap=depKundeTable();
     const st=[D.etfs&&D.etfs.updated, D.fonds&&D.fonds.updated].filter(Boolean).map(x=>new Date(x)).sort((a,b)=>b-a)[0];
-    printSheet(nm?`Depotauswertung – ${nm}`:"Depotauswertung", [wrap, ...safeNodes(()=>depReportNodes(depScen?depScenRows():depRows)), el.querySelector("#depCmp"), ...((el.querySelector("#depKprot")||{}).checked?[...el.querySelectorAll("#depDoc .panel, #depNeuDoc .panel")]:[]), ...[...el.querySelectorAll("#depBt .panel, #depPerf .panel, #depRes .panel, #depRes ~ .grid .panel")]],
+    printSheet(nm?`Depotauswertung – ${nm}`:"Depotauswertung", [wrap, ...safeNodes(()=>depReportNodes(depScen?depScenRows():depRows)), ...safeNodes(()=>[depKundePerf(el)].filter(Boolean)), el.querySelector("#depCmp"), ...((el.querySelector("#depKprot")||{}).checked?[...el.querySelectorAll("#depDoc .panel, #depNeuDoc .panel")]:[]), ...[...el.querySelectorAll("#depBt .panel, #depRes .panel, #depRes ~ .grid .panel")].filter(p=>!/Auffälligkeiten|Datengrundlage/.test((p.querySelector(".ph h2")||{}).textContent||""))],
       {kunde:true, sub:depScen?"Bestandsauswertung mit Umschichtungsvariante":"Bestandsauswertung", datenstand:st?st.toLocaleDateString("de-AT"):undefined}); };
   el.querySelectorAll("[data-del]").forEach(a=>a.onclick=e=>{ e.preventDefault(); const k=+a.dataset.del; depRows.splice(k,1);
     if(depScen){ const m={}; Object.entries(depScen.amt).forEach(([i,v])=>{ i=+i; if(i<k) m[i]=v; else if(i>k) m[i-1]=v; }); depScen.amt=m; } render(); });
