@@ -2761,7 +2761,7 @@ function depGuessKat(name, block){ // Kategorie-Vorschlag für Titel, die das Te
 const DEP_QTY=/(\d{1,3}(?:\.\d{3})*,\d{2,4}|\d{1,3}(?:\.\d{3})+|\d+)\s*(STK|STÜCK|Stk\.?|EUR|USD|CHF|GBP)\b/i;
 function depExtract(blk, amt){
   const all=blk.join("\n"), o={};
-  const q=all.match(/(\d{1,3}(?:\.\d{3})*,\d{3})\s*(STK|STÜCK|EUR|USD|CHF|GBP)\b/i)||all.match(/(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,3})?|\d+(?:,\d{1,3})?)\s*(STK|STÜCK|Stk\.?)(?![A-Za-z])/i);
+  const q=all.match(/(\d{1,3}(?:\.\d{3})*,\d{3})\s*(STK|STÜCK)\b/i)||all.match(/(\d{1,3}(?:\.\d{3})*,\d{3})\s*(STK|STÜCK|EUR|USD|CHF|GBP)\b/i)||all.match(/(?<![\d.,])(\d{1,3}(?:\.\d{3})+(?:,\d{1,3})?|\d+(?:,\d{1,3})?)\s*(STK|STÜCK|Stk\.?)(?![A-Za-z])/i);
   if(!q){ const t=all.match(/(?<![\d.,])(\d{3,})\s*[5S]?T[kK]\b/); if(t){ o._qalt=[t[1], t[1].slice(0,-1)]; o.qty=+t[1]; o._qr=t[1]; o.unit="STK"; } }  // „847285Tk“ = 84728 STK
   if(q){ o.qty=parseNum(q[1]); o._qr=q[1]; o.unit=/^(EUR|USD|CHF|GBP)$/i.test(q[2])?"NOM":"STK"; if(!(o.qty>0)) delete o.qty; }
   const lz=all.match(/aufzeitende[:\s]*(\d\d)\.(\d\d)\.(\d{4})/i); if(lz) o.lz=`${lz[3]}-${lz[2]}-${lz[1]}`;
@@ -2868,7 +2868,11 @@ function parseDepot(text){
       const blk=lines.slice(from,end).map(L=>isinIn(L)===isin?L.replace(/\S*\d\S*\d\S*(?=\s|$)/," "):L).filter(L=>!/^(Bezeichnung|Wertpapier|Titel|ISIN)\b/i.test(L));
       // ISIN einer Folgeposition nicht lesbar? Zeile mit eindeutig anderem bekanntem Wertpapier + Betrag beginnt eine eigene Position
       let cur=[isin, []]; const qAny=blk.some(L=>DEP_QTY.test(L));
-      const Q3=x=>/\d{1,3}(?:\.\d{3})*,\d{3}\s*(?:STK|STÜCK|EUR|USD|CHF|GBP)\b/i.test(x);  // Stück/Nominale (ELBA: drei Nachkommastellen) – genau eine je Position
+      // Stück/Nominale (ELBA: drei Nachkommastellen) – genau eine je Position. Steht im Block eine Stückzahl (STK), sind Beträge mit drei
+      // Nachkommastellen und Währung Kurse (Kaufkurs / Kurs aktuell, z. B. „332,293 EUR“) und keine Mengen
+      const nStk=blk.join(" ").match(/\d,\d{3}\s*(?:STK|STÜCK)\b/gi)||[], nCur=blk.join(" ").match(/\d,\d{3}\s*(?:EUR|USD|CHF|GBP)\b/gi)||[];
+      const stkBlk=nStk.length>0&&nCur.length>=2*nStk.length;  // je Position Kaufkurs + Kurs aktuell (paarweise) und eine Stückzahl
+      const Q3=x=>stkBlk?/\d{1,3}(?:\.\d{3})*,\d{3}\s*(?:STK|STÜCK)\b/i.test(x):/\d{1,3}(?:\.\d{3})*,\d{3}\s*(?:STK|STÜCK|EUR|USD|CHF|GBP)\b/i.test(x);
       blk.forEach((L,j)=>{
         if(j>0&&Q3(L)&&cur[1].some(Q3)){ // zweite Mengenangabe im Block: hier beginnt eine Position, deren ISIN nicht lesbar war
           const c=[L,blk[j+1]||""].map(x=>catByName(depName(seg(x)))).find(c=>c&&!out.some(o=>o.isin===c.isin)&&!starts.some(s=>s[1]===c.isin));
