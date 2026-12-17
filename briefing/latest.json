@@ -1,90 +1,83 @@
 {
- "datum": "2026-12-16",
+ "datum": "2026-12-17",
  "warnung": null,
- "blick": "Die Wall Street hat am Dienstag deutlich nachgegeben: Der S&P 500 verlor 1,3 %, der Dow Jones 1,6 %, belastet vor allem durch Technologie- und KI-Werte; in Asien fallen Nikkei und Hang Seng heute früh um jeweils rund 2 %. Die Nachrichtenlage prägen schwache Konjunkturdaten aus China, ein Ölpreis auf Viermonatstief und die Erwartung an die EZB-Sitzung am Donnerstag. Die FinBERT-Stimmung ist heute klar negativ (Schnitt −0,54, 26 von 38 Schlagzeilen negativ) und damit deutlich schwächer als im 14-Tage-Schnitt (−0,31).",
- "einordnung": "Die Marktbreite ist schwach: 358 steigenden stehen 755 fallende Titel gegenüber (Median −0,67 %), am besten hielten sich Versorger (+0,15 %) und Immobilien (+0,02 %), am schwächsten waren Technologie (−1,42 %) und zyklischer Konsum (−0,95 %). Brent fiel um 2,8 % auf 82,39 US-Dollar, während Silber (+2,1 %) und Kupfer (+2,1 %) zulegten; der VIX stieg auf 25,4, EUR/USD notiert nahezu unverändert bei 1,0746.",
- "zinsen": "Die Rendite 10-jähriger US-Staatsanleihen sank leicht auf 4,84 % (Vortag 4,86 %), Euro-AAA 10J liegen bei 3,16 % und Österreich 10J bei 3,43 % (Aufschlag 27 Bp.), während sich die Risikoaufschläge für US-Hochzinsanleihen auf 3,85 %-Pkt. ausweiteten (Vorjahr 2,91 %-Pkt.).",
+ "blick": "Die US-Börsen schlossen dank einer Erholung der Technologiewerte fester (S&P 500 +1,2 %, Nasdaq 100 +2,0 %), während Europa nachgab (DAX −1,3 %, Euro Stoxx 50 −1,0 %, ATX −0,7 %); in Asien legte der Nikkei 225 heute früh um 2,6 % zu. Die Nachrichtenlage prägen die für heute erwartete Zinserhöhung der EZB, schwache Einkaufsmanagerdaten aus der Eurozone und ein nachgebender Goldpreis. Die FinBERT-Stimmung der Schlagzeilen liegt heute bei −0,25 und damit etwas weniger negativ als im 14-Tage-Schnitt von −0,28.",
+ "einordnung": "Die Marktbreite war schwach: Von 1.355 Titeln stiegen 417, 911 fielen (Median −0,74 %); einziger Sektor im Plus war Technologie (+0,18 %), am schwächsten zeigten sich zyklischer Konsum (−1,52 %) und Industrie (−1,05 %). Der Euro gab zum US-Dollar um 0,7 % auf 1,0681 nach, Gold verlor 1,2 %, während WTI-Öl (+4,8 %) und Kupfer (+3,2 %) deutlich zulegten.",
+ "zinsen": "Der EZB-Einlagensatz liegt vor der heutigen Sitzung bei 2,50 % (Vorjahr 2,00 %), zehnjährige Euro-AAA-Anleihen rentieren mit 3,16 %, Österreich mit 3,41 % (Aufschlag 25,4 Bp.), die zehnjährige US-Rendite stieg auf 4,90 % (Vortag 4,84 %) und der Aufschlag für US-Hochzinsanleihen weitete sich auf 3,91 %-Pkt. (Vorjahr 2,91 %-Pkt.).",
  "news": [
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "Vor dem EZB-Zinsentscheid am Donnerstag wird berichtet, dass sich die Notenbank trotz anhaltender Energiepreisrisiken dem Ende ihres Zinserhöhungszyklus nähert.",
-   "quelle": "Anadolu Ajansı",
-   "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxNcEY2ZWhZSGZfN05mbWk4UzF0RlZrTFlsZ0lkc1hPaFFwR0FMRXZKcmtqM25ERlFMcTVJN0ZuMDJmbXVLSUZQMGRVSFJlNUlRT2l0VzAxZ2FOVjBwTE1yX3QzRzZJNDQwbGxRTElnOVFmMmpma2lqMnM3Z29zY2NST0lCaW43UWQySkFtSE85R2tJMVd4U25admtuVnZ4d1p1aFdPOEhZU1lNcHJtajZPb0lKTU1iRmdi?oc=5",
+   "text": "Die EZB dürfte die Zinsen heute erneut anheben, Anleger richten den Blick bereits auf 2027.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxNQlhiMFJJand6dEROZ0YwbHpMa3NkdGlkU29wQ180N2o4Y1JCM0d6QUJfbzdvU1d2dmlDZ09jRms0ZjdpdWtOcGU1WlBmN2Q2NWJjZzdZOF9oMzRHNi1lZVJDTWFuX1d3NzE2SHFVaXEzV2libUstVTY1V18xXzZPdTlZSWpNb01pd1lzWm1PWUN4X1lsUkE?oc=5",
    "finbert": "positive"
   },
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "US-Staatsanleiherenditen gaben nach gemischten Daten zu den Großhandelspreisen nach.",
-   "quelle": "WSJ",
-   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxOV3lGU1JPY1JHd3JVc2Q4dDM0RXJ1UUR5WmYxS0VkNWlJaVVscXpCUy1ZTXFQczJEZnBkTEhtUF9Yc2R4S3VaRWFocFhBcDI3ZE9OSTByVUl5TmcydVRKcXdGUUFIdU9fOXRPRUtDdlN3aEtIY3ctNjMyem1MWXhtSGFNUlRFVTdCc0JUeUhHU3VoSHA3c25MTjV1TXlJa0pwOE1tbjVvWjBDb3lYN2hiUEV6NUg?oc=5",
-   "finbert": "negative"
+   "text": "Europas große Notenbanken stehen laut Bericht vor Zinserhöhungen zum Jahresende und folgen damit der Fed.",
+   "quelle": "CNBC",
+   "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQMmtJdXNEenRiR3dEdWR1UEdOWUVWdWloQ0NWbEMxcnExT0piMTBCYXhkT2VJSjIzUW9qbHIzeDgyZ1hwaHBVVm5qTncxVV9fR2hxWWNqMU5vbDU0cmFDUGs3SlBJSnFLUGpja3RYM2lCbUxidVhSV2loY0VjeVZrNHM2RGJMemtKbHVhb25jUzg0MFAwaUplU3pR?oc=5",
+   "finbert": "positive"
   },
   {
    "thema": "Konjunktur/Inflation",
-   "text": "Die US-Großhandelsinflation ging dank niedrigerer Benzinpreise zurück, zugrunde liegende Preistreiber bleiben jedoch sichtbar.",
-   "quelle": "U.S. News & World Report",
-   "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxNVXJ3TmcyVjU4RDB1RzJ3OWxyOHpsUmdpdVZLaVhHX3luTU9FM2N4WWlDRXFIRDNVUHZyYURzakdUYXpvbE5TN1lUYVZUUzJ1MTNIOVZJS2hxQVZxYkNVY2YyTS1SVFdEYjVoT3YxUTVoUFY5cnd4MkFXdTFBNEgzTWhuTkZPc1FHak96OE14VmRnSXZEQV9qYmIyT0h5WGpVYWF6M2VJTU5WMmVhTG10UTRRU2VlQ0ZLWUxSdkoxdWVoNnZWeTFITkZ3?oc=5",
+   "text": "Schwache Einkaufsmanagerdaten aus der Eurozone verstärken Wachstumssorgen und belasten europäische Aktien.",
+   "quelle": "Rock Hill Herald",
+   "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxObWFJSW11ZkN5NzdkdUhQMk85RmtXRjk4WW1kXzRBM19vVU5yTXlGeXpaVmprdlhQeVprNzd4QXVIWDVFRDRrUEZURUs0eUVHZVQ3S3h3bkRSZWxvbXEwVENVYjVsdlZXTS1XR3h0R0tIbDlYb2YzOU9ZTXhWRkY2WGFHSQ?oc=5",
    "finbert": "negative"
   },
   {
    "thema": "Rohstoffe",
-   "text": "Die Ölpreise fielen auf ein Viermonatstief, da Nachfragesorgen die Risiken im Schiffsverkehr überwogen.",
+   "text": "Gold fällt auf ein Zwei-Wochen-Tief, da Dollar und Renditen steigen und Sorgen vor Fed-Zinserhöhungen bestehen.",
    "quelle": "Reuters",
-   "link": "https://news.google.com/rss/articles/CBMirAFBVV95cUxQQThWa2w2VEJsZ1RtUHE5SzY1cGdTMlJvZXJXUDJUVlltYWg0RV9wajJNTG1LV2NUWXUwQ0hXRk80blJucko4bUNaVUdxZ3d1ckd3RUR2Ty1QUjN1TE1QbkFEWGNtcnppcnVOMVZ6dnBBSlhvaHhNSDYtTWFnRWhPOU1aMlNFcWpCaEVfSFNNSW04SmtMQ25MQm9BaU41RGJWMU9BSEp4b2ZITkli?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNU2ppajdSUU5uUWVjcVFwNUp4M0p6XzEzQU9QRmFkSzlfajZxY3dNOWg4Rmxlbzl4YXNsZlZaT2RLTkRLLVFIaEt0OGR3LWRxVTRTS0U5TVdTenZPdF9oZ1d5VHhFS0pOWk15S08yMEdGd3NCMHo3NGhFUlFYak9veVdkSQ?oc=5",
    "finbert": "negative"
   },
   {
    "thema": "Rohstoffe",
-   "text": "Gold legte durch Schnäppchenkäufe zu, Inflationssorgen halten Wetten auf eine Fed-Zinserhöhung am Leben.",
+   "text": "Die Ölpreise stiegen nach Angriffen auf Tanker im Nahen Osten um rund 3 %.",
    "quelle": "CNBC",
-   "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxPWV9rTU1KOFV5Wk50SFZjb01DblJxT085OUZxZnN0dXItM1RBeExDZnp5MDUyd2NYMUxIQTlVNkZZYmFyLVJEUnNGTkpaLTZZdEZuQm5aOEJhR1lkZVB5UGhQOHc0Si0zM09tWkdRZGZmbXJScFhhWFhuel9MTEJpU1ZR0gGHAUFVX3lxTFA0M29xT1gtWkNzV1JDNjZ1V0dRZzhVdlRmZ0VOUDlxUXJFdXdhR0Itc3pwRlZUYXcxbGM2eGxPc2dTcnZJTHA4dzhzMEEwdE1yczNkcVBPMDYwWWlTNGV5dUMxYnE4WC1XMTc1aE9udER5ODcxX2VWdUF1ZkdjSDhncWpzM09OTQ?oc=5",
+   "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE9vdDIyanNxM1hHUHVZWGwzRTZvNlAtaWhrU2RyQ2hDX2tqempSN3h4UmIxeDFVeHhjTko3RFluVG5wSndxV0NKMUVkMjdfajZNeGIwWnBmRzZPd2NzTEpPa2x0a0oxTE9qNnZQNm1HckVzMXVSV1N30gF8QVVfeXFMUHIwc3ZIaUNVMktyOGR2ai1DUS1vM2RzV3B0ekJCSDJQa181TFBCMW1ZeUJTVk1JeThyNkhSeVMyeTVweEN4QkJsVm1qeDNyVl9BbWJYc1g2TGgtd014cm84WW82MkFCSVgwMkZqbkhBUFZoRXZ4TVFCaXIxaw?oc=5",
+   "finbert": "positive"
+  },
+  {
+   "thema": "China",
+   "text": "China wehrt einen weiteren Vorstoß ab, seine günstigen Exporte zu begrenzen.",
+   "quelle": "The New York Times",
+   "link": "https://news.google.com/rss/articles/CBMihwFBVV95cUxOQ3VweERUV2JHM3JvU1VDU2NvaXRBVFl6YVBHSGI3UFY0T3ZQUXhEZzExMlBBUUx0UXVONWRGTk16WVI0dzI2ZWxjalQzbnBXMFM1aEdhdV9XaEtEUmo0cC1xejc2M1BmdTRleGt2ZWhCYkhLanpNMWoxbTJ3ZUlGNDFtWVFZakE?oc=5",
    "finbert": "negative"
   },
   {
    "thema": "China",
-   "text": "Chinas Industrieproduktion hat sich unerwartet verlangsamt, die Wachstumssorgen nehmen zu.",
-   "quelle": "Bloomberg",
-   "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxOOEtXcjVRMWhIUFhkYlMwbmhCUGJUeHAwdjB6dTJNLVE5cHRjd0FRSXBkc1BoSHJzSEM4dVVVRDhoX20yWWdlemU4RnY1T1g2U3pZa2N3N2dlQ0p6Qnd1U2xSb1lGV3AwOXZvQ1FUbWJsLW00R1RaT05WTTFNNDhnaFhkdW5STUZMekpEVlZMbGNLbHc1WHBRc0FxckNXN0RBWEExZ0t6c3hQbFZDRlVrSzRaVEZ2Zw?oc=5",
-   "finbert": "negative"
-  },
-  {
-   "thema": "China",
-   "text": "Chinas Wirtschaft schwächelt weiter, einzig die Exporte liefern noch positive Impulse.",
-   "quelle": "WSJ",
-   "link": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNVGN4QjV3dDdiUUlyYUhmMG5ZNlJkWDZlRlVyY243eXNsV1ZERzZBRUxJbDJiNk5ucjItejFscU92anVqcXAzQXZWOUxtX1hENkNzNWE0QVEyRm0xbU94Mjlfekp2N2xRRXBremFJQkRjQnZHYlg4dnFYMGw3cFVudkstYXZUNTRpYzh6aUpoS255Qy0zZ3kxZFhjVlJRelpRYndUNUdKR3k?oc=5",
+   "text": "Die Rendite zehnjähriger chinesischer Staatsanleihen ist auf ein Rekordtief gefallen.",
+   "quelle": "SCMP",
+   "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOUEtyRGRvOU5ZOXQ0blZfOGwzczBVbG44eVVPblk5aHE4LWRMR25QdEtxcXlpbHAyb1ZvbmFReUg5UTFYZ3F5Z3ZORG42RDBpUVF4RmRxckNVRVJQNmotbXRxSG5TeW5pWXJDMWJybURETWQwUG9pU2lJM3d6QVNMczJUUzFCSGZKZkhZOVVhNzlieWZjZFFvaXoybDh5NFRNTG01RW1RTlYxQ3B1OU1Rczhsd9IBswFBVV95cUxOd3d4eW1YWmZsaWJWb1lLYXliRWpJWnJvMGRGNlBLWDdIMS1KWlNQNGZueGZHdzU5T0xwVENHUzhVemFWUXp5Y1lWSVdPZGFvdXZJb3c4Q29oZWxwd0ZscWNZMW5LSDZsSTFLUGRKbG10YzVlWGhSUGFXXzFqVE5BbFdhR2xKSWlIRnlhOFoyZWQ1M2xCWm5JTHdIcmFtVkNVcktvQUxubjBiNG1vNGgtbzFUWQ?oc=5",
    "finbert": "negative"
   },
   {
    "thema": "Aktienmärkte",
-   "text": "An der Wall Street führten Nvidia und andere KI-Werte den Ausverkauf an.",
-   "quelle": "The Journal Record",
-   "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQelRyV1JNYjAzeE9DWDU2eTRVdjUtY09nRnpELVpfZ0ZlYlB5Sk9DanRLeURGcTlEYjg1SmFhdm1MRUd6VEI1d1dyZjBNcnhkbEFFeHpjbmJtaEtFSnlVQmRUV2ZkOU9saVAxLUZUb1kzY20zd01pRWtobEVtTnJFR1JjQW1JUGFXV3JrMXJWZw?oc=5",
-   "finbert": "negative"
-  },
-  {
-   "thema": "Aktienmärkte",
-   "text": "Europäische Aktien gaben nach, belastet durch neuen KI-Gegenwind nach den Oracle-Zahlen.",
-   "quelle": "Yahoo Finance",
-   "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxQa2t2ZVFtRUZwS3ppYzlzX01CQW9GMlVTTXNmRlB2YmFIRlQ5T2hoUEE3Tk5lTlIxOWJHTGYtNnhjZDZiOVVBdVhXa3ZEUGsxd1o0RVhTN192b2tTQ21kcVNEWS1JYTFKbGRIbjVXbWhkZU9zczMtNFNGTDN2NVZxOENiZGJwam5oWEdUTllFOWdVbHFoLVM1MmRn?oc=5",
-   "finbert": "negative"
+   "text": "US-Aktien legen kräftig zu, angetrieben von Technologiewerten.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMimAFBVV95cUxObWJZSE1KUmZuVF9nclFsaDZkZHFESThiVjg5VXBseHIyVmVSTlFUd1ZSRHZ1V0RZaTYzRzFyYldxMEJiX1NjZE9RRXk3SFY3YmE4MUwtSGZfdVk5TmYxaG1qQ0VFNEJ4Y3FjMDlNNnRGNExFT1pFQWRqYkR1dGJZVVBMUl9ja3NyOVBvTy1IYVUzdVlFLVd0aA?oc=5",
+   "finbert": "positive"
   }
  ],
- "stimmung": "Von 38 Schlagzeilen wurden heute 2 als positiv, 10 als neutral und 26 als negativ eingestuft (Schnitt −0,54). Am negativsten fallen die Themen europäische Aktien (−0,93), Ölpreise (−0,83) und Inflation (−0,82) aus, gefolgt von Chinas Konjunktur (−0,64); einzig das Thema EZB-Zinsen ist gemischt bis neutral (+0,09). Gegenüber dem 14-Tage-Schnitt von −0,31 (148 Schlagzeilen) hat sich der Ton damit spürbar eingetrübt – es handelt sich um eine automatische Einstufung englischer Schlagzeilen, keine Bewertung durch einen Menschen.",
+ "stimmung": "Von 37 Schlagzeilen wurden heute 8 als positiv (22 %), 12 als neutral (32 %) und 17 als negativ (46 %) eingestuft; der Durchschnitt liegt bei −0,25 gegenüber −0,28 im 14-Tage-Schnitt (149 Schlagzeilen), die Stimmung ist also weiterhin negativ, aber leicht freundlicher. Deutlich negativ fallen europäische Aktien (−0,81), Anleiherenditen (−0,48), China (−0,43) und Gold (−0,37) aus, positiv dagegen die Themen EZB-Zinsen (+0,43) und Fed (+0,46), Öl ist gemischt. Es handelt sich um eine automatische Einstufung englischer Schlagzeilen durch FinBERT, keine Bewertung durch einen Menschen.",
  "mover": {
-  "SKYD": "Kurssprung mit Analysebeiträgen zu den Gründen des Anstiegs, ohne konkreten Auslöser in den Schlagzeilen.",
-  "DDOG": "Software-Erholung setzte sich den zweiten Tag fort und trieb die Aktie kräftig an.",
-  "PCG": "Bester Handelstag seit einem Jahr; Berichte nennen Zukäufe durch Investor David Einhorn.",
-  "INCY": "Fortschritte in der Medikamenten-Pipeline und Studienerfolge sorgten für höhere Kursziele.",
-  "PFG": "Kerndienste nach einem Systemausfall bei 401(k)-Konten wieder online, Erholung der Aktie.",
-  "6223.TWO": "Kräftiger Rückgang im Sog schwacher KI-Infrastrukturwerte; Schlagzeilen nennen keinen konkreten Auslöser.",
-  "8046.TW": "Starker Kursrückgang bei Leiterplattenwerten; die Schlagzeilen liefern keinen konkreten Auslöser.",
-  "2360.TW": "Deutlicher Rückgang im Umfeld schwacher KI- und Chipwerte, ohne konkreten Auslöser in den Schlagzeilen.",
-  "3037.TW": "Verluste trotz Berichten über Nvidias Kapazitätsausbau; Druck auf KI-Zulieferer in Asien.",
-  "TTWO": "Deutliche Verluste; Schlagzeilen verweisen auf schwache Jahresbilanz trotz starker Spielepipeline."
+  "5274.TWO": "Schlagzeilen nennen keinen konkreten Anlass für den Kurssprung.",
+  "6223.TWO": "Schlagzeile verweist auf steigende KI-Ausgaben für Rechenzentren als Rückenwind.",
+  "ORCL": "Erholung der Technologiewerte; Oracle will Stromkosten nahe neuem Rechenzentrum mittragen.",
+  "1519.TW": "Bruttomarge von 44 % und optimistischer Ausblick des Managements auf Dezember-Umsätze.",
+  "2345.TW": "Mehrfach als KI-Infrastruktur- und Wachstumswert in Asien hervorgehoben.",
+  "HEI.DE": "Schlagzeilen zu Analystenstudien über Baustoffwerte erklären den Rückgang nicht direkt.",
+  "GAIL.NS": "Schlagzeilen zu Pipeline-Genehmigung und Gewinnen erklären den Kursrückgang nicht direkt.",
+  "CRCL": "Schwäche bei Kryptowerten; Stablecoin-Lizenzierung der US-Aufsicht im Fokus.",
+  "AZO": "Kein konkreter Auslöser in den Schlagzeilen; zyklischer Konsum war schwächster Sektor.",
+  "MOH.AT": "Schlagzeilen ohne direkten Bezug zum Rückgang; Energiesektor insgesamt im Minus."
  },
  "achten": [
-  "Heute vorläufige Einkaufsmanagerindizes für Deutschland, die Eurozone und die USA sowie US-Einzelhandelsumsätze – Gradmesser für die Konjunktur nach den schwachen China-Daten.",
-  "Morgen EZB-Zinsentscheid (erwartet +25 Bp.) – Anlass für Kundengespräche zu Festgeld, Anleihen und Finanzierungen.",
-  "Erhöhte Schwankungen (VIX 25,4) und Schwäche bei KI-/Technologiewerten; morgen Quartalszahlen von Micron und Nike sowie EVN-Jahreszahlen."
+  "EZB-Zinsentscheid heute: Laut Terminkalender wird eine Anhebung um 25 Bp. erwartet – Gesprächsanlass zu Einlagen- und Anleihenrenditen.",
+  "Quartalszahlen von Micron und Nike: Micron gilt als Test für die KI-Ausgaben und damit für die jüngste Technologie-Erholung.",
+  "Konjunkturdaten mit Ifo-Indikatoren Deutschland, US-Erstanträgen und Philly-Fed-Index sowie die EVN-Jahreszahlen als heimisches Thema."
  ]
 }
