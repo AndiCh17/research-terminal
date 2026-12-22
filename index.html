@@ -2957,6 +2957,8 @@ function depResolve(r){
 }
 /* Zertifikat ohne Kapitalschutz: Aktien-Basiswerte über einen Index-ETF durchleuchten (Euro Stoxx 50, S&P 500 …); Gold/Rohstoffe zählen nicht als Aktien */
 const ZERT_IDX=[[/Euro ?Stoxx ?50|EURO STOXX 50|Europa(?!.*600)/i,"IE00B53L3W79"],[/STOXX Europe 600|Stoxx 600/i,"DE0002635307"],[/S&P ?500|USA/i,"IE00B5BMR087"],[/\bDAX\b|Deutschland/i,"DE0005933931"],[/\bATX\b|Österreich/i,"LU0659579063"],[/MSCI World|Welt/i,"IE00B4L5Y983"],[/Global Select Dividend/i,"DE000A0F5UH1"]];
+const ZERT_ERSATZ={"IE00B53L3W79":["DE0002635307","IE00B4L5Y983"],"IE00B5BMR087":["IE00BLNMYC90","IE00B4L5Y983"],"DE0005933931":["DE0002635307"],"LU0659579063":["DE0002635307"],"DE0002635307":["IE00B4L5Y983"]};
+const zertLook=px=>{ for(const i of [px,...(ZERT_ERSATZ[px]||[])]){ const L=etfLook(i); if(L) return L; } return null; };
 function zertMix(t){ const hit=[], nonEq=/Gold|Silber|Rohstoff|Öl\b|Brent/i.test(t)?1:0;
   ZERT_IDX.forEach(([re,isin])=>{ if(re.test(t)&&!hit.includes(isin)) hit.push(isin); });
   const n=hit.length+nonEq; return hit.length?hit.map(i=>[i,1/n]):null; }
@@ -3012,7 +3014,7 @@ function depAnalyse(rows=depRows){
       else if(R.proxy){ const L=etfLook(R.proxy); if(L){ L.items.forEach(([r,w])=>{ const e=expo.get(r.s)||{r,v:0,src:new Set()}; e.v+=eq*w; e.src.add(p.isin||p.name); expo.set(r.s,e); }); eqLook+=eq; } }
     }
     if(rest>0) add(R.cls||(R.typ==="Fonds"||R.typ==="Zuordnung"?"Anleihen":"Sonstiges"), rest);
-    if(R.mix){ R.mix.forEach(([px,w])=>{ const L=etfLook(px); const eqz=p.amt*w; eqTot+=eqz; if(L){ L.items.forEach(([r,ww])=>{ const e=expo.get(r.s)||{r,v:0,src:new Set()}; e.v+=eqz*ww; e.src.add(p.isin||p.name); expo.set(r.s,e); }); eqLook+=eqz; } }); zEq=(zEq||0)+p.amt*R.mix.reduce((a,x)=>a+x[1],0); }
+    if(R.mix){ R.mix.forEach(([px,w])=>{ const L=zertLook(px); const eqz=p.amt*w; eqTot+=eqz; if(L){ L.items.forEach(([r,ww])=>{ const e=expo.get(r.s)||{r,v:0,src:new Set()}; e.v+=eqz*ww; e.src.add(p.isin||p.name); expo.set(r.s,e); }); eqLook+=eqz; } }); zEq=(zEq||0)+p.amt*R.mix.reduce((a,x)=>a+x[1],0); }
   });
   // Güte der Durchsicht: Aktienanteil je Datengrundlage (exakt / gleicher Index / Näherung / nur Top-Positionen / nicht durchleuchtet)
   const gq={}; pos.forEach(p=>{ const R=p.res; if(R.misch||R.aktien==null) return; const eq=p.amt*R.aktien/100; if(eq<=0) return;
@@ -3151,9 +3153,11 @@ function depCompare(A,B){
   const sec=t=>`<tr><td colspan="4" class="l" style="color:var(--amber);font-weight:600;padding-top:10px">${t}</td></tr>`;
   return `<table><thead><tr><th class="l"></th><th>Vorher</th><th>Nachher</th><th>Veränderung</th></tr></thead><tbody>
     ${row("Depotwert",A.tot,B.tot,E,false)}
-    ${sec("Anlageklassen (Anteil am Depot)")}${classes.map(k=>row(esc(k),cl(A,k),cl(B,k),P1,false)).join("")}
-    ${row("davon Aktien durchleuchtet",A.eqTot?A.eqLook/A.eqTot*100:null,B.eqTot?B.eqLook/B.eqTot*100:null,P1,false)}
-    ${(A.zEq||B.zEq)?row("Aktien-Basiswerte in Zertifikaten (im Aktienteil mitgezählt)",A.zEq/A.tot*100,B.zEq/B.tot*100,P1,false):""}
+    ${sec("Anlageklassen (Anteil am Depot, zusammen 100 %)")}${classes.map(k=>row(esc(k==="Aktien"&&(A.zEq||B.zEq)?"Aktien (ohne Zertifikate)":k),cl(A,k),cl(B,k),P1,false)).join("")}
+    ${sec("Aktienrisiko (Anteil am Depot)")}
+    ${(A.zEq||B.zEq)?row("Aktien (Einzeltitel, Fonds, ETFs)",cl(A,"Aktien"),cl(B,"Aktien"),P1,false)+row("+ Aktien-Basiswerte der Zertifikate ohne Kapitalschutz",A.zEq/A.tot*100,B.zEq/B.tot*100,P1,false):""}
+    ${row("<b>Aktienrisiko gesamt</b>",A.eqTot/A.tot*100,B.eqTot/B.tot*100,P1,false)}
+    ${row(`davon mit bekannten Einzeltiteln <span class="dim" style="font-size:11px">(Grundlage für Sektoren, Länder, Kennzahlen)</span>`,A.eqTot?A.eqLook/A.eqTot*100:null,B.eqTot?B.eqLook/B.eqTot*100:null,P1,false)}
     ${sec("Aktienteil nach Sektoren")}${sek.map(k=>row(esc(k),g(A,"sek",k),g(B,"sek",k),P1,false)).join("")}
     ${sec("Aktienteil nach Ländern")}${land.map(k=>row(esc(k),g(A,"land",k),g(B,"land",k),P1,false)).join("")}
     ${sec("Kennzahlen Aktienteil")}${row("KGV",A.pe,B.pe,N,false)}${row("KGV erwartet",A.fpe,B.fpe,N,false)}${row("Dividendenrendite",A.dy,B.dy,P2)}${row("erw. EPS-Wachstum",A.feg,B.feg,P1)}
