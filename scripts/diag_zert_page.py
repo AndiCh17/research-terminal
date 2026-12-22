@@ -10,6 +10,7 @@ JS = """async ()=>{
   out.idx=idxLook("Euro Stoxx 50")?idxLook("Euro Stoxx 50").items.length:null;
   const A=depAnalyse([{isin:"AT0000A3TYG1",name:"x",amt:20000},{isin:"AT0000A3XQ62",name:"y",amt:20000}]);
   out.A={eqTot:A.eqTot,eqLook:A.eqLook,zEq:A.zEq,g:A.guete};
+  const rows=[{isin:"AT0000A3TYG1",name:"x",amt:20000},{isin:"AT0000A3XQ62",name:"y",amt:20000}]; const AA=depAnalyse(rows); out.S=(depStress(rows,D.allokation)||[]).map(s=>[s.l, s.v!=null?+(s.v*100).toFixed(1):null, (s.certs||[]).map(c=>[c.und!=null?+c.und.toFixed(1):null, +(c.c).toFixed(1), c.ab])]);
   out.H=!!D.holdings, out.U=!!D.universe, out.bs=D.holdings&&D.holdings.bySymbol?Object.keys(D.holdings.bySymbol).length:null;
   return JSON.stringify(out);
 }"""
