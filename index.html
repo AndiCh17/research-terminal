@@ -3755,22 +3755,28 @@ function depScenExtraHtml(){
   const st=`<div class="scroll"><table><thead><tr><th class="l">Szenario</th><th>Vorher</th><th>in €</th><th>Nachher</th><th>in €</th><th>Unterschied</th></tr></thead><tbody>${sV.map((s,i)=>{ const n=sN[i]; const d=s.v!=null&&n.v!=null?n.v-s.v:null;
       return `<tr><td class="l">${s.l}<div class="dim" style="font-size:10.5px">${akScenTxt(n)||akScenTxt(s)||(s.syn?"Modellrechnung":"")}</div></td><td>${Pc(s.v)}</td><td class="dim">${s.v!=null?E(totV*s.v/100):"–"}</td><td>${Pc(n.v)}</td><td class="dim">${n.v!=null?E(totN*n.v/100):"–"}</td><td class="${d==null?"dim":d>=0?"up":"dn"}">${d==null?"–":(d>=0?"+":"−")+fmt(Math.abs(d),1)+" %-Pkt."}</td></tr>`; }).join("")}</tbody></table></div>
     <div class="dim" style="font-size:11px;margin-top:4px">Größter Rückgang vom Hoch zum Tief in der jeweiligen Krise, gerechnet mit der Aufteilung vorher bzw. nachher (Monatsendwerte, ohne Umschichtung). Zeitraum und Erholung beziehen sich auf das Nachher-Depot. Zertifikate ohne Kapitalschutz zählen wie ihr Basiswert (Aktien bzw. Gold). Keine Prognose.</div>`;
-  const sp=depScen.spar||{}, P=depScenProj(), cand=rowsN.filter(r=>r.amt>0&&(r.isin||r.name));
+  const sp=depScen.spar||{}, cand=rowsN.filter(r=>r.amt>0&&(r.isin||r.name));
   const ctrl=`<div class="fbar noprint" id="scenSpar" style="gap:12px;flex-wrap:wrap;margin-bottom:8px">
       <label>Sparplan <input data-sp="rate" type="number" step="50" min="0" value="${sp.rate||""}" placeholder="0" style="width:80px;text-align:right"> € / Monat</label>
       <label>in <select data-sp="ziel"><option value="anteilig">anteilig wie das Nachher-Depot</option>${cand.map(r=>{ const k=r.isin||r.name; return `<option value="${esc(k)}"${sp.ziel===k?" selected":""}>${esc(depResolve(r).label||r.name||k)}</option>`; }).join("")}</select></label>
-      <label>Hochrechnung <input data-sp="jahre" type="number" min="1" max="10" value="${sp.jahre||2}" style="width:48px"> Jahre</label>
-      <label>Kaufkosten <input data-sp="kk" type="number" step="0.25" min="0" max="5" value="${sp.kk!=null?sp.kk:2}" style="width:54px"> %</label></div>`;
+      <label>Dauer <input data-sp="jahre" type="number" min="1" max="10" value="${sp.jahre||2}" style="width:48px"> Jahre</label>
+      <label>Kaufkosten <input data-sp="kk" type="number" step="0.25" min="0" max="5" value="${sp.kk!=null?sp.kk:0}" style="width:54px"> %</label></div>`;
   const Eu=v=>fmt(Math.round(v),0)+" €", my=m=>m.slice(5)+"/"+m.slice(0,4);
-  const proj=!P?`<div class="dim">Für die Hochrechnung fehlen die Anlageklassen-Daten.</div>`:!P.rate?`<div class="dim">Sparrate eingeben – die Raten werden mit der langfristigen Ø-Rendite der Anlageklassen des gewählten Fonds hochgerechnet.</div>`:`<div class="scroll"><table><tbody>
-      <tr><td class="l">Sparplan ${fmt(P.rate,0)} € × ${P.M} Monate in ${esc(P.ziel)}</td><td><b>${Eu(P.pay)}</b></td></tr>
-      <tr><td class="l">abzüglich Kaufkosten (${fmt(P.kk*100,2)} %)</td><td class="dn">−${Eu(P.kauf)}</td></tr>
-      <tr><td class="l">erwartete Rendite p.a. (Aufteilung des Fonds)</td><td>${fmt(P.rT,1)} %</td></tr>
-      ${P.yearly.map(([j,pay,v])=>`<tr><td class="l">Wert nach ${j} Jahr${j>1?"en":""} <span class="dim" style="font-size:11px">(eingezahlt ${Eu(pay)})</span></td><td>${j===P.J?"<b>":""}${Eu(v)}${j===P.J?"</b>":""} <span class="${v>=pay?"up":"dn"}" style="font-size:11px">(${v>=pay?"+":"−"}${Eu(Math.abs(v-pay))})</span></td></tr>`).join("")}
-      ${P.depEnd!=null?`<tr><td class="l dim">Depot nachher (${Eu(P.tot)}) bei ${fmt(P.rN,1)} % p.a. nach ${P.J} Jahren · gesamt mit Sparplan</td><td class="dim">${Eu(P.depEnd)} · <b>${Eu(P.depEnd+P.end)}</b></td></tr>`:""}</tbody></table></div>
-      <div style="font-size:11.5px;margin-top:6px">Rechenbasis: ${P.grp.map(x=>`${PK_LAB[x.g]} ${fmt(x.w,0)} % × ${fmt(x.r,1)} %`).join(" + ")} = <b>${fmt(P.rT,1)} % p.a.</b></div>
-      <div class="dim" style="font-size:11px;margin-top:4px">Ø-Rendite je Anlageklasse = langfristiger Durchschnitt p.a. der jeweiligen Indexreihe seit Beginn der Daten (in EUR, ohne Produktkosten und Steuern), gewichtet mit der Aufteilung des Fonds (Aktienanteil laut letztem Bericht). Raten jeweils zu Monatsbeginn, gleichmäßige Rendite ohne Schwankungen. Keine Prognose.</div>`;
-  return `<div class="grid g2" style="margin-top:10px" id="depScenX">${panel("Stresstest vorher / nachher", st)}${panel("Hochrechnung mit Sparplan", ctrl+proj)}</div>`;
+  // Aufteilung des Depots nach X Jahren Sparplan – nur Einzahlungen, ohne Wertentwicklung
+  const proj=(()=>{ const rate=+sp.rate||0, J=Math.max(1,Math.min(10,+sp.jahre||2)), M=J*12, kk=(sp.kk!=null?+sp.kk:0)/100, add=rate*M*(1-kk);
+    if(!rate) return `<div class="dim">Sparrate eingeben – die Tabelle zeigt, wie sich die Aufteilung des Depots durch die Einzahlungen verschiebt (ohne Wertentwicklung).</div>`;
+    const tgt=sp.ziel&&sp.ziel!=="anteilig"?rowsN.find(r=>(r.isin||r.name)===sp.ziel):null, totN=rowsN.reduce((x,r)=>x+(r.amt||0),0);
+    const rowsS=rowsN.map(r=>({...r, amt:(r.amt||0)+(tgt?(r===tgt?add:0):(totN?add*(r.amt||0)/totN:0))}));
+    const X=depAnalyse(rowsN), Y=depAnalyse(rowsS); if(!X||!Y) return "";
+    const ks=[...new Set([...X.cls,...Y.cls].map(([k])=>k))], v=(Z,k)=>{ const h=Z.cls.find(([c])=>c===k); return h?h[1]:0; };
+    const Ee=x=>fmt(Math.round(x),0)+" €", Pp=x=>fmt(x,1)+" %";
+    const tr=(l,a,b,ta,tb,bold)=>`<tr><td class="l">${bold?"<b>"+l+"</b>":l}</td><td>${Ee(a)}</td><td class="dim">${Pp(a/ta*100)}</td><td>${b-a>0.5?"+"+Ee(b-a):"–"}</td><td>${bold?"<b>":""}${Ee(b)}${bold?"</b>":""}</td><td>${bold?"<b>":""}${Pp(b/tb*100)}${bold?"</b>":""}</td><td class="${Math.abs(b/tb-a/ta)*100<0.05?"dim":""}">${Math.abs(b/tb-a/ta)*100<0.05?"±0":((b/tb-a/ta)>0?"+":"−")+fmt(Math.abs(b/tb-a/ta)*100,1)+" %-Pkt."}</td></tr>`;
+    return `<div class="scroll"><table><thead><tr><th class="l">Anlageklasse</th><th>Nachher heute</th><th></th><th>+ Sparplan</th><th>nach ${J} Jahr${J>1?"en":""}</th><th></th><th>Veränderung</th></tr></thead><tbody>
+      ${ks.map(k=>tr(esc(k),v(X,k),v(Y,k),X.tot,Y.tot)).join("")}
+      ${tr("Depot gesamt",X.tot,Y.tot,X.tot,Y.tot,true)}
+      ${tr("Aktienrisiko gesamt"+((X.zEq||Y.zEq)?" (inkl. Zertifikat-Basiswerte)":""),X.eqTot,Y.eqTot,X.tot,Y.tot)}</tbody></table></div>
+      <div class="dim" style="font-size:11px;margin-top:4px">${fmt(rate,0)} € × ${M} Monate${kk?` abzüglich ${fmt(kk*100,2)} % Kaufkosten`:""} = ${Ee(add)} in ${tgt?esc(depResolve(tgt).label||tgt.name):"alle Positionen anteilig"}, aufgeteilt nach den Anlageklassen des Fonds (Aktienanteil laut letztem Bericht). Nur Einzahlungen, ohne Wertentwicklung, Ausschüttungen und Kosten.</div>`; })();
+  return `<div class="grid g2" style="margin-top:10px" id="depScenX">${panel("Stresstest vorher / nachher", st)}${panel("Sparplan – Aufteilung nach den Einzahlungen", ctrl+proj)}</div>`;
 }
 V.DEP = async () => {
   await Promise.all(["etfs","holdings","universe","fonds","zertifikate","anleihen","bonds","allokation"].map(k=>lazy(k)));
