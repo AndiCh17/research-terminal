@@ -3674,7 +3674,7 @@ function depReportNodes(rows){
     <tr><td class="l">Laufende Produktkosten p.a. (gewichtet)</td><td>${kostN?fmt(kost/kostN*100,2)+" %":"–"}</td></tr>
     <tr><td class="l">entspricht rund</td><td>${kostN?E(kost)+" pro Jahr":"–"}</td></tr></tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">Laufende Kosten laut Fondsbericht, Factsheet bzw. Anbieter (ETF: TER), für ${fmt(kostN/tot*100,0)} % des Depots bekannt; Einzeltitel, Anleihen und Zertifikate ohne laufende Kosten (bei Zertifikaten sind die Kosten im Kurs enthalten, siehe Basisinformationsblatt). Depotgebühr und Transaktionskosten nicht enthalten.</p>`;
-  const sc=akScen(ist9.pct,A), scP=akScen(pfTo9(near.w),A);
+  const sc=depStress(rows,A)||akScen(ist9.pct,A), scP=akScen(pfTo9(near.w),A);
   const stress=`<table class="fit ktbl"><colgroup><col style="width:30%"><col style="width:36%"><col style="width:16%"><col style="width:18%"></colgroup><thead><tr><th class="l">Szenario</th><th class="l">Hoch – Tief · Erholung</th><th>Ihr Depot</th><th>in €</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td class="l" style="color:#5b6470">${akScenTxt(s)||(s.syn?"Modellrechnung":"–")}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">Größter Rückgang vom Hoch zum Tief, den die heutige Aufteilung in der jeweiligen Krise erlitten hätte (Monatsendwerte, ohne Umschichtung), und die Zeit bis zum Wiedererreichen des alten Hochs. Rückgänge innerhalb eines Monats (z. B. Tiefpunkt 23.3.2020) sind in Monatswerten nicht ganz enthalten. Keine Prognose.</p>`;
   if(depScen){ const x=document.createElement("div"); x.innerHTML=depScenExtraHtml(); const ps=[...x.querySelectorAll(".panel")]; ps.forEach(p=>{ p.querySelectorAll(".noprint").forEach(n=>n.remove()); p.querySelectorAll("table").forEach(t=>t.classList.add("fit","ktbl")); });
@@ -3730,6 +3730,31 @@ function depKundePerf(el){
   if(ch){ const c=ch.cloneNode(true); c.removeAttribute("id"); d.querySelector(".kchart").appendChild(c); }
   return d;
 }
+/* Stresstest eines Depots mit Zertifikaten: Zertifikate mit Barriere (Bonus, Aktienanleihen, Express …) nach ihrer Auszahlungslogik,
+   alles andere über die Anlageklassen. Solange der Basiswert über der Barriere bleibt, schwankt das Zertifikat nur gedämpft
+   (Annahme: ¼ der Basiswertbewegung, Bonus/Rückzahlung bleibt gesichert); fällt er bis zur Barriere oder darunter, verliert es wie der Basiswert. */
+const ZERT_DAEMPF=0.25;
+function zertUnderl(R, p){ const t=`${R.label||""} ${(R.zert&&(R.zert.basis||R.zert.bw))||""} ${p.name||""}`, ks=[];
+  if(/Gold|Silber|Rohstoff|Öl\b|Brent/i.test(t)) ks.push("gold");
+  if(/Europa|Euro ?Stoxx|STOXX|DAX|ATX|Österreich|Deutschland|SMI|CAC|FTSE/i.test(t)) ks.push("eu");
+  if(/USA|S&P|Nasdaq|Dow|Welt|World|MSCI/i.test(t)) ks.push("na");
+  if(/Emerging|Schwellen|China|Asien|Indien/i.test(t)) ks.push("em");
+  return ks.length?ks:["eu"]; }
+function classDD(A,k,a,b){ const c=A.klassen[k]; if(!c) return null; let pk=null, dd=0; for(const [m,v] of c.s){ if(m<a) continue; if(m>b) break; if(pk==null||v>pk) pk=v; dd=Math.min(dd,v/pk-1); } return pk==null?null:dd*100; }
+function depStress(rows, A){
+  const pos=(rows||[]).filter(r=>r.amt>0).map(r=>({r, R:depResolve(r)})), tot=pos.reduce((a,x)=>a+x.r.amt,0); if(!tot||!A||!A.klassen) return null;
+  const isB=x=>x.R.typ==="Zertifikat"&&!/mit Kapitalschutz/.test(x.R.cls||"")&&x.R.zert&&x.R.zert.abst!=null&&!x.R.zert.verletzt;
+  const certs=pos.filter(isB), rest=pos.filter(x=>!isB(x)), restAmt=rest.reduce((a,x)=>a+x.r.amt,0);
+  const iR=restAmt?akIst(rest.map(x=>x.r)):null, base=akScen(iR?iR.pct:Object.fromEntries(AK.map(k=>[k,k==="geld"?100:0])),A);
+  const certChg=(x,und)=>{ // und: Rückgang des Basiswerts in % (negativ); worst-of bei mehreren Basiswerten
+    const ab=x.R.zert.abst; if(und==null) return null; return -und>=ab?und:und*ZERT_DAEMPF; };
+  return base.map((s,i)=>{ let v=restAmt&&s.v!=null?s.v*restAmt:0, miss=restAmt&&s.v==null; const det=[];
+    certs.forEach(x=>{ let und;
+      if(s.syn) und=/Aktienmärkte/.test(s.l)?-20:0;
+      else { const sc=AK_SCEN[i]; if(!sc) return; const dds=zertUnderl(x.R,x.r).map(k=>classDD(A,k,sc[1],sc[2])).filter(d=>d!=null); und=dds.length?Math.min(...dds):null; }
+      const c=certChg(x,und); if(c==null){ miss=true; return; } v+=c*x.r.amt; det.push({n:x.R.label, und, c, ab:x.R.zert.abst}); });
+    return {...s, v:miss?null:v/tot, certs:det}; });
+}
 /* Umschichtung: Stresstest vorher/nachher und Hochrechnung mit Sparplan (echte historische Zeiträume der Nachher-Aufteilung) */
 function depScenProj(){
   // Sparplan: Rate × Monate, verzinst mit der langfristigen Ø-Rendite je Anlageklasse, gewichtet nach der Aufteilung des Zielfonds (keine Simulation)
@@ -3751,10 +3776,11 @@ function depScenExtraHtml(){
   const A=D.allokation; if(!depScen||!A||!A.klassen) return "";
   const rowsV=depRows, rowsN=depScenRows(), totV=rowsV.reduce((a,r)=>a+(r.amt||0),0), totN=rowsN.reduce((a,r)=>a+(r.amt||0),0);
   const iV=akIst(rowsV), iN=akIst(rowsN); if(!iV||!iN) return "";
-  const sV=akScen(iV.pct,A), sN=akScen(iN.pct,A), E=v=>(v<0?"−":"+")+fmt(Math.abs(Math.round(v)),0)+" €", Pc=v=>v==null?"–":`<span class="${v<0?"dn":"up"}">${pct(v,1)}</span>`;
+  const sV=depStress(rowsV,A)||akScen(iV.pct,A), sN=depStress(rowsN,A)||akScen(iN.pct,A), E=v=>(v<0?"−":"+")+fmt(Math.abs(Math.round(v)),0)+" €", Pc=v=>v==null?"–":`<span class="${v<0?"dn":"up"}">${pct(v,1)}</span>`;
   const st=`<div class="scroll"><table><thead><tr><th class="l">Szenario</th><th>Vorher</th><th>in €</th><th>Nachher</th><th>in €</th><th>Unterschied</th></tr></thead><tbody>${sV.map((s,i)=>{ const n=sN[i]; const d=s.v!=null&&n.v!=null?n.v-s.v:null;
-      return `<tr><td class="l">${s.l}<div class="dim" style="font-size:10.5px">${akScenTxt(n)||akScenTxt(s)||(s.syn?"Modellrechnung":"")}</div></td><td>${Pc(s.v)}</td><td class="dim">${s.v!=null?E(totV*s.v/100):"–"}</td><td>${Pc(n.v)}</td><td class="dim">${n.v!=null?E(totN*n.v/100):"–"}</td><td class="${d==null?"dim":d>=0?"up":"dn"}">${d==null?"–":(d>=0?"+":"−")+fmt(Math.abs(d),1)+" %-Pkt."}</td></tr>`; }).join("")}</tbody></table></div>
-    <div class="dim" style="font-size:11px;margin-top:4px">Größter Rückgang vom Hoch zum Tief in der jeweiligen Krise, gerechnet mit der Aufteilung vorher bzw. nachher (Monatsendwerte, ohne Umschichtung). Zeitraum und Erholung beziehen sich auf das Nachher-Depot. Zertifikate ohne Kapitalschutz zählen wie ihr Basiswert (Aktien bzw. Gold). Keine Prognose.</div>`;
+      const cz=(n.certs||[]).filter(c=>c.und!==0).map(c=>`${esc(c.n.split(" · ")[0])}: Basiswert ${c.und!=null?pct(c.und,0):"–"} bei ${fmt(c.ab,0)} % Puffer → ${pct(c.c,1)}`).join("; ");
+      return `<tr><td class="l">${s.l}<div class="dim" style="font-size:10.5px">${akScenTxt(n)||akScenTxt(s)||(s.syn?"Modellrechnung":"")}</div>${cz?`<div class="dim" style="font-size:10.5px">Zertifikate nachher – ${cz}</div>`:""}</td><td>${Pc(s.v)}</td><td class="dim">${s.v!=null?E(totV*s.v/100):"–"}</td><td>${Pc(n.v)}</td><td class="dim">${n.v!=null?E(totN*n.v/100):"–"}</td><td class="${d==null?"dim":d>=0?"up":"dn"}">${d==null?"–":(d>=0?"+":"−")+fmt(Math.abs(d),1)+" %-Pkt."}</td></tr>`; }).join("")}</tbody></table></div>
+    <div class="dim" style="font-size:11px;margin-top:4px">Größter Rückgang vom Hoch zum Tief in der jeweiligen Krise, gerechnet mit der Aufteilung vorher bzw. nachher (Monatsendwerte, ohne Umschichtung). Zeitraum und Erholung beziehen sich auf das Nachher-Depot. Zertifikate mit Barriere (Bonus, Aktienanleihen u. ä.): fällt der Basiswert weniger als bis zur Barriere, schwanken sie nur gedämpft (Annahme: ¼ der Basiswertbewegung, die Bonus- bzw. Kapitalrückzahlung bleibt bei Fälligkeit erhalten); wird die Barriere erreicht, verlieren sie wie der Basiswert (bei mehreren Basiswerten der schwächste). Keine Prognose.</div>`;
   const sp=depScen.spar||{}, cand=rowsN.filter(r=>r.amt>0&&(r.isin||r.name));
   const ctrl=`<div class="fbar noprint" id="scenSpar" style="gap:12px;flex-wrap:wrap;margin-bottom:8px">
       <label>Sparplan <input data-sp="rate" type="number" step="50" min="0" value="${sp.rate||""}" placeholder="0" style="width:80px;text-align:right"> € / Monat</label>
