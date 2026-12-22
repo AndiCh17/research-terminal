@@ -1720,7 +1720,15 @@ function akIst(rows){
     return "corp"; };
   pos.forEach(p=>{ const R=p.R, n=`${R.label||""} ${p.name||""}`;
     if(R.misch){ o.corp+=p.amt*0.5; o.na+=p.amt*0.3; o.eu+=p.amt*0.2; unk+=p.amt; return; }
-    if(R.aktien==null){ if(/Zertifikat/.test(R.typ||"")) o.sonst+=p.amt; else unk+=p.amt, o.sonst+=p.amt; return; }
+    if(R.typ==="Zertifikat"&&!/mit Kapitalschutz/.test(R.cls||"")){ // ohne Kapitalschutz: wirkt wie der Basiswert (Aktien bzw. Gold)
+      const t=`${R.label||""} ${(R.zert&&(R.zert.basis||R.zert.bw))||""} ${p.name||""}`, ks=[];
+      if(/Gold|Silber|Rohstoff|Öl|Brent/i.test(t)) ks.push("gold");
+      if(/Europa|Euro ?Stoxx|STOXX|DAX|ATX|Österreich|Deutschland|SMI|CAC|FTSE/i.test(t)) ks.push("eu");
+      if(/USA|S&P|Nasdaq|Dow|Welt|World|MSCI/i.test(t)) ks.push("na");
+      if(/Emerging|Schwellen|China|Asien|Indien/i.test(t)) ks.push("em");
+      if(!ks.length) ks.push("eu");
+      ks.forEach(k=>o[k]+=p.amt/ks.length); return; }
+    if(R.aktien==null){ if(/Zertifikat/.test(R.typ||"")) o.corp+=p.amt; else unk+=p.amt, o.sonst+=p.amt; return; }
     const eq=p.amt*R.aktien/100, rest=p.amt-eq;
     if(eq>0){ let split=null;
       if(R.typ==="Aktie"&&R.row){ const c=R.row.c; split={[AK_EM.has(c)?"em":AK_EU.has(c)?"eu":"na"]:1}; }
@@ -1732,7 +1740,7 @@ function akIst(rows){
       else if(/Liquid|Geldmarkt/.test(c)) o.geld+=rest;
       else if(/Immobil/.test(c)) o.sonst+=rest;
       else if(/mit Kapitalschutz/.test(c)) o.corp+=rest;
-      else if(/ohne Kapitalschutz|Sonstig/.test(c)) o.sonst+=rest;
+      else if(/Sonstig/.test(c)) o.sonst+=rest;
       else o[bondType(n,R)]+=rest; } });
   const pct={}; AK.forEach(k=>pct[k]=o[k]/tot*100);
   return {eur:o, pct, tot, unk};
@@ -2662,7 +2670,10 @@ V.BER.after = el => {
 let depOpen = null; /* aufgeklappte Position: "r<i>" bzw. "s<j>" */
 let depRows = [], depMsg = "", depScen = null, depNeu = null, depSaved = null, depNeuDoc = {g:["ziel","streuung"], ziel:"aufbau", hz:10, perf:true, eur:true}; /* depNeu: {total, mode:"pct"|"eur"} – Neuveranlagung */
 let _depNeuX = null; /* depScen: {amt:{index:Betrag}, add:[Zeilen]} – nur im Browser */
-const depScenRows = () => depScen ? depRows.map((r,i)=>({...r, amt: depScen.amt[i]!=null ? depScen.amt[i] : r.amt})).concat(depScen.add) : null;
+const depScenRows = () => { if(!depScen) return null;
+  const rows=depRows.map((r,i)=>({...r, amt: depScen.amt[i]!=null ? depScen.amt[i] : r.amt})).concat(depScen.add);
+  if(depScen.restLiq){ const a=depRows.reduce((x,r)=>x+(r.amt||0),0), b=rows.reduce((x,r)=>x+(r.amt||0),0); if(a-b>0.5) rows.push({isin:"", name:"Liquidität (nicht veranlagt)", amt:Math.round((a-b)*100)/100, kat:"Geldmarkt/Liquidität", rest:true}); }
+  return rows; };
 const DEP_KAT = {
   "Aktien Welt":{aktien:100}, "Aktien Europa":{aktien:100}, "Aktien USA":{aktien:100},
   "Aktien Schwellenländer":{aktien:100}, "Aktien Österreich":{aktien:100}, "Aktien sonstige":{aktien:100},
@@ -3620,6 +3631,8 @@ function depReportNodes(rows){
   const sc=akScen(ist9.pct,A), scP=akScen(pfTo9(near.w),A);
   const stress=`<table class="fit ktbl"><colgroup><col style="width:30%"><col style="width:36%"><col style="width:16%"><col style="width:18%"></colgroup><thead><tr><th class="l">Szenario</th><th class="l">Hoch – Tief · Erholung</th><th>Ihr Depot</th><th>in €</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td class="l" style="color:#5b6470">${akScenTxt(s)||(s.syn?"Modellrechnung":"–")}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">Größter Rückgang vom Hoch zum Tief, den die heutige Aufteilung in der jeweiligen Krise erlitten hätte (Monatsendwerte, ohne Umschichtung), und die Zeit bis zum Wiedererreichen des alten Hochs. Rückgänge innerhalb eines Monats (z. B. Tiefpunkt 23.3.2020) sind in Monatswerten nicht ganz enthalten. Keine Prognose.</p>`;
+  if(depScen){ const x=document.createElement("div"); x.innerHTML=depScenExtraHtml(); const ps=[...x.querySelectorAll(".panel")]; ps.forEach(p=>{ p.querySelectorAll(".noprint").forEach(n=>n.remove()); p.querySelectorAll("table").forEach(t=>t.classList.add("fit","ktbl")); });
+    return [mk("Laufende Kosten (nachher)", kosten), ...ps]; }
   return [mk("Laufende Kosten", kosten), mk("Stresstest – historische Krisen", stress)];
 }
 /* Positionstabelle für den Kundenbericht: eigene, schlanke Spalten statt der Eingabetabelle */
@@ -3630,7 +3643,7 @@ function depKundeTable(){
   const nameCell=(r,R)=>`<b>${esc(R.label&&R.typ!=="unbekannt"?R.label:(r.name||r.isin||""))}</b><br><span style="color:#5b6470">${esc(r.isin||"")}${art(R)!=="–"?" · "+art(R):""}</span>`;
   let body, head, cols;
   if(depScen){
-    const keys=new Map(); rows.forEach((r,i)=>keys.set(r.isin||"#"+i,{r,a:r.amt||0,b:0})); rowsN.forEach((r,i)=>{ const k=r.isin||"n#"+i; const x=keys.get(k)||{r,a:0,b:0}; x.b+=r.amt||0; keys.set(k,x); });
+    const keys=new Map(); rows.forEach((r,i)=>{ const k=r.isin||r.name||"#"+i, x=keys.get(k); if(x) x.a+=r.amt||0; else keys.set(k,{r,a:r.amt||0,b:0}); }); rowsN.forEach((r,i)=>{ const k=r.isin||r.name||"n#"+i; const x=keys.get(k)||{r,a:0,b:0}; x.b+=r.amt||0; keys.set(k,x); });
     cols=[38,14,14,14,10,10]; head=`<th class="l">Wertpapier</th><th>Vorher €</th><th>Nachher €</th><th>Veränderung €</th><th>Aktien</th><th>Kosten p.a.</th>`;
     body=[...keys.values()].map(({r,a,b})=>{ const R=depResolve(r), c=depCost(R); return `<tr><td class="l">${nameCell(r,R)}</td><td>${a?E(a):"–"}</td><td>${b?E(b):"–"}</td><td>${Math.abs(b-a)<0.5?"–":(b>a?"+":"−")+fmt(Math.abs(b-a),2)}</td><td>${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}</td><td>${c!=null?fmt(c,2)+" %":"–"}</td></tr>`; }).join("")
       +`<tr style="border-top:1.5px solid #1d232b"><td class="l"><b>Summe</b></td><td><b>${E(tot)}</b></td><td><b>${E(totN)}</b></td><td>${Math.abs(totN-tot)<0.5?"–":(totN>tot?"+":"−")+fmt(Math.abs(totN-tot),2)}</td><td></td><td></td></tr>`;
@@ -3671,6 +3684,49 @@ function depKundePerf(el){
   if(ch){ const c=ch.cloneNode(true); c.removeAttribute("id"); d.querySelector(".kchart").appendChild(c); }
   return d;
 }
+/* Umschichtung: Stresstest vorher/nachher und Hochrechnung mit Sparplan (echte historische Zeiträume der Nachher-Aufteilung) */
+function depScenProj(){
+  const A=D.allokation; if(!depScen||!A||!A.klassen) return null;
+  const sp=depScen.spar||{}, rate=+sp.rate||0, J=Math.max(1,Math.min(10,+sp.jahre||2)), kk=(sp.kk!=null?+sp.kk:2)/100, M=J*12;
+  const rowsN=depScenRows(), tot=rowsN.reduce((a,r)=>a+(r.amt||0),0); if(!tot) return null;
+  const wN=akIst(rowsN); if(!wN) return null;
+  const tgt=sp.ziel&&sp.ziel!=="anteilig"?rowsN.find(r=>(r.isin||r.name)===sp.ziel):null, wT=tgt?akIst([{...tgt,amt:1000}]):wN;
+  const sN=akSeries(wN.pct,A), sT=akSeries((wT||wN).pct,A); if(!sN||!sT) return null;
+  const mT=new Map(sT), ser=sN.filter(x=>mT.has(x[0])); if(ser.length<M+12) return null;
+  const runs=[]; for(let st=0;st+M<ser.length;st++){ let v=tot, s=0;
+    for(let m=1;m<=M;m++){ const a=ser[st+m-1][0], b=ser[st+m][0]; v*=ser[st+m][1]/ser[st+m-1][1]; s=(s+rate*(1-kk))*(mT.get(b)/mT.get(a)); }
+    runs.push({von:ser[st][0], end:v+s}); }
+  runs.sort((a,b)=>a.end-b.end); const q=p=>runs[Math.min(runs.length-1,Math.floor(p*runs.length))];
+  const st=akStats(sN,null);
+  return {tot, rate, J, kk, pay:tot+rate*M, n:runs.length, worst:runs[0], p10:q(0.1).end, med:q(0.5).end, p90:q(0.9).end, best:runs[runs.length-1], ab:ser[0][0], ziel:tgt?(depResolve(tgt).label||tgt.name):"anteilig wie das Nachher-Depot", pa:st?st.pa:null};
+}
+function depScenExtraHtml(){
+  const A=D.allokation; if(!depScen||!A||!A.klassen) return "";
+  const rowsV=depRows, rowsN=depScenRows(), totV=rowsV.reduce((a,r)=>a+(r.amt||0),0), totN=rowsN.reduce((a,r)=>a+(r.amt||0),0);
+  const iV=akIst(rowsV), iN=akIst(rowsN); if(!iV||!iN) return "";
+  const sV=akScen(iV.pct,A), sN=akScen(iN.pct,A), E=v=>(v<0?"−":"+")+fmt(Math.abs(Math.round(v)),0)+" €", Pc=v=>v==null?"–":`<span class="${v<0?"dn":"up"}">${pct(v,1)}</span>`;
+  const st=`<div class="scroll"><table><thead><tr><th class="l">Szenario</th><th>Vorher</th><th>in €</th><th>Nachher</th><th>in €</th><th>Unterschied</th></tr></thead><tbody>${sV.map((s,i)=>{ const n=sN[i]; const d=s.v!=null&&n.v!=null?n.v-s.v:null;
+      return `<tr><td class="l">${s.l}<div class="dim" style="font-size:10.5px">${akScenTxt(n)||akScenTxt(s)||(s.syn?"Modellrechnung":"")}</div></td><td>${Pc(s.v)}</td><td class="dim">${s.v!=null?E(totV*s.v/100):"–"}</td><td>${Pc(n.v)}</td><td class="dim">${n.v!=null?E(totN*n.v/100):"–"}</td><td class="${d==null?"dim":d>=0?"up":"dn"}">${d==null?"–":(d>=0?"+":"−")+fmt(Math.abs(d),1)+" %-Pkt."}</td></tr>`; }).join("")}</tbody></table></div>
+    <div class="dim" style="font-size:11px;margin-top:4px">Größter Rückgang vom Hoch zum Tief in der jeweiligen Krise, gerechnet mit der Aufteilung vorher bzw. nachher (Monatsendwerte, ohne Umschichtung). Zeitraum und Erholung beziehen sich auf das Nachher-Depot. Zertifikate ohne Kapitalschutz zählen wie ihr Basiswert (Aktien bzw. Gold). Keine Prognose.</div>`;
+  const sp=depScen.spar||{}, P=depScenProj(), cand=rowsN.filter(r=>r.amt>0&&(r.isin||r.name));
+  const ctrl=`<div class="fbar noprint" id="scenSpar" style="gap:12px;flex-wrap:wrap;margin-bottom:8px">
+      <label>Sparplan <input data-sp="rate" type="number" step="50" min="0" value="${sp.rate||""}" placeholder="0" style="width:80px;text-align:right"> € / Monat</label>
+      <label>in <select data-sp="ziel"><option value="anteilig">anteilig wie das Nachher-Depot</option>${cand.map(r=>{ const k=r.isin||r.name; return `<option value="${esc(k)}"${sp.ziel===k?" selected":""}>${esc(depResolve(r).label||r.name||k)}</option>`; }).join("")}</select></label>
+      <label>Hochrechnung <input data-sp="jahre" type="number" min="1" max="10" value="${sp.jahre||2}" style="width:48px"> Jahre</label>
+      <label>Kaufkosten <input data-sp="kk" type="number" step="0.25" min="0" max="5" value="${sp.kk!=null?sp.kk:2}" style="width:54px"> %</label></div>`;
+  const Eu=v=>fmt(Math.round(v/10)*10,0)+" €", my=m=>m.slice(5)+"/"+m.slice(0,4);
+  const proj=P?`<div class="scroll"><table><tbody>
+      <tr><td class="l">Depotwert heute (nachher)</td><td>${Eu(P.tot)}</td></tr>
+      ${P.rate?`<tr><td class="l">+ Sparplan ${fmt(P.rate,0)} € × ${P.J*12} Monate (${esc(P.ziel)})</td><td>${Eu(P.rate*P.J*12)}</td></tr>`:""}
+      <tr><td class="l"><b>eingezahlt gesamt</b></td><td><b>${Eu(P.pay)}</b></td></tr>
+      <tr><td class="l">nach ${P.J} Jahren – mittlerer Verlauf (Median)</td><td><b>${Eu(P.med)}</b> <span class="${P.med>=P.pay?"up":"dn"}">(${P.med>=P.pay?"+":"−"}${Eu(Math.abs(P.med-P.pay))})</span></td></tr>
+      <tr><td class="l">ungünstig (10 % der Verläufe darunter)</td><td>${Eu(P.p10)}</td></tr>
+      <tr><td class="l">günstig (10 % der Verläufe darüber)</td><td>${Eu(P.p90)}</td></tr>
+      <tr><td class="l">schlechtester Zeitraum (Start ${my(P.worst.von)})</td><td class="${P.worst.end<P.pay?"dn":""}">${Eu(P.worst.end)}</td></tr></tbody></table></div>
+      <div class="dim" style="font-size:11px;margin-top:4px">${P.n} echte ${P.J}-Jahres-Zeiträume seit ${my(P.ab)} mit der Nachher-Aufteilung (Indexreihen je Anlageklasse in EUR, ohne Produktkosten und Steuern; Sparraten nach ${fmt(P.kk*100,2)} % Kaufkosten). Keine Prognose.</div>`
+    :`<div class="dim">Für die Hochrechnung reicht die Historie der Nachher-Aufteilung nicht.</div>`;
+  return `<div class="grid g2" style="margin-top:10px" id="depScenX">${panel("Stresstest vorher / nachher", st)}${panel("Hochrechnung mit Sparplan", ctrl+proj)}</div>`;
+}
 V.DEP = async () => {
   await Promise.all(["etfs","holdings","universe","fonds","zertifikate","anleihen","bonds","allokation"].map(k=>lazy(k)));
   const A=depAnalyse();
@@ -3685,10 +3741,10 @@ V.DEP = async () => {
       <td class="l"><input data-sf="name" data-j="${j}" autocomplete="off" value="${esc(r.name)}" placeholder="Wertpapier suchen (Name, ISIN, Typ) …" style="width:300px"></td><td class="dim">–</td>
       <td><input data-sf="amt" data-j="${j}" type="number" step="0.01" value="${r.amt||""}" style="width:110px;text-align:right;border-color:var(--amber)"></td>
       <td class="l">${R.typ==="unbekannt"?`<span class="dim">ISIN eingeben</span>`:`<span class="chip">${R.typ}</span> <span class="dim" style="font-size:11.5px">${esc(R.label)}</span>${depOpenLink(R,"s"+j)}`}</td><td class="l dim">${R.aktien!=null?fmt(R.aktien,0)+" %":"–"}</td><td class="dim">${(c=>c==null?"–":fmt(c,2)+" %")(depCost(R))}</td><td><a href="#" data-sdel="${j}" style="color:var(--dn)">✕</a></td></tr>${depOpenRow(R,r,"s"+j,8)}`; }).join(""):""}
-    ${depScen?(()=>{ const a=depRows.reduce((x,r)=>x+(r.amt||0),0), b=depScenRows().reduce((x,r)=>x+(r.amt||0),0); return `<tr><td class="l" colspan="2"><b>Summe</b>${Math.abs(b-a)>0.5?` <span class="dim">· ${b>a?"Zufluss":"Entnahme"} ${fmt(Math.abs(b-a),0)} €</span>`:` <span class="dim">· reine Umschichtung</span>`}</td><td><b>${fmt(a,0)}</b></td><td><b>${fmt(b,0)}</b></td><td colspan="4"><button class="info noprint" id="scenAdd" style="padding:3px 10px;font-size:12px">+ neue Position im Szenario</button> <span class="dim noprint" style="font-size:11px">${fmt(depCatalog().length,0)} hinterlegte Wertpapiere zur Auswahl</span></td></tr>`; })():""}
+    ${depScen?(()=>{ const a=depRows.reduce((x,r)=>x+(r.amt||0),0), b=depScenRows().reduce((x,r)=>x+(r.amt||0),0); return `<tr><td class="l" colspan="2"><b>Summe</b>${Math.abs(b-a)>0.5?` <span class="dim">· ${b>a?"Zufluss":"Entnahme"} ${fmt(Math.abs(b-a),0)} €</span>${b<a||depScen.restLiq?` <label class="noprint" style="font-size:11.5px;margin-left:6px" title="Nicht neu veranlagter Betrag bleibt als Liquidität im Nachher-Depot (sonst gilt er als entnommen)"><input type="checkbox" id="scenRest"${depScen.restLiq?" checked":""}> Rest als Liquidität behalten</label>`:""}`:` <span class="dim">· reine Umschichtung</span>`}</td><td><b>${fmt(a,0)}</b></td><td><b>${fmt(b,0)}</b></td><td colspan="4"><button class="info noprint" id="scenAdd" style="padding:3px 10px;font-size:12px">+ neue Position im Szenario</button> <span class="dim noprint" style="font-size:11px">${fmt(depCatalog().length,0)} hinterlegte Wertpapiere zur Auswahl</span></td></tr>`; })():""}
     </tbody></table></div>` : `<div class="dim" style="padding:10px 0">Noch keine Positionen. Screenshot (z. B. mit Win+Umschalt+S) aufnehmen und hier mit <b>Strg+V</b> einfügen – oder eine Excel-Liste kopieren und ebenfalls Strg+V drücken.</div>`;
   const B = depScen ? depAnalyse(depScenRows()) : null;
-  const res = A ? (B ? `<div style="margin-top:10px" id="depCmp">${panel("Vorher / Nachher – Umschichtungssimulation", depCompare(A,B))}</div>` + depBtPanel() + docPanel(A,B) : depNeu ? depBtPanel() + docNeuPanel(A) + docPanel(null,A) : depBtPanel() + jgPanel()) + depPerfPanel() + `<div class="grid g3" style="margin-top:10px" id="depRes">
+  const res = A ? (B ? `<div style="margin-top:10px" id="depCmp">${panel("Vorher / Nachher – Umschichtungssimulation", depCompare(A,B))}</div>` + (()=>{ try{ return depScenExtraHtml(); }catch(e){ console.warn(e); return ""; } })() + depBtPanel() + docPanel(A,B) : depNeu ? depBtPanel() + docNeuPanel(A) + docPanel(null,A) : depBtPanel() + jgPanel()) + depPerfPanel() + `<div class="grid g3" style="margin-top:10px" id="depRes">
       ${panel("Aufteilung nach Anlageklasse", bars(A.cls.map(([k,v])=>[k,v/A.tot*100]),8)+`<div class="dim" style="font-size:11px;margin-top:8px">Depotwert ${fmt(A.tot,0)} € · Aktienanteil ${fmt(A.eqTot/A.tot*100,0)} % · davon durchleuchtet ${fmt(A.eqTot?A.eqLook/A.eqTot*100:0,0)} %</div>`)}
       ${panel("Aktienteil nach Sektoren", A.sek.length?bars(A.sek,10):"–")}
       ${panel("Aktienteil nach Ländern", A.land.length?bars(A.land,10):"–")}
@@ -3770,6 +3826,8 @@ V.DEP.after = el => {
   el.querySelector("#depPrint").onclick=()=>window.print();
   { const b=el.querySelector("#depScen"); if(b) b.onclick=()=>{ depScen = depScen ? null : {amt:{}, add:[]}; render(); }; }
   const sa=el.querySelector("#scenAdd"); if(sa) sa.onclick=()=>{ depScen.add.push({isin:"",name:"",amt:0,kat:""}); render(); };
+  const sr=el.querySelector("#scenRest"); if(sr) sr.onchange=()=>{ depScen.restLiq=sr.checked; render(); };
+  el.querySelectorAll("[data-sp]").forEach(i=>i.onchange=()=>{ depScen.spar=depScen.spar||{}; const k=i.dataset.sp; depScen.spar[k]=k==="ziel"?i.value:Math.max(0,+i.value||0); const y=window.scrollY; render(); setTimeout(()=>window.scrollTo(0,y),0); });
   el.querySelectorAll("input[data-sa]").forEach(inp=>inp.onchange=()=>{ depScen.amt[+inp.dataset.sa]=+inp.value||0; render(); });
   // Vorschläge erst beim Tippen (ab 2 Zeichen), gefiltert auf die besten 40 Treffer
   el.querySelectorAll('input[data-sf="name"],input[data-sf="isin"],input[data-f="name"],input[data-f="isin"]').forEach(inp=>inp.oninput=()=>{
