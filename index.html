@@ -3750,7 +3750,7 @@ function zertUnderl(R, p){ const t=`${R.label||""} ${(R.zert&&(R.zert.basis||R.z
 function classDD(A,k,a,b){ const c=A.klassen[k]; if(!c) return null; let pk=null, dd=0; for(const [m,v] of c.s){ if(m<a) continue; if(m>b) break; if(pk==null||v>pk) pk=v; dd=Math.min(dd,v/pk-1); } return pk==null?null:dd*100; }
 function depStress(rows, A){
   const pos=(rows||[]).filter(r=>r.amt>0).map(r=>({r, R:depResolve(r)})), tot=pos.reduce((a,x)=>a+x.r.amt,0); if(!tot||!A||!A.klassen) return null;
-  const isB=x=>x.R.typ==="Zertifikat"&&!/mit Kapitalschutz/.test(x.R.cls||"")&&x.R.zert&&x.R.zert.abst!=null&&!x.R.zert.verletzt;
+  const isB=x=>x.R.typ==="Zertifikat"&&!/mit Kapitalschutz/.test(x.R.cls||"")&&x.R.zert&&x.R.zert.abst!=null&&!/^ja/i.test(String(x.R.zert.verletzt||""));  // „Barriere verletzt: nein“ ist ein Text
   const certs=pos.filter(isB), rest=pos.filter(x=>!isB(x)), restAmt=rest.reduce((a,x)=>a+x.r.amt,0);
   const iR=restAmt?akIst(rest.map(x=>x.r)):null, base=akScen(iR?iR.pct:Object.fromEntries(AK.map(k=>[k,k==="geld"?100:0])),A);
   const certChg=(x,und)=>{ // und: Rückgang des Basiswerts in % (negativ); worst-of bei mehreren Basiswerten
