@@ -1,0 +1,16 @@
+name: Diagnose Zertifikat-Durchblick
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: git clone --depth 1 --branch data-store "https://github.com/${GITHUB_REPOSITORY}.git" store
+      - run: pip install -q yfinance pandas requests cryptography
+      - env:
+          TERMINAL_PASSWORD: ${{ secrets.TERMINAL_PASSWORD }}
+        run: python scripts/diag_zert.py store
