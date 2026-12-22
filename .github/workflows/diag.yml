@@ -6,11 +6,15 @@ permissions:
 jobs:
   diag:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: git clone --depth 1 --branch data-store "https://github.com/${GITHUB_REPOSITORY}.git" store
-      - run: pip install -q yfinance pandas requests cryptography
+      - run: |
+          mkdir -p _site/data && cp index.html _site/ && cp -r tools fonts assets _site/ && rsync -a --exclude .git store/ _site/data/
+          pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
       - env:
           TERMINAL_PASSWORD: ${{ secrets.TERMINAL_PASSWORD }}
-        run: python scripts/diag_zert.py store
+        run: |
+          (cd _site && python -m http.server 8765 >/dev/null 2>&1 &) ; sleep 2
+          python scripts/diag_zert_page.py
