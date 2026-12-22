@@ -1549,7 +1549,9 @@
     "AT0000A3LQK6"
    ],
    "region": "Global (gleichgewichtet)",
-   "match": "X-300 Equal Welt Aktien"
+   "match": "X-300 Equal Welt Aktien",
+   "lfd_kosten": 0.55,
+   "quelle_kosten": "Laufende Kosten laut comdirect/finanzfluss (KID KEPLER)"
   },
   {
    "name": "UniGlobal",
@@ -1578,7 +1580,9 @@
    "tranchen": {
     "LU1038809395": "R T",
     "LU0952573482": "R A"
-   }
+   },
+   "lfd_kosten": 1.62,
+   "quelle_kosten": "Factsheet Flossbach von Storch, Anteilklasse RT (30.04.2026)"
   },
   {
    "name": "Raiffeisen Laufzeitfonds Gewinnfreibetrag 2031",

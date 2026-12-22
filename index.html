@@ -1367,7 +1367,7 @@ V.BRA.after = el => {
 /* Fonds (Raiffeisen KAG, KEPLER): Stammdaten aus manual/fonds.json, Bestand ausschließlich aus Fondsberichten */
 let fondsEtfOpen=null;
 /* Verwaltungsgebühr laut Fondsbericht: R-Tranche bevorzugt (Privatkunden), sonst erste angegebene */
-function fondsFee(f){ const g=f&&f.gebuehr; if(!g) return null; const k=["R","alle","RZ","S","I"].find(t=>g[t]!=null)||Object.keys(g)[0]; return k?{t:k, v:g[k], all:g}:null; }
+function fondsFee(f){ const g=f&&f.gebuehr; if(!g) return f&&f.lfd_kosten!=null?{t:"alle", v:f.lfd_kosten, all:{alle:f.lfd_kosten}}:null; const k=["R","alle","RZ","S","I"].find(t=>g[t]!=null)||Object.keys(g)[0]; return k?{t:k, v:g[k], all:g}:null; }
 const feeTxt=fe=>fe?`${fmt(fe.v,2)} %${fe.t!=="alle"?` <span class="dim">(${esc(fe.t)})</span>`:""}`:"–";
 /* Rendite/Duration eines Fonds: zuerst laut Produktblatt der KAG (KEPLER), sonst aus dem Bericht berechnet */
 /* Eigene Kennzahlen (z. B. aus dem internen Programm) – nur in diesem Browser gespeichert, nie im Repo */
@@ -2943,7 +2943,7 @@ function depResolve(r){
     : {typ:"Fonds", label:f.name, aktien:f.kat==="Aktien"?100:0, proxy:null, cls:f.kat==="Anleihen"?"Anleihen":f.kat==="Geldmarkt"?"Geldmarkt/Liquidität":f.kat==="Rohstoffe"?"Rohstoffe/Gold":"Sonstiges", kag:f.kag, ohne:!(f.fs&&f.fs.top10), fsStand:f.fs&&f.fs.top10?(f.fs.stand||"Factsheet"):undefined};
   const z = isin && zertBy(isin);
   if(z){ const ks = z.schutz!=null && z.schutz>=90 || /mit Kapitalschutz/.test(z.klasse||"") || /Kapitalschutz/.test(z.typ||"");
-    return {typ:"Zertifikat", label:`${z.n} · ${z.typ}`, aktien:0, cls: ks?"Zertifikate mit Kapitalschutz":"Zertifikate ohne Kapitalschutz", zert:zertWithDepot(z,r)}; }
+    return {typ:"Zertifikat", label:`${z.n} · ${z.typ}`, aktien:0, cls: ks?"Zertifikate mit Kapitalschutz":"Zertifikate ohne Kapitalschutz", zert:zertWithDepot(z,r), mix:ks?null:zertMix(`${z.n} ${z.basis||""}`)}; }
   const zLike=/\bRC\b|BOSI|BONUS|EXPRESS|DISCOUNT|ZERTIFIKAT|AKTIENANL|WINNER|GARANT/i.test(r.name||r.ocr||"");  // Zertifikat, das das Terminal nicht kennt – nicht als Anleihe rechnen
   let bd = (isin && bondBy(isin)) || (!etf && !zLike && bondFromName(r.name)) || bondFromDepot(r);
   if(bd) bd=bondWithDepot(bd, r);
@@ -2955,6 +2955,11 @@ function depResolve(r){
   if(r.kat && DEP_KAT[r.kat]) return {typ:"Zuordnung", label:r.kat, ...DEP_KAT[r.kat]};
   return {typ:"unbekannt", label:"bitte Kategorie wählen", aktien:null};
 }
+/* Zertifikat ohne Kapitalschutz: Aktien-Basiswerte über einen Index-ETF durchleuchten (Euro Stoxx 50, S&P 500 …); Gold/Rohstoffe zählen nicht als Aktien */
+const ZERT_IDX=[[/Euro ?Stoxx ?50|EURO STOXX 50|Europa(?!.*600)/i,"IE00B53L3W79"],[/STOXX Europe 600|Stoxx 600/i,"DE0002635307"],[/S&P ?500|USA/i,"IE00B5BMR087"],[/\bDAX\b|Deutschland/i,"DE0005933931"],[/\bATX\b|Österreich/i,"LU0659579063"],[/MSCI World|Welt/i,"IE00B4L5Y983"],[/Global Select Dividend/i,"DE000A0F5UH1"]];
+function zertMix(t){ const hit=[], nonEq=/Gold|Silber|Rohstoff|Öl\b|Brent/i.test(t)?1:0;
+  ZERT_IDX.forEach(([re,isin])=>{ if(re.test(t)&&!hit.includes(isin)) hit.push(isin); });
+  const n=hit.length+nonEq; return hit.length?hit.map(i=>[i,1/n]):null; }
 /* Angaben aus dem Auszug je Position: Kurs, Einstand, Gewinn/Verlust, Stückzinsen, Rendite und Restlaufzeit, Produkteinstufung */
 /* Unbekanntes Papier zum Nachladen vormerken: öffnet ein GitHub-Issue nur mit der ISIN (keine Kunden- oder Depotdaten) */
 function depNachladen(r, R){
@@ -2989,7 +2994,7 @@ function stockByName(r){
   return hits.length===1?hits[0]:null;
 }
 function depCost(R){ // laufende Kosten p.a. in %: ETF-TER bzw. Verwaltungsgebühr laut Fondsbericht; Einzelaktien 0
-  if(R.typ==="Aktie") return 0;
+  if(R.typ==="Aktie"||R.typ==="Zertifikat"||R.typ==="Anleihe") return 0;  // keine laufenden Produktkosten (bei Zertifikaten: Einstiegskosten im Kurs enthalten)
   if(R.typ==="ETF"){ const e=((D.etfs&&D.etfs.etfs)||[]).find(x=>x.isin===(R.proxy||R.isinE)); return e&&e.ter!=null?e.ter:null; }
   if(R.typ==="Fonds"){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===R.label); const fe=fondsFee(f); return fe?fe.v:null; }
   return null;
@@ -2998,7 +3003,7 @@ function depAnalyse(rows=depRows){
   const pos=rows.filter(r=>r.amt>0).map(r=>({...r, res:depResolve(r)}));
   const tot=pos.reduce((a,r)=>a+r.amt,0); if(!tot) return null;
   const cls={}, add=(k,v)=>cls[k]=(cls[k]||0)+v;
-  const expo=new Map(); let eqTot=0, eqLook=0;
+  const expo=new Map(); let eqTot=0, eqLook=0, zEq=0;
   pos.forEach(p=>{
     const R=p.res; if(R.misch){ add("Mischfonds (Aufteilung unbekannt)",p.amt); return; } if(R.aktien==null){ add("nicht zugeordnet",p.amt); return; }
     const eq=p.amt*R.aktien/100, rest=p.amt-eq;
@@ -3007,6 +3012,7 @@ function depAnalyse(rows=depRows){
       else if(R.proxy){ const L=etfLook(R.proxy); if(L){ L.items.forEach(([r,w])=>{ const e=expo.get(r.s)||{r,v:0,src:new Set()}; e.v+=eq*w; e.src.add(p.isin||p.name); expo.set(r.s,e); }); eqLook+=eq; } }
     }
     if(rest>0) add(R.cls||(R.typ==="Fonds"||R.typ==="Zuordnung"?"Anleihen":"Sonstiges"), rest);
+    if(R.mix){ R.mix.forEach(([px,w])=>{ const L=etfLook(px); const eqz=p.amt*w; eqTot+=eqz; if(L){ L.items.forEach(([r,ww])=>{ const e=expo.get(r.s)||{r,v:0,src:new Set()}; e.v+=eqz*ww; e.src.add(p.isin||p.name); expo.set(r.s,e); }); eqLook+=eqz; } }); zEq=(zEq||0)+p.amt*R.mix.reduce((a,x)=>a+x[1],0); }
   });
   // Güte der Durchsicht: Aktienanteil je Datengrundlage (exakt / gleicher Index / Näherung / nur Top-Positionen / nicht durchleuchtet)
   const gq={}; pos.forEach(p=>{ const R=p.res; if(R.misch||R.aktien==null) return; const eq=p.amt*R.aktien/100; if(eq<=0) return;
@@ -3044,7 +3050,7 @@ function depAnalyse(rows=depRows){
   const fbw=k=>{ let w=0,v=0; fbonds.forEach(x=>{ if(x[k]!=null){ const ww=x.bamt!=null?x.bamt:x.amt; w+=ww; v+=ww*x[k]; } }); return w?v/w:null; };
   if(bTot && Object.values(emit).some(v=>v/tot>0.2)) hints.push(`Ein Emittent stellt über 20 % des Depots (${esc(Object.entries(emit).sort((a,b)=>b[1]-a[1])[0][0])}).`);
   zerts.filter(z=>z.abst!=null&&z.abst<15).forEach(z=>hints.push(`Zertifikat <b>${esc(z.n)}</b>: nur ${fmt(z.abst,1)} % Abstand zur Barriere.`));
-  return {pos,tot,guete:Object.entries(gq).sort((a,b)=>b[1]-a[1]),cls:Object.entries(cls).sort((a,b)=>b[1]-a[1]),eqTot,eqLook,sek,land,top,hints,pe:harm("pe"),fpe:harm("fpe"),dy,feg:wavg("feg",-50,100),up:wavg("up",-80,150),
+  return {zEq, pos,tot,guete:Object.entries(gq).sort((a,b)=>b[1]-a[1]),cls:Object.entries(cls).sort((a,b)=>b[1]-a[1]),eqTot,eqLook,sek,land,top,hints,pe:harm("pe"),fpe:harm("fpe"),dy,feg:wavg("feg",-50,100),up:wavg("up",-80,150),
     fbonds, fbY:fbw("y"), fbD:fbw("d"), bondAll:(()=>{ // Anleihen gesamt: direkte Anleihen + Anleihenteil der Fonds
       const L=[...fbonds.filter(x=>x.bamt!=null).map(x=>({e:x.bamt,y:x.y,d:x.d})), ...bonds.map(b=>({e:b.amt, y:b.rendite!=null?b.rendite:null, d:b.duration!=null?b.duration:(b.y!=null?Math.max(0,b.y)*0.93:null)}))];
       const e=L.reduce((a,x)=>a+x.e,0); if(!e) return null;
@@ -3102,6 +3108,38 @@ document.addEventListener("paste", ev => {
   const txt=(ev.clipboardData||window.clipboardData).getData("text");
   if (txt && txt.trim()){ ev.preventDefault(); const rows=parseDepot(txt); depRows.push(...rows); depMsg=`${rows.length} Positionen aus der Zwischenablage übernommen.`; render(); }
 });
+/* Zusatzabschnitte im Vorher/Nachher-Vergleich: laufender Ertrag, Emittenten, Fälligkeiten, KESt der Umschichtung */
+function depCmpExtra(A,B){
+  const E=v=>v==null?"–":fmt(Math.round(v),0)+" €", sec=t=>`<tr><td colspan="4" class="l" style="color:var(--amber);font-weight:600;padding-top:10px">${t}</td></tr>`;
+  const dRow=(l,a,b,f=E,good=1)=>{ const d=a!=null&&b!=null?b-a:null; return `<tr><td class="l">${l}</td><td>${f(a)}</td><td>${f(b)}</td><td class="${d==null||Math.abs(d)<0.5?"dim":(d*good>0?"up":"dn")}">${d==null?"–":Math.abs(d)<0.5?"±0":(d>0?"+":"−")+f(Math.abs(d))}</td></tr>`; };
+  const inc=X=>{ const bnd=X.bondAll&&X.bondAll.y!=null?X.bondAll.e*X.bondAll.y/100:0;
+    const zk=(X.zerts||[]).reduce((a,z)=>a+(z.kupon!=null?z.amt*z.kupon/100:0),0);
+    const dv=X.dy!=null?X.eqTot*X.dy/100:0; return {bnd, zk, dv, sum:bnd+zk+dv}; };
+  const iA=inc(A), iB=inc(B);
+  let h=sec("Laufender Ertrag p.a. (≈, vor Kosten und Steuern)")+dRow("Zinsen aus Anleihen (inkl. Fonds)",iA.bnd,iB.bnd)+dRow("Kupons aus Zertifikaten",iA.zk,iB.zk)+dRow("Dividenden (Aktienteil)",iA.dv,iB.dv)+dRow("<b>Summe</b>",iA.sum,iB.sum);
+  // Emittenten (Zertifikate und direkt gehaltene Anleihen): Anteil am Depot
+  const em=X=>{ const o={}; (X.zerts||[]).forEach(z=>{ const k=z.emittent||"Raiffeisen Bank International"; o[k]=(o[k]||0)+z.amt; }); (X.bonds||[]).forEach(b=>{ const k=b.emittent||b.name||"unbekannt"; o[k]=(o[k]||0)+b.amt; }); return o; };
+  const eA=em(A), eB=em(B), ek=[...new Set([...Object.keys(eA),...Object.keys(eB)])].sort((x,y)=>(eB[y]||0)-(eB[x]||0));
+  if(ek.length) h+=sec("Emittentenrisiko (Zertifikate und Anleihen, Anteil am Depot)")+ek.map(k=>{ const a=eA[k]?eA[k]/A.tot*100:0, b=eB[k]?eB[k]/B.tot*100:0, d=b-a;
+      return `<tr><td class="l">${esc(k)}</td><td>${a?fmt(a,1)+" %":"–"}</td><td class="${b>20?"dn":""}">${b?fmt(b,1)+" %":"–"}${b>20?" ⚠":""}</td><td class="${Math.abs(d)<0.05?"dim":d>0?"dn":"up"}">${Math.abs(d)<0.05?"±0":(d>0?"+":"−")+fmt(Math.abs(d),1)+" %-Pkt."}</td></tr>`; }).join("");
+  // Fälligkeiten (Zertifikate, Anleihen, Laufzeitfonds) je Jahr
+  const yr=v=>{ if(!v) return null; const m=String(v).match(/(\d{4})/); return m?+m[1]:null; };
+  const fl=X=>{ const o={}; X.pos.forEach(p=>{ const R=p.res; let y=null;
+      if(R.zert) y=yr(R.zert.faellig); else if(R.bond) y=yr(R.bond.faellig);
+      else if(R.typ==="Fonds"){ const f=((D.fonds&&D.fonds.fonds)||[]).find(x=>x.name===R.label); if(f&&f.laufzeit_bis) y=yr(f.laufzeit_bis); }
+      if(y) o[y]=(o[y]||0)+p.amt; }); return o; };
+  const fA=fl(A), fB=fl(B), fy=[...new Set([...Object.keys(fA),...Object.keys(fB)])].sort();
+  if(fy.length) h+=sec("Fälligkeiten (Zertifikate, Anleihen, Laufzeitfonds) – frei für die Wiederveranlagung")+fy.map(y=>dRow(String(y),fA[y]||null,fB[y]||null,E,0)).join("");
+  // KESt der Umschichtung: realisierte Gewinne der verkauften Teile (Einstand laut Auszug)
+  if(depScen){ let g=0, known=0, unknown=0; const det=[];
+    depRows.forEach((r,i)=>{ const nw=depScen.amt[i]!=null?depScen.amt[i]:r.amt, sold=(r.amt||0)-(nw||0); if(sold<=0.5) return;
+      if(r.einst&&r.kurs){ const q=(r.kurs-r.einst)/r.kurs, x=sold*q; g+=x; known+=sold; det.push([depResolve(r).label||r.name||r.isin, sold, x]); } else unknown+=sold; });
+    if(known||unknown){ const kest=Math.max(0,g)*0.275;
+      h+=sec("Steuer bei der Umschichtung (KESt 27,5 %, ≈)")+det.map(([n,s_,x])=>`<tr><td class="l">${esc(n)} <span class="dim" style="font-size:11px">· Verkauf ${E(s_)}</span></td><td></td><td class="${x>=0?"":"up"}">${x>=0?"Gewinn ":"Verlust "}${E(Math.abs(x))}</td><td class="dim">${x>0?"KESt ≈ "+E(x*0.275):"–"}</td></tr>`).join("")
+        +`<tr><td class="l"><b>KESt gesamt (Gewinne und Verluste verrechnet)</b></td><td></td><td><b>${E(kest)}</b></td><td class="dim">${unknown?`ohne Einstand: ${E(unknown)} Verkauf`:""}</td></tr>
+        <tr><td colspan="4" class="l dim" style="font-size:11px;white-space:normal">Gewinnanteil je verkauftem Euro = (Kurs − Einstand) / Kurs laut Depotauszug. Nicht berücksichtigt: Altbestand (Kauf vor 1.4.2012 bzw. Fonds vor 2011) ist steuerfrei, bereits versteuerte ausschüttungsgleiche Erträge thesaurierender Fonds mindern den Gewinn, Verluste aus anderen Verkäufen im selben Jahr werden verrechnet. Richtwert – maßgeblich ist die Abrechnung.</td></tr>`; } }
+  return h;
+}
 function depCompare(A,B){
   const cl=(X,k)=>{ const h=X.cls.find(([c])=>c===k); return h?h[1]/X.tot*100:0; };
   const classes=[...new Set([...A.cls,...B.cls].map(([k])=>k))];
@@ -3115,6 +3153,7 @@ function depCompare(A,B){
     ${row("Depotwert",A.tot,B.tot,E,false)}
     ${sec("Anlageklassen (Anteil am Depot)")}${classes.map(k=>row(esc(k),cl(A,k),cl(B,k),P1,false)).join("")}
     ${row("davon Aktien durchleuchtet",A.eqTot?A.eqLook/A.eqTot*100:null,B.eqTot?B.eqLook/B.eqTot*100:null,P1,false)}
+    ${(A.zEq||B.zEq)?row("Aktien-Basiswerte in Zertifikaten (im Aktienteil mitgezählt)",A.zEq/A.tot*100,B.zEq/B.tot*100,P1,false):""}
     ${sec("Aktienteil nach Sektoren")}${sek.map(k=>row(esc(k),g(A,"sek",k),g(B,"sek",k),P1,false)).join("")}
     ${sec("Aktienteil nach Ländern")}${land.map(k=>row(esc(k),g(A,"land",k),g(B,"land",k),P1,false)).join("")}
     ${sec("Kennzahlen Aktienteil")}${row("KGV",A.pe,B.pe,N,false)}${row("KGV erwartet",A.fpe,B.fpe,N,false)}${row("Dividendenrendite",A.dy,B.dy,P2)}${row("erw. EPS-Wachstum",A.feg,B.feg,P1)}
@@ -3127,6 +3166,7 @@ function depCompare(A,B){
     ${row("Kostenangabe vorhanden für",A.costCover,B.costCover,P1,false)}
     <tr><td class="l">Größter Einzeltitel</td><td>${A.top1?`${esc(A.top1.r.n)} ${fmt(A.top1.pctDepot,1)} %`:"–"}</td><td>${B.top1?`${esc(B.top1.r.n)} ${fmt(B.top1.pctDepot,1)} %`:"–"}</td><td></td></tr>
     ${row("Titel in mehreren Positionen",A.multi,B.multi,v=>v==null?"–":fmt(v,0),false)}
+    ${(()=>{ try{ return depCmpExtra(A,B); }catch(e){ console.warn(e); return ""; } })()}
   </tbody></table>`;
 }
 /* ===== MiFID-Dokumentation der Umschichtung: Textbausteine + Kennzahlen, je Kauf ein Protokolltext =====
@@ -3343,6 +3383,8 @@ function docText(t, T, A, B){
   else parts.push(`Den einmaligen Umschichtungskosten ${onceTxt} steht als Nutzen ${why.length?"die beschriebene Verbesserung des Depots":"die Anpassung des Depots an die Anlageziele"} gegenüber, die die Kosten rechtfertigt.`);
   parts.push(F.risk);
   if(st.kest) parts.push("Durch den Verkauf werden Kursgewinne bzw. -verluste realisiert, die steuerlich (KESt) wirksam werden.");
+  { const sp=depScen&&depScen.spar; if(sp&&+sp.rate>0){ const zk=sp.ziel&&sp.ziel!=="anteilig"?sp.ziel:null, first=T.buys[0]===t;
+      if((zk&&(t.r.isin===zk||t.r.name===zk))||(!zk&&first)) parts.push(`Zusätzlich wird ein monatlicher Sparplan über ${fmt(+sp.rate,0)} €${zk?" in dieses Produkt":" (aufgeteilt wie das neue Depot)"} empfohlen, um laufend Vermögen aufzubauen und den Einstiegszeitpunkt zu streuen.`); } }
   for(let i=0;i<parts.length;i++) parts[i]=parts[i].replace(/\.\.(?!\.)/g,".");  // „p.a..“ → „p.a.“
   let txt=parts.join(" ");
   // über 1.000 Zeichen: Kennzahlen kürzen, Herkunft verkürzen, zuletzt Kennzahlensatz weglassen
@@ -3627,7 +3669,7 @@ function depReportNodes(rows){
   const kosten=`<table class="fit ktbl" style="width:70%"><colgroup><col style="width:65%"><col style="width:35%"></colgroup><tbody><tr><td class="l">Depotwert</td><td>${E(tot)}</td></tr>
     <tr><td class="l">Laufende Produktkosten p.a. (gewichtet)</td><td>${kostN?fmt(kost/kostN*100,2)+" %":"–"}</td></tr>
     <tr><td class="l">entspricht rund</td><td>${kostN?E(kost)+" pro Jahr":"–"}</td></tr></tbody></table>
-    <p class="dim" style="font-size:9.5px;margin-top:4px">Laufende Kosten laut Fondsbericht bzw. Anbieter (ETF: TER), für ${fmt(kostN/tot*100,0)} % des Depots bekannt; Einzeltitel ohne laufende Kosten. Depotgebühr und Transaktionskosten nicht enthalten.</p>`;
+    <p class="dim" style="font-size:9.5px;margin-top:4px">Laufende Kosten laut Fondsbericht, Factsheet bzw. Anbieter (ETF: TER), für ${fmt(kostN/tot*100,0)} % des Depots bekannt; Einzeltitel, Anleihen und Zertifikate ohne laufende Kosten (bei Zertifikaten sind die Kosten im Kurs enthalten, siehe Basisinformationsblatt). Depotgebühr und Transaktionskosten nicht enthalten.</p>`;
   const sc=akScen(ist9.pct,A), scP=akScen(pfTo9(near.w),A);
   const stress=`<table class="fit ktbl"><colgroup><col style="width:30%"><col style="width:36%"><col style="width:16%"><col style="width:18%"></colgroup><thead><tr><th class="l">Szenario</th><th class="l">Hoch – Tief · Erholung</th><th>Ihr Depot</th><th>in €</th></tr></thead><tbody>${sc.map((s,i)=>`<tr><td class="l">${s.l}</td><td class="l" style="color:#5b6470">${akScenTxt(s)||(s.syn?"Modellrechnung":"–")}</td><td>${s.v!=null?pct(s.v,1):"–"}</td><td>${s.v!=null?(s.v<0?"−":"+")+E(Math.abs(tot*s.v/100)):"–"}</td></tr>`).join("")}</tbody></table>
     <p class="dim" style="font-size:9.5px;margin-top:4px">Größter Rückgang vom Hoch zum Tief, den die heutige Aufteilung in der jeweiligen Krise erlitten hätte (Monatsendwerte, ohne Umschichtung), und die Zeit bis zum Wiedererreichen des alten Hochs. Rückgänge innerhalb eines Monats (z. B. Tiefpunkt 23.3.2020) sind in Monatswerten nicht ganz enthalten. Keine Prognose.</p>`;
@@ -3686,19 +3728,20 @@ function depKundePerf(el){
 }
 /* Umschichtung: Stresstest vorher/nachher und Hochrechnung mit Sparplan (echte historische Zeiträume der Nachher-Aufteilung) */
 function depScenProj(){
+  // Sparplan: Rate × Monate, verzinst mit der langfristigen Ø-Rendite je Anlageklasse, gewichtet nach der Aufteilung des Zielfonds (keine Simulation)
   const A=D.allokation; if(!depScen||!A||!A.klassen) return null;
   const sp=depScen.spar||{}, rate=+sp.rate||0, J=Math.max(1,Math.min(10,+sp.jahre||2)), kk=(sp.kk!=null?+sp.kk:2)/100, M=J*12;
   const rowsN=depScenRows(), tot=rowsN.reduce((a,r)=>a+(r.amt||0),0); if(!tot) return null;
-  const wN=akIst(rowsN); if(!wN) return null;
-  const tgt=sp.ziel&&sp.ziel!=="anteilig"?rowsN.find(r=>(r.isin||r.name)===sp.ziel):null, wT=tgt?akIst([{...tgt,amt:1000}]):wN;
-  const sN=akSeries(wN.pct,A), sT=akSeries((wT||wN).pct,A); if(!sN||!sT) return null;
-  const mT=new Map(sT), ser=sN.filter(x=>mT.has(x[0])); if(ser.length<M+12) return null;
-  const runs=[]; for(let st=0;st+M<ser.length;st++){ let v=tot, s=0;
-    for(let m=1;m<=M;m++){ const a=ser[st+m-1][0], b=ser[st+m][0]; v*=ser[st+m][1]/ser[st+m-1][1]; s=(s+rate*(1-kk))*(mT.get(b)/mT.get(a)); }
-    runs.push({von:ser[st][0], end:v+s}); }
-  runs.sort((a,b)=>a.end-b.end); const q=p=>runs[Math.min(runs.length-1,Math.floor(p*runs.length))];
-  const st=akStats(sN,null);
-  return {tot, rate, J, kk, pay:tot+rate*M, n:runs.length, worst:runs[0], p10:q(0.1).end, med:q(0.5).end, p90:q(0.9).end, best:runs[runs.length-1], ab:ser[0][0], ziel:tgt?(depResolve(tgt).label||tgt.name):"anteilig wie das Nachher-Depot", pa:st?st.pa:null};
+  const tgt=sp.ziel&&sp.ziel!=="anteilig"?rowsN.find(r=>(r.isin||r.name)===sp.ziel):null;
+  const wT=akIst(tgt?[{...tgt,amt:1000}]:rowsN), wN=akIst(rowsN); if(!wT||!wN) return null;
+  const cr={}; AK.forEach(k=>{ const c=A.klassen[k]; if(!c) return; const st=akStats(akSeries({...Object.fromEntries(AK.map(x=>[x,0])),[k]:100},A),null); if(st) cr[k]=st.pa; });
+  const mixR=w=>{ let s=0, c=0; AK.forEach(k=>{ if(w[k]>0&&cr[k]!=null){ s+=w[k]*cr[k]; c+=w[k]; } }); return c?s/c:null; };
+  const rT=mixR(wT.pct), rN=mixR(wN.pct); if(rT==null) return null;
+  const grp=PK.map(g=>{ const ks=Object.keys(PK_MAP[g]); let w=0, s=0; ks.forEach(k=>{ const x=wT.pct[k]||0; if(x>0&&cr[k]!=null){ w+=x; s+=x*cr[k]; } }); return w>0.5?{g, w, r:s/w}:null; }).filter(Boolean);
+  const fv=(r,M_)=>{ const rm=Math.pow(1+r/100,1/12)-1; let v=0; for(let m=0;m<M_;m++){ v=(v+rate*(1-kk))*(1+rm); } return v; };
+  const yearly=[]; for(let j=1;j<=J;j++) yearly.push([j, rate*12*j, fv(rT,12*j)]);
+  const depEnd=rN!=null?tot*Math.pow(1+rN/100,J):null;
+  return {rate, J, M, kk, pay:rate*M, kauf:rate*M*kk, end:fv(rT,M), rT, rN, grp, yearly, tot, depEnd, ziel:tgt?(depResolve(tgt).label||tgt.name):"anteilig wie das Nachher-Depot", ab:Object.values(A.klassen).map(c=>c.s[0][0]).sort()[0]};
 }
 function depScenExtraHtml(){
   const A=D.allokation; if(!depScen||!A||!A.klassen) return "";
@@ -3714,17 +3757,15 @@ function depScenExtraHtml(){
       <label>in <select data-sp="ziel"><option value="anteilig">anteilig wie das Nachher-Depot</option>${cand.map(r=>{ const k=r.isin||r.name; return `<option value="${esc(k)}"${sp.ziel===k?" selected":""}>${esc(depResolve(r).label||r.name||k)}</option>`; }).join("")}</select></label>
       <label>Hochrechnung <input data-sp="jahre" type="number" min="1" max="10" value="${sp.jahre||2}" style="width:48px"> Jahre</label>
       <label>Kaufkosten <input data-sp="kk" type="number" step="0.25" min="0" max="5" value="${sp.kk!=null?sp.kk:2}" style="width:54px"> %</label></div>`;
-  const Eu=v=>fmt(Math.round(v/10)*10,0)+" €", my=m=>m.slice(5)+"/"+m.slice(0,4);
-  const proj=P?`<div class="scroll"><table><tbody>
-      <tr><td class="l">Depotwert heute (nachher)</td><td>${Eu(P.tot)}</td></tr>
-      ${P.rate?`<tr><td class="l">+ Sparplan ${fmt(P.rate,0)} € × ${P.J*12} Monate (${esc(P.ziel)})</td><td>${Eu(P.rate*P.J*12)}</td></tr>`:""}
-      <tr><td class="l"><b>eingezahlt gesamt</b></td><td><b>${Eu(P.pay)}</b></td></tr>
-      <tr><td class="l">nach ${P.J} Jahren – mittlerer Verlauf (Median)</td><td><b>${Eu(P.med)}</b> <span class="${P.med>=P.pay?"up":"dn"}">(${P.med>=P.pay?"+":"−"}${Eu(Math.abs(P.med-P.pay))})</span></td></tr>
-      <tr><td class="l">ungünstig (10 % der Verläufe darunter)</td><td>${Eu(P.p10)}</td></tr>
-      <tr><td class="l">günstig (10 % der Verläufe darüber)</td><td>${Eu(P.p90)}</td></tr>
-      <tr><td class="l">schlechtester Zeitraum (Start ${my(P.worst.von)})</td><td class="${P.worst.end<P.pay?"dn":""}">${Eu(P.worst.end)}</td></tr></tbody></table></div>
-      <div class="dim" style="font-size:11px;margin-top:4px">${P.n} echte ${P.J}-Jahres-Zeiträume seit ${my(P.ab)} mit der Nachher-Aufteilung (Indexreihen je Anlageklasse in EUR, ohne Produktkosten und Steuern; Sparraten nach ${fmt(P.kk*100,2)} % Kaufkosten). Keine Prognose.</div>`
-    :`<div class="dim">Für die Hochrechnung reicht die Historie der Nachher-Aufteilung nicht.</div>`;
+  const Eu=v=>fmt(Math.round(v),0)+" €", my=m=>m.slice(5)+"/"+m.slice(0,4);
+  const proj=!P?`<div class="dim">Für die Hochrechnung fehlen die Anlageklassen-Daten.</div>`:!P.rate?`<div class="dim">Sparrate eingeben – die Raten werden mit der langfristigen Ø-Rendite der Anlageklassen des gewählten Fonds hochgerechnet.</div>`:`<div class="scroll"><table><tbody>
+      <tr><td class="l">Sparplan ${fmt(P.rate,0)} € × ${P.M} Monate in ${esc(P.ziel)}</td><td><b>${Eu(P.pay)}</b></td></tr>
+      <tr><td class="l">abzüglich Kaufkosten (${fmt(P.kk*100,2)} %)</td><td class="dn">−${Eu(P.kauf)}</td></tr>
+      <tr><td class="l">erwartete Rendite p.a. (Aufteilung des Fonds)</td><td>${fmt(P.rT,1)} %</td></tr>
+      ${P.yearly.map(([j,pay,v])=>`<tr><td class="l">Wert nach ${j} Jahr${j>1?"en":""} <span class="dim" style="font-size:11px">(eingezahlt ${Eu(pay)})</span></td><td>${j===P.J?"<b>":""}${Eu(v)}${j===P.J?"</b>":""} <span class="${v>=pay?"up":"dn"}" style="font-size:11px">(${v>=pay?"+":"−"}${Eu(Math.abs(v-pay))})</span></td></tr>`).join("")}
+      ${P.depEnd!=null?`<tr><td class="l dim">Depot nachher (${Eu(P.tot)}) bei ${fmt(P.rN,1)} % p.a. nach ${P.J} Jahren · gesamt mit Sparplan</td><td class="dim">${Eu(P.depEnd)} · <b>${Eu(P.depEnd+P.end)}</b></td></tr>`:""}</tbody></table></div>
+      <div style="font-size:11.5px;margin-top:6px">Rechenbasis: ${P.grp.map(x=>`${PK_LAB[x.g]} ${fmt(x.w,0)} % × ${fmt(x.r,1)} %`).join(" + ")} = <b>${fmt(P.rT,1)} % p.a.</b></div>
+      <div class="dim" style="font-size:11px;margin-top:4px">Ø-Rendite je Anlageklasse = langfristiger Durchschnitt p.a. der jeweiligen Indexreihe seit Beginn der Daten (in EUR, ohne Produktkosten und Steuern), gewichtet mit der Aufteilung des Fonds (Aktienanteil laut letztem Bericht). Raten jeweils zu Monatsbeginn, gleichmäßige Rendite ohne Schwankungen. Keine Prognose.</div>`;
   return `<div class="grid g2" style="margin-top:10px" id="depScenX">${panel("Stresstest vorher / nachher", st)}${panel("Hochrechnung mit Sparplan", ctrl+proj)}</div>`;
 }
 V.DEP = async () => {
