@@ -2958,7 +2958,13 @@ function depResolve(r){
 /* Zertifikat ohne Kapitalschutz: Aktien-Basiswerte über einen Index-ETF durchleuchten (Euro Stoxx 50, S&P 500 …); Gold/Rohstoffe zählen nicht als Aktien */
 const ZERT_IDX=[[/Euro ?Stoxx ?50|EURO STOXX 50|Europa(?!.*600)/i,"IE00B53L3W79"],[/STOXX Europe 600|Stoxx 600/i,"DE0002635307"],[/S&P ?500|USA/i,"IE00B5BMR087"],[/\bDAX\b|Deutschland/i,"DE0005933931"],[/\bATX\b|Österreich/i,"LU0659579063"],[/MSCI World|Welt/i,"IE00B4L5Y983"],[/Global Select Dividend/i,"DE000A0F5UH1"]];
 const ZERT_ERSATZ={"IE00B53L3W79":["DE0002635307","IE00B4L5Y983"],"IE00B5BMR087":["IE00BLNMYC90","IE00B4L5Y983"],"DE0005933931":["DE0002635307"],"LU0659579063":["DE0002635307"],"DE0002635307":["IE00B4L5Y983"]};
-const zertLook=px=>{ for(const i of [px,...(ZERT_ERSATZ[px]||[])]){ const L=etfLook(i); if(L) return L; } return null; };
+const ZERT_IDXNAME={"IE00B53L3W79":"Euro Stoxx 50","IE00B5BMR087":"S&P 500","DE0005933931":"DAX","LU0659579063":"ATX"};
+const _idxLook={};
+function idxLook(name){ // Indexmitglieder direkt aus dem Aktien-Universum, nach Marktwert gewichtet
+  if(_idxLook[name]!==undefined) return _idxLook[name]; const U=D.universe; if(!U||!U.rows) return null;
+  const rs=U.rows.filter(r=>(r.src||[]).includes(name)&&r.mcap>0), W=rs.reduce((a,r)=>a+r.mcap,0);
+  return (_idxLook[name]=W?{items:rs.map(r=>[r,r.mcap/W]), src:"Indexmitglieder "+name}:null); }
+const zertLook=px=>{ for(const i of [px,...(ZERT_ERSATZ[px]||[])]){ const L=etfLook(i); if(L) return L; } return ZERT_IDXNAME[px]?idxLook(ZERT_IDXNAME[px]):null; };
 function zertMix(t){ const hit=[], nonEq=/Gold|Silber|Rohstoff|Öl\b|Brent/i.test(t)?1:0;
   ZERT_IDX.forEach(([re,isin])=>{ if(re.test(t)&&!hit.includes(isin)) hit.push(isin); });
   const n=hit.length+nonEq; return hit.length?hit.map(i=>[i,1/n]):null; }
@@ -3017,7 +3023,8 @@ function depAnalyse(rows=depRows){
     if(R.mix){ R.mix.forEach(([px,w])=>{ const L=zertLook(px); const eqz=p.amt*w; eqTot+=eqz; if(L){ L.items.forEach(([r,ww])=>{ const e=expo.get(r.s)||{r,v:0,src:new Set()}; e.v+=eqz*ww; e.src.add(p.isin||p.name); expo.set(r.s,e); }); eqLook+=eqz; } }); zEq=(zEq||0)+p.amt*R.mix.reduce((a,x)=>a+x[1],0); }
   });
   // Güte der Durchsicht: Aktienanteil je Datengrundlage (exakt / gleicher Index / Näherung / nur Top-Positionen / nicht durchleuchtet)
-  const gq={}; pos.forEach(p=>{ const R=p.res; if(R.misch||R.aktien==null) return; const eq=p.amt*R.aktien/100; if(eq<=0) return;
+  const gq={}; pos.forEach(p=>{ const R=p.res; if(R.mix) R.mix.forEach(([px,w])=>{ const k=zertLook(px)?"Zertifikat-Basiswert (über Index)":"Zertifikat-Basiswert – Index nicht gefunden"; gq[k]=(gq[k]||0)+p.amt*w; }); });
+  pos.forEach(p=>{ const R=p.res; if(R.misch||R.aktien==null) return; const eq=p.amt*R.aktien/100; if(eq<=0) return;
     let k="nicht durchleuchtet";
     if(R.typ==="Aktie") k="Einzelaktie (exakt)";
     else if(R.proxy&&etfLook(R.proxy)){ const HMq=(D.holdings&&D.holdings.meta)||{}, g=bestandGuete(HMq[R.proxy], String(R.proxy).startsWith("F:"));
