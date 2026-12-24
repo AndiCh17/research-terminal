@@ -1,83 +1,83 @@
 {
- "datum": "2026-12-23",
+ "datum": "2026-12-24",
  "warnung": null,
- "blick": "An der Wall Street gaben die Kurse am Dienstag nach: Der S&P 500 verlor 0,4 %, der Nasdaq 100 1,3 %, belastet von Chipwerten, während Europa zuletzt (Schlusskurse vom Montag) mit DAX +1,3 % und ATX +1,0 % fester notierte. In Asien fiel der Nikkei heute um 1,8 %, der Hang Seng stieg um 2,5 %. Die Nachrichtenlage prägen Sorgen um Chip-Exporte nach China, steigende Ölpreise wegen Angriffen im Nahen Osten und ein schwacher Goldpreis. Die FinBERT-Stimmung liegt heute mit +0,04 leicht über dem 14-Tage-Schnitt von +0,02 und ist insgesamt gemischt.",
- "einordnung": "Die Marktbreite blieb positiv: 800 von 1.364 Titeln stiegen, 531 fielen, die Median-Veränderung betrug +0,28 %; am stärksten waren Energie (+1,37 %) und Kommunikation (+0,84 %), am schwächsten Technologie (−0,40 %) und Basiskonsum (−0,24 %). Bei den Rohstoffen stach WTI mit +2,6 % auf 84,10 USD hervor, Gold gab um 0,5 % auf 3.617 USD nach, Bitcoin legte um 4,6 % zu, der Euro notiert bei 1,0693 USD.",
- "zinsen": "Ab heute gilt der EZB-Einlagensatz von 2,75 % (Vorjahr 2,00 %), die 10-jährige Euro-AAA-Rendite stieg auf 3,26 % (Vortag 3,24 %), Österreich rentiert bei rund 3,56 % (Aufschlag 29,9 Bp.), US-Zehnjährige bei 5,01 % (Vorjahr 4,17 %), während sich die Risikoaufschläge für Hochzinsanleihen in den USA (3,57 nach 3,65 %-Pkt.) und im Euroraum (3,55 nach 3,60 %-Pkt.) leicht verengten.",
+ "blick": "Die Aktienmärkte haben gestern breit zugelegt: Der DAX stieg um 1,4 %, der Euro Stoxx 50 um 1,1 %, der ATX um 0,8 % und der Nasdaq 100 um 1,2 %, während der VIX um 9,6 % auf 15,7 Punkte fiel. Die Nachrichtenlage prägen die über den Erwartungen liegenden US-PCE-Inflationsdaten, steigende Anleiherenditen sowie ein deutlicher Ölpreisrückgang, nachdem Präsident Trump ein unmittelbares militärisches Vorgehen gegen den Iran ausgeschlossen hat. Die FinBERT-Stimmung liegt heute mit −0,06 leicht im negativen Bereich und etwas unter dem 14-Tage-Schnitt von −0,03.",
+ "einordnung": "Die Marktbreite war klar positiv: 746 steigenden standen 395 fallende Titel gegenüber (Median +0,42 %), am stärksten waren Kommunikation (+0,83 %) und Immobilien (+0,78 %), einzig Technologie lag im Minus (−0,16 %), belastet von Kursstürzen bei Chipdesign-Software. Bei den Rohstoffen fielen Brent um 6,1 % auf 88,14 US-Dollar und WTI um 3,8 %, während Silber um 3,5 %, Kupfer um 2,1 % und Gold um 1,0 % zulegten; der Euro notiert mit 1,0689 US-Dollar leicht schwächer.",
+ "zinsen": "Die Renditen zogen an: Zehnjährige US-Staatsanleihen liegen bei 5,03 % (Vortag 5,01 %, Vorjahr 4,17 %), Euro-AAA 10J bei 3,28 % und Österreich 10J bei 3,57 % mit einem Aufschlag von 29 Bp., bei unverändertem EZB-Einlagensatz von 2,75 % und leicht höheren US-Risikoaufschlägen (Hochzins 3,58 %-Pkt.).",
  "news": [
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "Höhere Anleiherenditen stützen laut Nasdaq die Ertragsaussichten von Versicherern für 2027.",
-   "quelle": "Nasdaq",
-   "link": "https://news.google.com/rss/articles/CBMimgFBVV95cUxNQjdYOEhvcWxKTTVQdGtYVDNZWDZ5UHNLUGtjeUNNZjJkQnhYMWF4UHBFbThxTEFOZWl1ajdBMWhVemoxRU5WLXdGeHRZVDhHdHFZSllNSGU1Ul82QUdaWXMxYWU4U1RRNlBQbi1GWFRNN1plR1FsVXRuZFFYcUwtM1pkOHpNZi1WbXRsMXAxclNOWnVTelJJc2Vn?oc=5",
+   "text": "Die von der Fed bevorzugte PCE-Inflationsrate stieg im November auf 3,8 % und liegt damit deutlich über dem Notenbankziel.",
+   "quelle": "PBS",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxPY3BOWjVRdkdWa2RReHFIQklVcnNINzlKY1c4S3Y0ZzFZeF85S2NmRUZSazZtcG9rY3FiMldVT2kweWt4UV93aGdYS3gybEN1T3VyajlZUTNhM3pNMzVWVjdvdjBSSE1ueGUtWENVNXZtQ056cE1UelFKcng5c2tyek5jb0pXR2F3NjFRNXVkbjREVzEtN01XbTNEdnVCMGtLVGo1ckpQYnphRUlpYkd6NTRZc2ZtcTdxQlVRQ1hhdmhKZ1BlaGhfclJoZWpWbXM?oc=5",
    "finbert": "positive"
+  },
+  {
+   "thema": "Notenbanken/Zinsen",
+   "text": "Nach den US-PCE-Daten legten die Renditen von US-Staatsanleihen und europäischen Anleihen zu.",
+   "quelle": "WSJ",
+   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxOTHJfODJ2TDBuaDdZeXB0T0VSWDNyQmNQeHJlTmU5b2o3S2cyZk8wR2Y3ZVN3bElCYUpta0pKbm4yQWM5dVpRZ1ZRUjQ1RGdTVzFRV0pBbVJjN2FSOEZtZ3NXTjFOSHhWLXc1UUtxbFZza1VWaTduU2xseDJlVjRKYkIycTJIZTFZTGo1ODZrMnRXVG5kNWxnT0E2WFl1Y284UVV3OVZzVUJabmJ0WlVBNGV3?oc=5",
+   "finbert": "negative"
   },
   {
    "thema": "Konjunktur/Inflation",
-   "text": "BNP Paribas sieht in den USA ein robustes Wachstum bei anhaltend hoher Inflation.",
-   "quelle": "BNP Paribas Economic Research",
-   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQSmtXWXpFNmVMMmJ6TS1XRmtlVU1GTVBpMzNmTG9QTjhXbU5tS0pGQkJHZXFKN3ZmLWN0RmFtVl9RYVF0ZEFqbGhCMGtZYUo2MWxYSXk5R3BJeFlDVmJvYXJmb0hFdmt2bGUydk9sN1VmakxiS0c4QnREQnhXMFJ0ak1aODVFMVFxNjdFZmdqVnFzNkx2dk81SmFfYnZPWVp0N0NJ?oc=5",
+   "text": "Trotz höherer Inflation als erwartet wächst die US-Wirtschaft laut Fachleuten weiterhin in solidem Tempo.",
+   "quelle": "NPR",
+   "link": "https://news.google.com/rss/articles/CBMiygFBVV95cUxQdGswVFVYejJ4eWNyckllLWtrVW5WM2dVMFVrTmlTOTFJeVIzenBTb1g5M0NKc3NpZFdyS216amtScXFYQTMyajZlUnBxVVpUXzVmVENkT09ub2FOS1VWVjhmUHkzc3lXZURVQjBVRzhKZUxzSTdhR1liVy1VRVl6Rmt3ejFWbDgxbFF6SktBM3d6YnE2TWE3S2xNYl80NGcta0FzelJpeWdhb0ppS0xfaUctXzJrcktxNEpEN1h1c2lFbFlsUHdZeWtB?oc=5",
    "finbert": "positive"
   },
   {
    "thema": "Rohstoffe",
-   "text": "Die Ölpreise stiegen nach eskalierenden Angriffen im Nahen Osten um mehr als 3 %.",
+   "text": "Die Ölpreise gaben deutlich nach, nachdem Präsident Trump ein unmittelbares militärisches Vorgehen gegen den Iran ausgeschlossen hat.",
    "quelle": "Reuters",
-   "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxQWmZZeFBxZ1VIQVVBSk1CLTk4eTVNWnBrRi1oX2JFLU5vYUVpbS12QmxFVHBSTklEcm9haFVjQ0tSa1JhaDNGMEFBUC1rdHdId0otTDJfVzJ1ZlNuNzRucEdCa1B0RHNkWXEzUjBSU0MyOEIyT0pPS2o5Z0ZiQ3F1QmVDSUhpQ0RyenlKV0MzcjIxUmVFYk9nX1BaOVNyREZhemFWNHhYaGF6ZGM?oc=5",
-   "finbert": "positive"
+   "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOSm03RGZUdlRybC1fcC0tMmJPMzc4eTBkN1o5NFFWMlpXUHZKdncxQXdCcDRXWldyM2NkNmJjMFVPcmVCU0hhV1B5N09FNTFlOFpZZWtDcVFVTElDRGx4WGVaajZwcFFhYld3VG92TEVWblFfM2xNMUw1VURsVVQyYTNBc2p1ZmViMHlFY0ZCbXMzajZuNl9fU0lPWlFwQzNJaVdFMzkwc2xxbEN3d0JYRGE5dw?oc=5",
+   "finbert": "negative"
   },
   {
    "thema": "Rohstoffe",
-   "text": "Gold fiel auf ein Vier-Wochen-Tief und erholte sich nach dem Ausverkauf bei US-Technologiewerten etwas.",
-   "quelle": "BullionVault",
-   "link": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOV0JuTjFsSmJveDFmc1FhYU9lcmtXblBRRGJ3Y0dyZkktWV8yc1hnalJ1WE5UeUJzcjFKT0F4NzlEYk1xU2habTNUM0RMWEpQSjdMNko4cklQTkM5U1Y5MFh6Mks4Z0wxZFI5Wk00NW8tV0F4RWZ6NzVNaHdpd0RxamtnREpDdVZySlJV?oc=5",
+   "text": "Gold notierte nahe einem Einmonatstief, da am Markt weiter mit US-Zinserhöhungen gerechnet wird.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMingFBVV95cUxNRmJDVjB4WW5VUUtfX3ZFTE1mak9NTGg3YnRiTzNZMXBxRHNVM0diRURfQWJXZnYwVE9oU0MxSHNUZlptaHNFcmtKRFRKXzI5RURWMzNxRGtIQnhyemUxV0hkbFA3Ymk5ZlVDb09IRUpDSGFkM19GQS13dWdoSS1ZYmhnbGxiQ1NkODJfSzBBUmVoRmhSWXhiUWdKdUNpZw?oc=5",
    "finbert": "negative"
   },
   {
    "thema": "China",
-   "text": "Rekordtiefe Anleiherenditen in China schüren Sorgen vor einer Stagnation nach japanischem Muster.",
-   "quelle": "CNBC",
-   "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxOa3Rma01kSmFpMjhyc2swTmVYN3VMSDd4UVlzYkFFT0laYXlPbG11NHduU2owbVBxbW1FN29LR0VKbE1qTldjdXg1S2g3ZG8tYUtMdU15WTVjZjhsbk9PdVBvZXcxNXZYeVdra0R3R2pINDJZY1JSckJsckhTekY3NC1n0gGHAUFVX3lxTE1HcmNyYVYyZ2VWdEdpMFlQMmZEcy11N3dXcGlKcTY5RmdmQlRhME1HWWpYbmpsOUFjVVpVMV9sZ1BkZkFnTVNUeUxCV1dkMFNEM0xwa1piVWpabk1PZFpWY3VYT0hHSUJYSU1oSVNOS2xibklmckZYejAtYmFOOGxGZEIxMkR6SQ?oc=5",
+   "text": "Ein geplantes US-Gesetz zu Chipexporten könnte laut SCMP den Handelsfrieden zwischen den USA und China gefährden.",
+   "quelle": "South China Morning Post",
+   "link": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxPYWhUdFRUZlhrWkxWSEU5aDk0eWhlWlR4aHlBUG8xanZ2N3dlTktPYjRDZE5PMzgzWXBMbURlalRPLXFaNVpfUDI1amt2NzllZW1QeUQ1a3U4aXlMTmt6NU5QMUtnMThiMFFTSlFKODBKTk5Jdlc4bC1LcFFIMkR2T2I4UU5WTndBcko2Zm56T2kzb1V1UWxQV1dnZHZZTGNBMW5UVU1BUzdTd3dWaHBFYURSLWJ1NjVtNmNKbWVQbXFrM3B4TjBUdkVuUTJmWDloaGxqMUprU1p3d9IB2gFBVV95cUxQa3lnWTZZVGVwTTh2ajhfcG9sOUJvdDNIemV6Njl1cmRwTEhuUlFsVDBmZE5IZzd1WGttU3d1Z2xzUlZWWmhwOWdaY0R6cERVM0tLMGlmSFBaWFF5bU1zS1V1eGJ3T0xnVDhRaTd1N1ozUlVlUjVKRS12OGRWTVMzZExQdFNnN3RaWU5qQkduaUhEbGJLMGtzWXNCazhEWkRqeHdMaDNGWnNCTlMycXZFZHZhVnY3WmFMdUVnMHJLa3dVZmhNbno3NWNNRmlZZ0lYTTZ2ZEo0Tjc4QQ?oc=5",
    "finbert": "negative"
   },
   {
    "thema": "Aktienmärkte",
-   "text": "Die Wall Street gab nach, weil Chipwerte wegen Sorgen um Exporte nach China fielen.",
-   "quelle": "The Journal Record",
-   "link": "https://news.google.com/rss/articles/CBMilgFBVV95cUxPMEFfVlBPVkFSZmlQbjdhRW5zWDBBeEZDNHpnVGpRNy1id0JzUV9TU19EZ3JDODhsaWRFOVpWbGVvVURveXc5akFvZFg0d1cxQmR2OXNLZEFjdUw0OGtnRUxoRzBvV0tzRjNEMWNGUmgzMVJqZExiV01GVHBpTkVzVThxZmpESFkwWjYwZEYtUXh5aTROMVE?oc=5",
-   "finbert": "negative"
-  },
-  {
-   "thema": "Aktienmärkte",
-   "text": "Europäische Aktien legten den vierten Handelstag in Folge zu, Autowerte glichen Technologieschwäche aus.",
-   "quelle": "Reuters",
-   "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxQZktXeHZCSEpyT05XOFRRWjNJZm12OEktLTNOcFVXaVZMNmZWYzJHYVA3b3gwdzFtTEFDZ21WTFJuWHE3YjZZWTlWWWN5REVhR01famNYbWpENExUbVJCd3dXVnJOb0FTOFE4LWRrU0h1NF9GaFVTSFdTQk9vOXV6Z1dEUEYwYXNzQ21lWDFhQjg2RzRQb2ZEa1B2aTZOUzhQdmpucjc2eEFCQzlPNVZKa2dsRUw0aVhONEI4?oc=5",
+   "text": "Europäische Aktien stiegen den fünften Tag in Folge, unterstützt durch den niedrigeren Ölpreis.",
+   "quelle": "Bloomberg.com",
+   "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxQMEh3TUVWS2hCUGEzVHBtY25UTDVKX2RnOGcxZUlUOHpfX3hHTmxVUk51dG9acjdRVlF4empETHVIbnhrRW5oODgzaXh6M01kR1U2OVpMOG1PQUdULV9od3Z4azdCY2h2UTNURmI1X0E5U2I1LWsyYy0xMmFyanc4MlVNWm5laDAyZ1plT3NRQlE2ZHBjWVgwZkVWV21ieDZjUGhDc0RNajRWRnVCeHVQWkJfWQ?oc=5",
    "finbert": "positive"
   },
   {
    "thema": "Aktienmärkte",
-   "text": "US-Banken verdienen laut WSJ so viel wie nie am Kursaufschwung asiatischer Aktien.",
-   "quelle": "WSJ",
-   "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNdC13ZjZ5QjcxNFF6cEtfYi1fenpDMDdNWWRrUFJCXy1YN1R0YVNIeTlwdGktMzIxTnFZU3pZendmNENvcWE5YmFtbmIyazhFbU1hZHlDWHBrSDhSaktoQ010M1hpOUF0cGVfY3pEQTBmZmx0MVFwb2UxMVItV2N3MzZFSExycGpFeUhxRzF6QzVmd0ViNWo0WS1nRzdKVE5Ec1pITQ?oc=5",
-   "finbert": "neutral"
+   "text": "Die Wall Street schloss dank Nvidia höher, der Handel blieb nach den Inflationsdaten aber unruhig.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMiqwFBVV95cUxNRkh3N2FNMUlBWm9nSTJVYlRjeUpiUGlZYm9BZ1ozVXhkMFFzRU02VFVzejBEYlBkMW40dFl4WUxvUEd4N25WVUttTGUzbE9nY0lLZkZPMFFqSWl4cVhWcVZHd1l4QW1scnNYREZJWkZmSUNocVkyeThEbUVEYmR4MEwwZVEwMGdyS2w4WTVuRTZkSmNsS1VWeVpOSWlNRWk0a3ZUMXRyRzlwVEE?oc=5",
+   "finbert": "positive"
   }
  ],
- "stimmung": "Von 39 Schlagzeilen der letzten 36 Stunden wurden 13 positiv (33 %), 15 neutral (38 %) und 11 negativ (28 %) eingestuft; der Schnitt von +0,04 liegt leicht über dem 14-Tage-Wert von +0,02 (147 Schlagzeilen). Positiv fiel die Tendenz bei Öl, US-Aktien und China aus, negativ bei Gold sowie Inflation und Konjunktur, gemischt bei Anleiherenditen, europäischen Aktien und der Fed – automatische Einstufung englischer Schlagzeilen durch FinBERT, keine Bewertung durch einen Menschen.",
+ "stimmung": "Von 47 ausgewerteten Schlagzeilen wurden heute 15 als positiv (32 %), 13 als neutral (28 %) und 19 als negativ (40 %) eingestuft, der Durchschnitt liegt bei −0,06 nach −0,03 im 14-Tage-Schnitt (145 Schlagzeilen). Positiv fällt die Tendenz bei europäischen Aktien (+0,57) und Anleiherenditen (+0,17) aus, deutlich negativ bei Öl (−0,51), China (−0,38) und Gold (−0,36), während US-Aktien, Inflation und Fed gemischt bewertet werden – es handelt sich um eine automatische Einstufung englischer Schlagzeilen, keine Bewertung durch einen Menschen.",
  "mover": {
-  "RIVN": "Kräftige Erholung trotz Bewertungszweifeln nach einem Kursverlust von 87 % über fünf Jahre.",
-  "CSGP": "Schlagzeilen verweisen auf Rückenwind durch den KI-Boom, zugleich auf eine hohe Bewertung.",
-  "034020.KS": "Schlagzeilen zu Lieferketten für kleine modulare Reaktoren (SMR) rücken Kernkraftzulieferer in den Fokus.",
-  "000720.KS": "Absichtserklärung für ein 532-MW-Offshore-Windprojekt sowie Wasserstoff- und Ladeinfrastrukturpläne.",
-  "GM": "Schlagzeilen zu einem Rüstungsauftrag und festen Konsumwerten begleiteten den Kursanstieg.",
-  "2345.TW": "Rückgang im Umfeld schwacher Chipwerte; Schlagzeilen nennen keinen konkreten Auslöser.",
-  "8046.TW": "Kursrutsch bei Leiterplattenwerten; die Schlagzeilen behandeln nur Bewertungsthemen.",
-  "5274.TWO": "Deutlicher Rückgang ohne zugehörige Schlagzeilen, im Umfeld schwacher Chipwerte.",
-  "6223.TWO": "Rückgang trotz Schlagzeilen zu KI-Rechenzentren; konkreter Auslöser nicht genannt.",
-  "3443.TW": "Rückgang bei Chipdesign-Dienstleistern; Schlagzeilen betreffen vor allem US-Branchenkollegen."
+  "3653.TW": "Kräftiger Kursanstieg ohne konkrete Unternehmensnachricht in den verfügbaren Schlagzeilen.",
+  "3017.TW": "Profitierte von der Erholung der Nvidia-Aktie und dem Interesse an KI-Rechenzentrumsinfrastruktur.",
+  "011070.KS": "Apple-Zulieferer legte zu, gestützt durch starke iPhone-Verkäufe und Gewinne bei asiatischen Chipwerten.",
+  "3443.TW": "Chipdesign-Dienstleister stieg mit Hoffnungen auf KI-Chipaufträge, etwa rund um Microsoft.",
+  "2301.TW": "Kündigte einen Fertigungscampus in Texas mit Investitionen von rund 919 Mio. US-Dollar an.",
+  "CDNS": "Schlechtester Handelstag seit Dezember 2008, belastet von Sorgen um ein US-Chipgesetz.",
+  "COHR": "Kursrutsch im schwachen Optik- und Halbleiterumfeld trotz positiver Einschätzungen für 2027.",
+  "SNPS": "Folgte Cadence nach unten, da Chipdesign-Software unter Sorgen um das US-Chipgesetz litt.",
+  "IONQ": "Quantencomputing-Aktien gerieten breit unter Verkaufsdruck, IonQ liegt seit Jahresbeginn deutlich im Minus.",
+  "TER": "Halbleiter-Testausrüster gab im Sog schwächerer Chipausrüsterwerte deutlich nach."
  },
  "achten": [
-  "Heute wird der neue EZB-Einlagensatz von 2,75 % wirksam – möglicher Gesprächsanlass zu Spar-, Festgeld- und Anleihezinsen.",
-  "Morgen (Heiliger Abend) bleibt die Wiener Börse geschlossen, der US-Handel ist verkürzt; dünne Umsätze können zu stärkeren Kursausschlägen führen.",
-  "Ölpreis und Nahost-Lage sowie die Schwäche bei Chipwerten rund um China-Exporte bleiben Themen für Kundengespräche zu Energie- und Technologiewerten."
+  "Heiliger Abend: Die Wiener Börse ist geschlossen, der US-Handel verkürzt, morgen sind die Börsen zu Weihnachten geschlossen – geringe Umsätze können Kursausschläge verstärken.",
+  "Renditen zehnjähriger US-Staatsanleihen über 5 % und die PCE-Inflation von 3,8 % halten die Zinsdiskussion lebendig – ein Anlass, mit Kunden über Anleihen und Zinsniveaus zu sprechen.",
+  "Der Ölpreisrückgang nach den Iran-Aussagen und die Unsicherheit rund um das US-Chipgesetz bleiben Themen für Energie- und Technologiewerte."
  ]
 }
