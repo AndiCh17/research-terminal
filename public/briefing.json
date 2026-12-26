@@ -1,0 +1,938 @@
+{
+ "updated": "2026-12-26T09:35:03.947546+00:00",
+ "hinweis": "Öffentliche Marktdaten aus dem Research-Terminal (Yahoo Finance u. a.), verzögert.",
+ "zinsen": [
+  {
+   "name": "EZB-Einlagensatz (gültig)",
+   "last": 2.75,
+   "prev": 2.75,
+   "yearAgo": 2.0,
+   "unit": "%",
+   "date": "2026-12-26",
+   "note": null
+  },
+  {
+   "name": "€STR (Tagesgeld Euro)",
+   "last": 2.697,
+   "prev": 2.446,
+   "yearAgo": 1.925,
+   "unit": "%",
+   "date": "2026-12-23",
+   "note": null
+  },
+  {
+   "name": "Euro-Staatsanleihen AAA 2J",
+   "last": 3.027,
+   "prev": 3.0,
+   "yearAgo": 2.12,
+   "unit": "%",
+   "date": "2026-12-23",
+   "note": null
+  },
+  {
+   "name": "Euro-Staatsanleihen AAA 10J (Bund-nah)",
+   "last": 3.295,
+   "prev": 3.28,
+   "yearAgo": 2.961,
+   "unit": "%",
+   "date": "2026-12-23",
+   "note": null
+  },
+  {
+   "name": "Österreich ~10J (Bundesanleihe 2036-10)",
+   "last": 3.575,
+   "prev": 3.574,
+   "yearAgo": null,
+   "unit": "%",
+   "date": "2026-12-26",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Österreich ggü. Euro-AAA 10J",
+   "last": 28.0,
+   "prev": null,
+   "yearAgo": null,
+   "unit": "Bp.",
+   "date": "2026-12-26"
+  },
+  {
+   "name": "US-Staatsanleihe 10J",
+   "last": 5.028,
+   "prev": 5.028,
+   "yearAgo": 4.136,
+   "unit": "%",
+   "date": "2026-12-24",
+   "note": null
+  },
+  {
+   "name": "Fed Funds (effektiv)",
+   "last": 4.14,
+   "prev": 4.14,
+   "yearAgo": 3.64,
+   "unit": "%",
+   "date": "2026-12-22",
+   "note": null
+  },
+  {
+   "name": "US-Staatsanleihe 2J",
+   "last": 4.85,
+   "prev": 4.86,
+   "yearAgo": 3.44,
+   "unit": "%",
+   "date": "2026-12-22",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Unternehmensanleihen USA (IG)",
+   "last": 0.96,
+   "prev": 0.97,
+   "yearAgo": 0.79,
+   "unit": "%-Pkt.",
+   "date": "2026-12-23",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Hochzinsanleihen USA",
+   "last": 3.55,
+   "prev": 3.58,
+   "yearAgo": 2.83,
+   "unit": "%-Pkt.",
+   "date": "2026-12-23",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Hochzinsanleihen Euro",
+   "last": 3.52,
+   "prev": 3.54,
+   "yearAgo": 2.66,
+   "unit": "%-Pkt.",
+   "date": "2026-12-23",
+   "note": null
+  }
+ ],
+ "watchlist": [
+  {
+   "sym": "AAPL",
+   "name": "Apple Inc.",
+   "price": 345.67,
+   "chgPct": 0.946,
+   "ytd": 27.15,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "MSFT",
+   "name": "Microsoft Corporation",
+   "price": 466.63,
+   "chgPct": 1.395,
+   "ytd": -3.51,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "NVDA",
+   "name": "NVIDIA Corporation",
+   "price": 141.83,
+   "chgPct": 0.724,
+   "ytd": -23.95,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "AMZN",
+   "name": "Amazon.com, Inc.",
+   "price": 274.21,
+   "chgPct": 0.355,
+   "ytd": 18.8,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "GOOGL",
+   "name": "Alphabet Inc.",
+   "price": 292.91,
+   "chgPct": 1.206,
+   "ytd": -6.42,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "META",
+   "name": "Meta Platforms, Inc.",
+   "price": 736.89,
+   "chgPct": 0.913,
+   "ytd": 11.63,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "JPM",
+   "name": "JPMorgan Chase & Co.",
+   "price": 311.5,
+   "chgPct": 0.812,
+   "ytd": -3.33,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "BRK-B",
+   "name": "Berkshire Hathaway Inc.",
+   "price": 587.84,
+   "chgPct": 0.413,
+   "ytd": 16.95,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "SAP.DE",
+   "name": "SAP SE",
+   "price": 189.72,
+   "chgPct": 1.195,
+   "ytd": -8.94,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "SIE.DE",
+   "name": "Siemens Aktiengesellschaft",
+   "price": 263.55,
+   "chgPct": 1.482,
+   "ytd": 10.2,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "ALV.DE",
+   "name": "Allianz SE",
+   "price": 482.6,
+   "chgPct": 1.579,
+   "ytd": 23.59,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "ASML.AS",
+   "name": "ASML Holding N.V.",
+   "price": 1271.8,
+   "chgPct": 0.761,
+   "ytd": 38.03,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "MC.PA",
+   "name": "LVMH Moët Hennessy - Louis Vuitton, Société Européenne",
+   "price": 373.2,
+   "chgPct": 0.242,
+   "ytd": -42.14,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "NESN.SW",
+   "name": "Nestlé S.A.",
+   "price": 86.81,
+   "chgPct": 1.048,
+   "ytd": 10.25,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "NOVO-B.CO",
+   "name": "Novo Nordisk A/S",
+   "price": 273.95,
+   "chgPct": 0.183,
+   "ytd": -15.77,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "EBS.VI",
+   "name": "Erste Group Bank AG",
+   "price": 105.1,
+   "chgPct": 1.155,
+   "ytd": 2.14,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "VER.VI",
+   "name": "VERBUND AG",
+   "price": 67.3,
+   "chgPct": 0.0,
+   "ytd": 8.55,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "OMV.VI",
+   "name": "OMV Aktiengesellschaft",
+   "price": 69.5,
+   "chgPct": 0.216,
+   "ytd": 46.25,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "VOE.VI",
+   "name": "Voestalpine AG",
+   "price": 34.84,
+   "chgPct": 0.752,
+   "ytd": -7.78,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "RBI.VI",
+   "name": "Raiffeisen Bank International AG",
+   "price": 61.75,
+   "chgPct": 2.405,
+   "ytd": 61.23,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "CRCL",
+   "name": "Circle Internet Group",
+   "price": 47.91,
+   "chgPct": 2.328,
+   "ytd": -39.58,
+   "date": "2026-12-24"
+  }
+ ],
+ "news": [
+  {
+   "title": "Stock Market Investors Just Got a Rare Warning From the Federal Reserve. History Says This Could Happen in 2027.",
+   "source": "The Motley Fool",
+   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOR0s1TDVnazBsR2lWRFZ6bm51Y3cyUkdwYmJmaGdLUnJzYXBZMHdvRmZLM1hiYnc1LWhGc2lDcGx4d0RWaVoyQ2plSjQ4RXhOdVBWR0E2SFpoYll5YjVvME5ucF9TMFlJdngzQ0lJVkhiYVR0aFkxX3U5STUtZkFBUnotNTZZbGlnQ2FxVVZlOFVmY1B0U2dzLVlRNHZLeTda?oc=5",
+   "published": "2026-12-26T09:12:02+00:00",
+   "thema": "Federal Reserve",
+   "finbert": "neutral",
+   "wert": 0.027
+  },
+  {
+   "title": "Gold Price Forecast 2027: More Downside Risk Before the Next Rally",
+   "source": "FXEmpire",
+   "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxPcEdLejBDdl94dXhSX2VYenlTQnk4dVMtdUhrRFREV19ia2FIWFNvVnM3X0RnSWNuR3h6R2hMQ05Ha2RlRnQtYnZacHo1WkFlVlBSVUxZUmxLdVJqaWtnSWdoRTVyb1E3a2s0Vng3WEdfMnU2b1ZwQVV4cmxEeUhhRXY0cDJnVjNsa1VJMFc0Yml5LXpMM1hPakJUa0d4Tm82OHNEM0V5U0R0eWFvUkk2c2hLR0ViT0k?oc=5",
+   "published": "2026-12-26T00:26:00+00:00",
+   "thema": "gold price",
+   "finbert": "neutral",
+   "wert": -0.116
+  },
+  {
+   "title": "European Central Bank raises interest rates but slows pace",
+   "source": "bfsi.economictimes.indiatimes.com",
+   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNMjNTeVZ5WEFSay00Ml93MU5VMkdmc0VYdzE0clJYVEpzNEUzY2E0dDlSZzBoSDVSRi1mN0FLVWtyNUZaRG5Ud296c3JhY1hGSFRDZ3pXZHFPQlprRGYyT2NxcE5UTGFSYlBNeWhQX2xYNkNBby1yX2sxVThqYl9Ibkd5b2M1SVI0dW1xRkIyVG5oRzRMb2NyUV8tZHBYYWVfNGtiOVNpZEpxN2JOWnc1VThMeTXSAboBQVVfeXFMT1ZkSGN3emVOakNJYnFBSFRNcURKczBaMnZ6MEthMUtzWkdZeXdOX2gzMmVJODZRUGNOeGh3MjRfR3ZGZnhsWVI4NC0ySkc1VjBBdGdMVHVScUktSXFwOEdaVnRFMmZzcy1iUEgyZXFWUVZmRDV1bXFBWGVNN0Jka0hhbnllb3owUS1PaUhZZWxrWC1ka3hsY3U1UHhIRlAtQ01TUloxVUh4NnNlbkNnRHdfTGtvUnkyMEJB?oc=5",
+   "published": "2026-12-25T14:46:50+00:00",
+   "thema": "ECB interest rates",
+   "finbert": "neutral",
+   "wert": -0.411
+  },
+  {
+   "title": "China warns of global supply chain chaos if Trump implements chip export control bill",
+   "source": "South China Morning Post",
+   "link": "https://news.google.com/rss/articles/CBMi2AFBVV95cUxNX0VkUUJIRUJVSThTOGl6XzlqOEs1bloyZTVIWGVOcnNERW5fZXdwNHZiT1hIRDhYSDZEQlg4aXFHVFMyRFBRZnJoSFMzblhRSWxaQ0RXYWZUV2hua3QzTjJWUmhweHVjUmQ5aFdRTl9yNFVfZnBabFljbHZIOWZPOVhRT1BBY2txbnFhWERGdE54eXV6UGtWckg0MUNxMTh3Si1nMkJ6WWNRc29JSVIzUF96VU92YXhTTFBQd1FCWDMxdXAybS0ydmFYU05sY1R6Vk1GX0tRRnPSAdgBQVVfeXFMTV9rcXNlNkltcWdyNS1TdVRGU0JQZWZrVEw1RVZydy0wc0VGV3RxVzh1UFNxUDlDT2sxbV9JdUF4eFZ0YTVCVEZLNnFtQy0wVW1Hdm9GUjlKTmpudEJ6VTFpMWdEeGRkRVU1MTZjSlFMV3RkQXdxcDlLQ2FrVUdvRnkta1dUOHhvbFRmNEdqYWNFc3JHa2MxUUEzNGpibDRtNWxCZTczdUdmeHF0dk05Z0JuRTFac1RoZ24tamsydDhYNlB0RUp4TWZDVzE4NzdUcHpfakxhRkZ6?oc=5",
+   "published": "2026-12-25T13:30:10+00:00",
+   "thema": "China economy",
+   "finbert": "negative",
+   "wert": -0.903
+  },
+  {
+   "title": "Why The Santa Claus Rally Is Make-Or-Break For The 2026 Stock Market",
+   "source": "Forbes",
+   "link": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxNSDU4bGN5OV9tcXJrTHRYNmtJVmpTNEJhMkRGS0JRTUlKSl9haWpwNWJKbGdFYV9WNVI2TXQ2cjJUSERkRll2NmlWMVYxd2hnbHNaS1c0bmpINnN2NUlsT3Fua084bGo2dTRTNWYtaUR3VmNEeEZEeV8tZVZOYTh6UTBDNFd0MHM1S0VKUmJaY2V5N2Mybm5McTdiN2RQQ3ljdk5NX205QmhldmNjQS1hOVU1YVFsMjlmZ2xkU1lhUzl0dkZjVUJtMjNBWUhpREVlYzJXYVlyVmZmaXQwcS0yQ09yNA?oc=5",
+   "published": "2026-12-25T13:00:00+00:00",
+   "thema": "stock market",
+   "finbert": "neutral",
+   "wert": -0.025
+  },
+  {
+   "title": "China’s Central Bank Flags Bond-Market Risks After Yields Slide",
+   "source": "Bloomberg.com",
+   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPaUFZSVlUeHZteHI0MW9vcDlLVGRab2toLVdzQXhCTVQxOGlNTEFlYVU5cnpwU1ZFVkwwbnhmMjh1ZFRTVGQwc0k5czAtZnNzLWpWalZjT1lUbFN0VE1DaThHcnhNTkl6ODJLVDRvOUZ4eGVxSkNkZlFEM2xGQXo5OXdEcDVhVm54SW51N1lpd2VPWnNJWVJnNFgyRnZWb1gxa0F0eE5OY3d2T1Q5T1ZqcDB3dFM?oc=5",
+   "published": "2026-12-25T11:06:16+00:00",
+   "thema": "bond yields",
+   "finbert": "negative",
+   "wert": -0.763
+  },
+  {
+   "title": "China rebuts ‘economic winter’ narrative, defends full-year growth performance",
+   "source": "South China Morning Post",
+   "link": "https://news.google.com/rss/articles/CBMizwFBVV95cUxNcWJQX01wVy1pQlhBSTBpbGZwdFRmWExFcXhBLUVwU0wtWWc0VldDekFFbUpTdHBJdERSekoxbjlNVVJNSjczYkZkRWpESDM2MEFGQ0pPS0JDVHM2bXNkYkJuMl9OYkctTU1Ua29xX3ctOE8wblhGNS0tZ3VHMHA2WVo3UzVuQVgxOXpocWs0Q09FUllfQll5ZHdVa0N5Q3ZFTUxxekd1OWtzRV9OYjYxckJpSEhYcENqdHZZWEFuWmY5NGM4WTJIVU1KTFJTYlXSAc8BQVVfeXFMT1lqVFI3S1Q3eWxsZnhmMXBpUDBEaUV1SldhUmhESTRMa1VMRWRHTFpScGd6ZTlGSE5ZQndoNXVZd2p0U3pRQTJKbmFaWG9fTGcyOEdTTGtZa21sQ0lGaEVrczZPcndJdGpBNURnYmVjVExFaFFsQVU3V3FuSmpOQjRRd05xbmJheWN3LTZyVTkzZnpkM0lWUTBjX1Bma3gzMi1vWHJaYkU0Q2ZCZnhRUjFFWExDRzN0RnZPODJZQWNUc1cxUXd1amdDazdUcThz?oc=5",
+   "published": "2026-12-25T10:00:53+00:00",
+   "thema": "China economy",
+   "finbert": "positive",
+   "wert": 0.65
+  },
+  {
+   "title": "China Pledges Faster Fiscal Spending in 2027 to Bolster Economy",
+   "source": "Bloomberg.com",
+   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxQczR1TWZQb3NlcGQ1cUdiVlVYUWRJbG1CNXFoajM3a2J4WmVSYmtKSkVLWFlFbFlvMlNqdUh1cmpaYm1wRDItUlpkVzVrLUh2NEFfZmxKWVZ2QVNIbXlXbzBjai1TZUM3UUFZWFhSdGNjTDF5SGl2MWRMM0JIV2pHai1GTHpocml4ZHQ0dWwwUVFqREdPR080QTJ1eGhBMUFfcExMdnVvenhRemViRU8xdlM3OWU?oc=5",
+   "published": "2026-12-25T05:20:00+00:00",
+   "thema": "China economy",
+   "finbert": "positive",
+   "wert": 0.905
+  },
+  {
+   "title": "China has its own version of the K-shaped economy",
+   "source": "Marketplace.org",
+   "link": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxNeGlSRFplYVBmYjZaQnRzV1E4d1NPSjRZVFdvS2tOa1dVOFZqMzU5RHFZRXZmU05uVjBlRG1OTlZTbGd1bEdvdndlTWFOSDhXQ2NVMGRUbUNXbmVzQVhOVFI5T1NpeXZZd1BzRm5MbHJfdU5xQmc3dzZfems4d1JXc1lUWFBIdlFi?oc=5",
+   "published": "2026-12-24T21:54:00+00:00",
+   "thema": "China economy",
+   "finbert": "neutral",
+   "wert": -0.002
+  },
+  {
+   "title": "Wall Street ends higher on Christmas Eve on trade optimism, megacap gains",
+   "source": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOR3ZJV0FWVFd5VzAtN3EtRV8tTllKZkNSTmF5OHFMbkp4eVc5bUJLNGhLTWlzNVh1UXNXbUZsM0R3VEd2NTZ1SlNtMlZZN0FsNi11M2JyZjJoT21sZ1F0OXJTSVJ3MDE3MFd6S09fczFXa0c3dGxVeEN0bjhhYTQ2dUItczU3a0FvTUlJckFSR09GRUFIZ3J3Q2dhRk9xU1VKZnJWRjlETENIbzBCYXZlR2JPbw?oc=5",
+   "published": "2026-12-24T21:39:47+00:00",
+   "thema": "Wall Street stocks",
+   "finbert": "positive",
+   "wert": 0.792
+  }
+ ],
+ "stimmung": {
+  "heute": {
+   "n": 10,
+   "positiv": 3,
+   "neutral": 5,
+   "negativ": 2,
+   "schnitt": 0.015,
+   "tendenz": "gemischt/neutral"
+  },
+  "themen": {
+   "Federal Reserve": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 1,
+    "negativ": 0,
+    "schnitt": 0.027,
+    "tendenz": "gemischt/neutral"
+   },
+   "gold price": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 1,
+    "negativ": 0,
+    "schnitt": -0.116,
+    "tendenz": "gemischt/neutral"
+   },
+   "ECB interest rates": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 1,
+    "negativ": 0,
+    "schnitt": -0.411,
+    "tendenz": "negativ"
+   },
+   "China economy": {
+    "n": 4,
+    "positiv": 2,
+    "neutral": 1,
+    "negativ": 1,
+    "schnitt": 0.163,
+    "tendenz": "positiv"
+   },
+   "stock market": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 1,
+    "negativ": 0,
+    "schnitt": -0.025,
+    "tendenz": "gemischt/neutral"
+   },
+   "bond yields": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 0,
+    "negativ": 1,
+    "schnitt": -0.763,
+    "tendenz": "negativ"
+   },
+   "Wall Street stocks": {
+    "n": 1,
+    "positiv": 1,
+    "neutral": 0,
+    "negativ": 0,
+    "schnitt": 0.792,
+    "tendenz": "positiv"
+   }
+  },
+  "14_tage": {
+   "score": -0.052,
+   "n": 146,
+   "pos": 38,
+   "neg": 41,
+   "neu": 67
+  },
+  "modell": "FinBERT (ProsusAI/finbert) auf englischen Schlagzeilen; Wert = P(positiv) − P(negativ)"
+ },
+ "breite": {
+  "titel": 1148,
+  "steigend": 895,
+  "fallend": 232,
+  "median": 0.72
+ },
+ "sektoren": [
+  {
+   "sektor": "Immobilien",
+   "median": 0.89,
+   "n": 49
+  },
+  {
+   "sektor": "Technologie",
+   "median": 0.84,
+   "n": 180
+  },
+  {
+   "sektor": "Finanzen",
+   "median": 0.83,
+   "n": 200
+  },
+  {
+   "sektor": "Kommunikation",
+   "median": 0.81,
+   "n": 57
+  },
+  {
+   "sektor": "Versorger",
+   "median": 0.75,
+   "n": 66
+  },
+  {
+   "sektor": "Zyklischer Konsum",
+   "median": 0.72,
+   "n": 120
+  },
+  {
+   "sektor": "Gesundheit",
+   "median": 0.69,
+   "n": 109
+  },
+  {
+   "sektor": "Industrie",
+   "median": 0.61,
+   "n": 196
+  },
+  {
+   "sektor": "Rohstoffe",
+   "median": 0.6,
+   "n": 59
+  },
+  {
+   "sektor": "Energie",
+   "median": 0.59,
+   "n": 47
+  },
+  {
+   "sektor": "Basiskonsum",
+   "median": 0.51,
+   "n": 64
+  }
+ ],
+ "indices": [
+  {
+   "sym": "^GSPC",
+   "name": "S&P 500",
+   "price": 7430.9302,
+   "chgPct": 0.711,
+   "ytd": 8.55,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "^NDX",
+   "name": "Nasdaq 100",
+   "price": 28003.5098,
+   "chgPct": 0.497,
+   "ytd": 10.91,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "^DJI",
+   "name": "Dow Jones",
+   "price": 50539.1484,
+   "chgPct": 0.864,
+   "ytd": 5.15,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "^STOXX50E",
+   "name": "Euro Stoxx 50",
+   "price": 6257.1899,
+   "chgPct": 0.251,
+   "ytd": 7.95,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "^GDAXI",
+   "name": "DAX",
+   "price": 26305.6191,
+   "chgPct": 1.41,
+   "ytd": 7.41,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "^ATX",
+   "name": "ATX",
+   "price": 6340.9502,
+   "chgPct": 0.768,
+   "ytd": 19.05,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "^SSMI",
+   "name": "SMI",
+   "price": 15090.8398,
+   "chgPct": 1.067,
+   "ytd": 13.74,
+   "date": "2026-12-23"
+  },
+  {
+   "sym": "^FTSE",
+   "name": "FTSE 100",
+   "price": 10938.0,
+   "chgPct": 0.281,
+   "ytd": 10.14,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "^N225",
+   "name": "Nikkei 225",
+   "price": 60245.0391,
+   "chgPct": -0.611,
+   "ytd": 19.68,
+   "date": "2026-12-25"
+  },
+  {
+   "sym": "^HSI",
+   "name": "Hang Seng",
+   "price": null,
+   "chgPct": null,
+   "ytd": null,
+   "date": null
+  },
+  {
+   "sym": "^VIX",
+   "name": "VIX",
+   "price": 14.82,
+   "chgPct": -5.485,
+   "ytd": -0.87,
+   "date": "2026-12-24"
+  }
+ ],
+ "markets": [
+  {
+   "sym": "EURUSD=X",
+   "name": "EUR/USD",
+   "price": 1.0675,
+   "chgPct": -0.265,
+   "ytd": -9.13,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "EURCHF=X",
+   "name": "EUR/CHF",
+   "price": 0.9236,
+   "chgPct": -0.209,
+   "ytd": -0.69,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "EURGBP=X",
+   "name": "EUR/GBP",
+   "price": 0.8371,
+   "chgPct": 0.09,
+   "ytd": -4.03,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "USDJPY=X",
+   "name": "USD/JPY",
+   "price": 161.809,
+   "chgPct": 0.124,
+   "ytd": 3.45,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "GC=F",
+   "name": "Gold",
+   "price": 3646.7,
+   "chgPct": 0.777,
+   "ytd": -16.0,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "SI=F",
+   "name": "Silber",
+   "price": 42.424,
+   "chgPct": 2.323,
+   "ytd": -39.51,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "BZ=F",
+   "name": "Brent",
+   "price": 90.8,
+   "chgPct": 0.165,
+   "ytd": 49.22,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "CL=F",
+   "name": "WTI",
+   "price": 80.93,
+   "chgPct": -0.443,
+   "ytd": 40.94,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "HG=F",
+   "name": "Kupfer",
+   "price": 5.455,
+   "chgPct": 0.813,
+   "ytd": -3.11,
+   "date": "2026-12-24"
+  },
+  {
+   "sym": "BTC-USD",
+   "name": "Bitcoin",
+   "price": 49083.4688,
+   "chgPct": -1.55,
+   "ytd": -43.91,
+   "date": "2026-12-26"
+  }
+ ],
+ "movers": [
+  {
+   "s": "3653.TW",
+   "n": "Jentech Precision Industrial Co., Ltd",
+   "chg": 9.93,
+   "dir": "up",
+   "news": [
+    {
+     "title": "7843 Stock Price and Chart — TWSE:7843",
+     "source": "TradingView",
+     "link": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE42THNyWDVIR1p6TzV5YkVNYzNHLVBiX1NtRllGdldjdTMtSERCLWtPbk15OXNxLU1SMjFzUmpKTHpIaHFtTjl3T0VxQklDT0p3RFI5Q040elBUUQ?oc=5",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Taiwan Semiconductor Manufacturing Leads Rebound as Taiwan's TAIEX Jumps 768 Points to Reclaim 38,000 Level",
+     "source": "BigGo Finance",
+     "link": "https://news.google.com/rss/articles/CBMidkFVX3lxTE9WOFpuWFE4eTBQMUR3dEZPbGZEb19sb2t3S19weDY1dDd4UW1BVU85bjdaZzItaDZZX3FXcXZZWE1faVVaSzRyWllPNVlRbURWSnpIZ0N5WmdVZ3ZhWVNHamE2V1RPZGJBcVN2QVp2cUlGeDQzWVE?oc=5",
+     "finbert": "positive"
+    },
+    {
+     "title": "Jentech Precision Industrial Co., Ltd Market Cap – TWSE:3653",
+     "source": "TradingView",
+     "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTFA5ZW5HWHdrY2dSaldVRDZKNEFtWDZnZ0FZSS1JVW8zLTdZYUhZUk90dmxuVnRLcGRabGdKd3JOb1JCT09mNlNEa05LT1pNdUdTV2pNcFRRVnNJUl8wQVBuaXptQ1hsZXYycnZxeHJDcWZNR0V3dUJv?oc=5",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "3017.TW",
+   "n": "Asia Vital Components Co., Ltd.",
+   "chg": 9.93,
+   "dir": "up",
+   "news": [
+    {
+     "title": "Nvidia Stock Rebound Points Investors To AI Data Center Infrastructure Shares",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/nvidia-stock-rebound-points-investors-141212794.html",
+     "finbert": "positive"
+    }
+   ]
+  },
+  {
+   "s": "6669.TW",
+   "n": "Wiwynn Corporation",
+   "chg": 8.41,
+   "dir": "up",
+   "news": [
+    {
+     "title": "Anthropic IPO Puts Wiwynn Stock And AI Data Center Shares In Focus",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/anthropic-ipo-puts-wiwynn-stock-111416952.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Is Amazon Stock Poised to Gain on Strong Free Cash Flow Growth?",
+     "source": "Zacks",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/amazon-stock-poised-gain-strong-162300788.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "Amazon Partners with Wiwynn to Expand U.S. AI Infrastructure Capacity",
+     "source": "Insider Monkey",
+     "link": "https://finance.yahoo.com/technology/ai/articles/amazon-partners-wiwynn-expand-u-012223093.html",
+     "finbert": "positive"
+    }
+   ]
+  },
+  {
+   "s": "011070.KS",
+   "n": "LG Innotek Co., Ltd.",
+   "chg": 7.42,
+   "dir": "up",
+   "news": [
+    {
+     "title": "Asian stocks mixed as CoreWeave lifts chipmakers; hot U.S. inflation weighs",
+     "source": "Investing.com",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/asian-stocks-mixed-coreweave-lifts-042658517.html",
+     "finbert": "negative"
+    },
+    {
+     "title": "Apple suppliers split in Asia as strong iPhone sales meet rising memory costs",
+     "source": "Investing.com",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/apple-suppliers-split-asia-strong-025825667.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "Amazon.com (AMZN) Triples AI Chip Orders As Robotaxi Supplier Network Expands",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/amazon-com-amzn-triples-ai-180950072.html",
+     "finbert": "negative"
+    }
+   ]
+  },
+  {
+   "s": "2301.TW",
+   "n": "Lite-On Technology Corporation",
+   "chg": 6.97,
+   "dir": "up",
+   "news": [
+    {
+     "title": "3 AI Chip Stocks Facing Yield Pressure And Demand Strength",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/3-ai-chip-stocks-facing-051434115.html",
+     "finbert": "negative"
+    },
+    {
+     "title": "3 AI Infrastructure Stocks Investors Are Watching After Elon Musk Floated A SpaceX Tesla Tie Up",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/3-ai-infrastructure-stocks-investors-051546903.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Lite-On Technology to establish $919M manufacturing campus in Texas",
+     "source": "Manufacturing Dive",
+     "link": "https://www.manufacturingdive.com/news/lite-on-electronics-r-d-manufacturing-919-million-mckinney-texas/825250/",
+     "finbert": "positive"
+    }
+   ]
+  },
+  {
+   "s": "5274.TWO",
+   "n": "ASPEED Technology Inc.",
+   "chg": -9.13,
+   "dir": "down",
+   "news": [
+    {
+     "title": "ASPEED Technology, Inc. Market Cap – TPEX:5274",
+     "source": "TradingView",
+     "link": "https://news.google.com/rss/articles/CBMid0FVX3lxTE5kMmdLelBudFRyTGNPQTNhYndsamgwajFkM1Y1d0twa1Jodm1FWno3WndqbkwxczhHTFEycV9ETVdHT1R6OWxXTU5PbERIN05wOFVKTUlqUVN2Y3RJMkJManNNZjlwNlc4YThkOFYxNzJiamRfcHJZ?oc=5",
+     "finbert": "neutral"
+    },
+    {
+     "title": "ASPEED Technology Earnings Call – December 22, 2026",
+     "source": "finance.biggo.com",
+     "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQZzhMN1hTNTlKTVFFMnAzM2h2WFB6cVRsVTlSQkdKUm9zNUxOUGJRaEx5Y0xwZ05kcG1yUWpValEzcFo5cGVHVTB4UFRONXZxZ0p0Tk1yTDF3cFpiS01RSXNHOFNqUDk1c0UweTd6Sk40amVLeU1YUVI2ZjJ6ckVCVw?oc=5",
+     "finbert": "neutral"
+    },
+    {
+     "title": "[信驊 Q3 2026 Earnings Call] ASPEED Q3 Revenue Doubles to NT$4.79B, Guides Q1 2027 to NT$7.3-7.5B Despite Margin Step-Down",
+     "source": "BigGo Finance",
+     "link": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFBLU180N1d2dl8wbWF4aURMNTg5akZKazBxY3VlWG05TkV3YUgybTU1R0tuUlpONHlHVnVYWFpDRlBNemdRLWdqRk5hNDdWMW9iWko2QjB4T2FqcnFsRDhkRjRR?oc=5",
+     "finbert": "positive"
+    }
+   ]
+  },
+  {
+   "s": "003230.KS",
+   "n": "Samyang Foods Co., Ltd.",
+   "chg": -4.75,
+   "dir": "down",
+   "news": [
+    {
+     "title": "Asian Stocks That May Be Trading Below Estimated Fair Value",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/asian-stocks-may-trading-below-043803116.html",
+     "finbert": "negative"
+    },
+    {
+     "title": "Asian Market Stocks That Might Be Trading Below Their Estimated Value",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/asian-market-stocks-might-trading-223433995.html",
+     "finbert": "negative"
+    },
+    {
+     "title": "Asian Market Opportunities: 3 Stocks That May Be Priced Below Their Estimated Value",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/asian-market-opportunities-3-stocks-043749465.html",
+     "finbert": "negative"
+    }
+   ]
+  },
+  {
+   "s": "278470.KS",
+   "n": "APR Co., Ltd.",
+   "chg": -4.05,
+   "dir": "down",
+   "news": [
+    {
+     "title": "The 10 Beauty Brands That Won Black Friday on TikTok Shop",
+     "source": "WWD",
+     "link": "https://wwd.com/beauty-industry-news/beauty-features/tiktok-shop-sale-holiday-2026-beauty-medicube-top-brands-1239469943/",
+     "finbert": "neutral"
+    },
+    {
+     "title": "APR Co Ltd (XKRX:278470) (Q2 2026) Earnings Call Highlights: Record Revenue Surges 134% as ...",
+     "source": "GuruFocus.com",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/apr-co-ltd-xkrx-278470-090026203.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "APR Co Ltd (XKRX:278470) Q1 2026 Earnings Call Highlights: Record Revenue and Strategic ...",
+     "source": "GuruFocus.com",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/apr-co-ltd-xkrx-278470-070114925.html",
+     "finbert": "positive"
+    }
+   ]
+  },
+  {
+   "s": "PAYTM.NS",
+   "n": "One97 Communications Limited",
+   "chg": -3.91,
+   "dir": "down",
+   "news": [
+    {
+     "title": "What One97 Communications Doubters Missed",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/one97-communications-doubters-missed-100629632.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "3 Indian Founder Led Stocks With ROE Up To 41%",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/3-indian-founder-led-stocks-111439704.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "One97 Communications Is Just One Of 3 Indian Owner Operator Stocks",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/one97-communications-just-one-3-021326921.html",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "TECHM.NS",
+   "n": "Tech Mahindra Limited",
+   "chg": -3.61,
+   "dir": "down",
+   "news": [
+    {
+     "title": "3 Indian IT Stocks Where AI Could Lift Profit Margins",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/3-indian-stocks-where-ai-090935602.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "Hewlett Packard Enterprise (HPE) Ties New AI Partnership To Factory And Telecom Use",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/hewlett-packard-enterprise-hpe-ties-090914645.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "Hewlett Packard Enterprise (HPE) Targets Agentic AI Rollouts Beyond Pilot Projects",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/hewlett-packard-enterprise-hpe-targets-021551111.html",
+     "finbert": "neutral"
+    }
+   ]
+  }
+ ],
+ "termine": [],
+ "analysten": []
+}
