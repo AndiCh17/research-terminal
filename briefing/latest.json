@@ -1,76 +1,83 @@
 {
- "datum": "2026-12-25",
+ "datum": "2026-12-28",
  "warnung": null,
- "blick": "Die Aktienmärkte haben vor den Feiertagen zugelegt: Der S&P 500 stieg am 24.12. um 0,7 %, der Dow Jones um 0,9 % und der Nasdaq 100 um 0,5 %, der Euro Stoxx 50 um 0,3 %; DAX (+1,4 %) und ATX (+0,8 %) hatten bereits am 23.12. fester geschlossen, der VIX fiel um 5,5 % auf 14,8 Punkte. Heute sind die Börsen wegen Weihnachten geschlossen, in Tokio gab der Nikkei 225 um 0,5 % nach. Die Schlagzeilen rund um die stärksten Kursbewegungen drehen sich vor allem um KI-Infrastruktur und Zulieferer für Rechenzentren. Eine allgemeine FinBERT-Stimmung für heute und ein 14-Tage-Schnitt liegen feiertagsbedingt nicht vor.",
- "einordnung": "Die Marktbreite war deutlich positiv: 1.019 steigenden standen 318 fallende Titel gegenüber (Median +0,61 %), am stärksten waren Industrie (+0,94 %) sowie Technologie und Immobilien (je +0,76 %), Energie trat auf der Stelle (0,00 %). Brent verbilligte sich um 2,7 % auf 88,22 US-Dollar, während Silber um 3,1 %, Kupfer um 1,9 % und Gold um 0,8 % auf 3.646,70 US-Dollar zulegten; der Euro notiert mit 1,0703 US-Dollar etwas fester, Bitcoin gewann 4,9 %.",
- "zinsen": "Die Renditen blieben auf erhöhtem Niveau: Zehnjährige US-Staatsanleihen liegen unverändert bei 5,03 % (Vorjahr 4,14 %), Euro-AAA 10J bei 3,30 % (Vorwert 3,28 %) und Österreich 10J bei 3,57 % mit einem Aufschlag von 28 Bp., bei einem EZB-Einlagensatz von 2,75 % und leicht rückläufigen Hochzinsaufschlägen (USA 3,55 %-Pkt., Euro 3,52 %-Pkt.).",
+ "blick": "Die Aktienmärkte haben die verkürzte Weihnachtswoche freundlich beendet: S&P 500 +0,7 %, Dow Jones +0,9 %, DAX +1,4 % und ATX +0,8 %, nur der Nikkei gab 0,6 % nach. Die Nachrichtenlage prägen Sorgen um die chinesische Konjunktur, ein absehbarer Konflikt zwischen Trump und der Fed im Jahr 2027 sowie Debatten über die Bewertung nach der Jahresrally. Die FinBERT-Stimmung ist mit −0,22 heute deutlich negativer als im 14-Tage-Schnitt von −0,07.",
+ "einordnung": "Die Marktbreite war klar positiv: 994 steigenden standen 331 fallende Titel gegenüber (Median +0,63 %), am stärksten waren Technologie und Immobilien (je +0,8 %), am schwächsten Basiskonsum (+0,37 %) und Energie (+0,39 %). Bei den Rohstoffen fielen Silber (+3,3 %) und Kupfer (+1,9 %) nach oben sowie Brent (−3,0 % auf 87,94 USD) nach unten auf, der VIX sank um 5,5 % auf 14,82.",
+ "zinsen": "Der EZB-Einlagensatz liegt unverändert bei 2,75 % (Vorjahr 2,00 %), zehnjährige Euro-AAA-Anleihen rentieren mit 3,30 % und Österreich mit 3,58 % (Aufschlag 28 Bp.), US-Zehnjährige bei 5,03 %, während sich die Risikoaufschläge für Hochzinsanleihen leicht auf 3,55 (USA) bzw. 3,52 %-Pkt. (Euro) verengten.",
  "news": [
   {
-   "thema": "Aktienmärkte",
-   "text": "Asiatische Börsen zeigten sich uneinheitlich: CoreWeave stützte Chipwerte, hohe US-Inflationsdaten belasteten.",
-   "quelle": "Investing.com",
-   "link": "https://finance.yahoo.com/markets/stocks/articles/asian-stocks-mixed-coreweave-lifts-042658517.html",
+   "thema": "Notenbanken/Zinsen",
+   "text": "Zwischen Präsident Trump und der US-Notenbank zeichnet sich für 2027 eine Konfrontation ab.",
+   "quelle": "The Hill",
+   "link": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1uRTN0c0hYRlczdE5HM3JvVVhEYmtHc0dLbUtvcDJHMVJiVGZrZ2JMcC1zLWMzU0thMEpSZEROdGRMYS1fcUtFQm9YU1YxVGFNc2NmQ0xyTGhiY0pXRnQ1NWNYRVliYWM0NHZuRHJYYlFRNUd2Qmh5NGhUY9IBgAFBVV95cUxOdmVRUWVESHdIUlV6MGxicEFFdXFBN1IyMlM4d3JPVU95ZnFEdGFYaElHOUdCSlNESVNReklfbXdObWVFcHN5MEZyMU03OU5RTU16OHZ0N1E5WjA4elVYUUhqRXlweXh2UExDSHNlQzdFaVVEWGhmRXVONDd3WTh1OQ?oc=5",
+   "finbert": "neutral"
+  },
+  {
+   "thema": "Notenbanken/Zinsen",
+   "text": "Ein Überblicksbeitrag erklärt Aufbau und Funktionsweise der US-Notenbank Federal Reserve.",
+   "quelle": "Pioneer Press",
+   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOX2xkeGlfZk1TTDQ1RW1vbWYyTUNTWDlBb0NhSHFQVXZKZnpyVkZFVjFhQXh1S0pBSjV3amJQY1gxRUJ3b1liSzZaMXdRYUlLUEJyNVB6M2l4UWZkSDdHa0R6WUdZM1Q5WWVYdkRPekc3SFJUVy1YY0ZlQnh3c0xNckxNMEhWWDlaZlR3b2l4WTZPNUUwWFZ3RjIxQ21NU3Bn?oc=5",
+   "finbert": "neutral"
+  },
+  {
+   "thema": "China",
+   "text": "Der Anleihemarkt signalisiert eine deutliche Abschwächung der chinesischen Wirtschaft, an der Wall Street rückt das Rezessionsrisiko in den Blick.",
+   "quelle": "Fortune",
+   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQelctRlBrZGd1LWJQVDF3UXF6Z1NyNVoxVElnWjUxVWg4UF8tc2NOVmRRWXlvSUZpeGl4WXNWaF9VRFdIMVplSDIxamJTTVROb2JEMWdzakkwS0xfWW1BNHBEaDU4ak5yRXgwWkZ1a2lhbHFVd1RuRmpvT3J4RGMtc0tfMHBqNV9KTXhhU3AxaVRwazZWd3pKWFF0VmxYRWFoV19sM3dsdUtteVlyZ3NpX1Jn?oc=5",
    "finbert": "negative"
   },
   {
-   "thema": "Aktienmärkte",
-   "text": "Die Erholung der Nvidia-Aktie lenkt den Blick der Anleger auf Zulieferer für KI-Rechenzentren.",
-   "quelle": "Simply Wall St.",
-   "link": "https://finance.yahoo.com/technology/ai/articles/nvidia-stock-rebound-points-investors-141212794.html",
-   "finbert": "positive"
+   "thema": "China",
+   "text": "Chinas exportgetriebene Wirtschaft tut sich schwer, den privaten Konsum anzukurbeln.",
+   "quelle": "Le Monde",
+   "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNVWhFZ2dnS0dFWDRBMDFJdlFFeEVQbmhYeHZRV01xZ1QzMUlaa1NpZnNUMlh2YkhudGhwYlNLNjFnS3duaFRhckpKRWRvMXpsYXQzaHZiRThiMjlHcDMxTGh1X3VFZUFZQkNOTld2TTZjWDEwbGVYdXRyNzd2bE9QMWVRdjR4bHBNejFrUjRaTS0wNi16RnVmdC1iQmI5QUxoaDVIT0ZsYzYxeVNKS25lT2NVSnNETXF1VmY1ZWpQTmdwNFJrT3RPb0lua3ZfZk9wUEwtTGd3?oc=5",
+   "finbert": "negative"
   },
   {
-   "thema": "Aktienmärkte",
-   "text": "Asiatische Apple-Zulieferer entwickeln sich unterschiedlich, da starke iPhone-Verkäufe auf steigende Speicherkosten treffen.",
-   "quelle": "Investing.com",
-   "link": "https://finance.yahoo.com/markets/stocks/articles/apple-suppliers-split-asia-strong-025825667.html",
-   "finbert": "positive"
-  },
-  {
-   "thema": "Unternehmen",
-   "text": "Amazon arbeitet mit Wiwynn zusammen, um KI-Infrastrukturkapazitäten in den USA auszubauen.",
-   "quelle": "Insider Monkey",
-   "link": "https://finance.yahoo.com/technology/ai/articles/amazon-partners-wiwynn-expand-u-012223093.html",
-   "finbert": "positive"
-  },
-  {
-   "thema": "Unternehmen",
-   "text": "Ein Börsengang von Anthropic rückt laut Simply Wall St. Wiwynn und weitere Rechenzentrumswerte in den Fokus.",
-   "quelle": "Simply Wall St.",
-   "link": "https://finance.yahoo.com/technology/ai/articles/anthropic-ipo-puts-wiwynn-stock-111416952.html",
+   "thema": "Rohstoffe",
+   "text": "Ein Kommentar aus New Hampshire diskutiert, wie sich die Folgen hoher Ölpreise für Haushalte abfedern lassen.",
+   "quelle": "Concord Monitor",
+   "link": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBYcVF1MW15QVdLa0g4RTE0ZkIxaDYwTzVELVRlWEZSbnZYQWk5eDF0MFQ5TUNIalBtdldXUy1DQ202dmZudFJRblladDZDenZiYkhjTDgxdEtFdksyRU1Xak1zRG1vWkJUY3haUzdxX1FNT21SaDQzT0V2d01ldw?oc=5",
    "finbert": "neutral"
   },
   {
-   "thema": "Unternehmen",
-   "text": "Lite-On Technology errichtet um 919 Mio. US-Dollar einen Fertigungscampus in Texas.",
-   "quelle": "Manufacturing Dive",
-   "link": "https://www.manufacturingdive.com/news/lite-on-electronics-r-d-manufacturing-919-million-mckinney-texas/825250/",
+   "thema": "Aktienmärkte",
+   "text": "Substanzwerte haben an der Wall Street Wachstumswerte so deutlich übertroffen wie seit Jahrzehnten nicht.",
+   "quelle": "Financial Times",
+   "link": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNdlN3cGVfMjBjZEhYcDJHVWNjQXlHM0hYWU9GTUtGWjd1Zmhhb2NaZ2Z2SXhKX1R4bXJXUklvMFlodFVuWUlQczRhc0hXbUFqbW9mNjMxR05IbzJuZm4tTi10dTQ5OVpmNkNhN21DZklZM1AyODFucUlnakRMM0Z4YmlwbTU?oc=5",
    "finbert": "positive"
   },
   {
+   "thema": "Aktienmärkte",
+   "text": "Hinter der Rally des S&P 500 könnte sich laut einer Analyse die größte Falle für 2027 verbergen.",
+   "quelle": "Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNLUwwWTFYY25GV01nTzJ3OFViN0JGaHB4VjNTaFAyNGttcE5xcURDdWI1MjROcjhvNkVNSkZsaXJGTHZfTVh3UG9DMHZRWkVtYzFwbUtObFFnNV9LVjBDV2I1ZFlydVN6UmJiMUxUc2JNSEZLTVhRb1ZjcnBhOWRMa0xqeDBjaGlZaFp3VC14R2k1M3U0MlpzVUZFN2VQamhhUDg2Um1NT0dFWE9iQUFNQVYyYnFjTExBNGF6WUVmV3VHVEZVYjQxbW56X2Q?oc=5",
+   "finbert": "negative"
+  },
+  {
    "thema": "Unternehmen",
-   "text": "Nach einer Kapitalaufnahme von 2 Mrd. US-Dollar sieht 24/7 Wall St. die IonQ-Aktie als Halteposition.",
-   "quelle": "24/7 Wall St.",
-   "link": "https://247wallst.com/investing/2026/12/24/hold-ionq-at-31-niccolo-de-masis-2b-raise-sets-the-bar-wait-for-28-stop-under-24/",
-   "finbert": "neutral"
+   "text": "Analysten an der Wall Street senken ihre Kursziele für Nvidia.",
+   "quelle": "Nasdaq",
+   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQMlhjLTNsSzNFRWJoRUJrZ2RBbWEwMjRmNlk5UHZ0S2d4ejl5eWdYU1JVdHhGWFZ4WDNPVUtsQVI1YmZhVWpxN2E2cTN5dFhQclFkTEJIS3AxQzJjZVBvZ19uS3I0ZGQ3TmZvVGN2amFBcTdnTks1cXo1VFl2czJvWW1oR0xGRzQ5bUxJSFptTEV1c1FWZTVVNnJlMEpYc1hNV1Uw?oc=5",
+   "finbert": "negative"
   }
  ],
- "stimmung": "Für heute liegt feiertagsbedingt keine allgemeine Nachrichtenauswertung vor, damit fehlen Tageswert, Werte je Thema und der 14-Tage-Schnitt. Von den 22 Schlagzeilen zu den Top-Movern stuft FinBERT 9 als positiv (41 %), 6 als neutral (27 %) und 7 als negativ (32 %) ein; positiv fallen vor allem Meldungen zu KI-Infrastruktur aus, negativ eher allgemeine Bewertungs- und Marktberichte aus Asien. Es handelt sich um eine automatische Einstufung englischer Schlagzeilen, keine Bewertung durch einen Menschen.",
+ "stimmung": "Von zehn ausgewerteten Schlagzeilen waren eine positiv, fünf neutral und vier negativ, der Schnitt liegt bei −0,22 und damit klar unter dem 14-Tage-Wert von −0,07 (144 Schlagzeilen). Am negativsten fällt das Thema China-Konjunktur aus (−0,53), auch allgemeine Aktienmarkt-Schlagzeilen tendieren negativ, während Fed, Wall-Street-Titel und Ölpreise gemischt bis neutral eingestuft werden. Es handelt sich um eine automatische Einstufung englischer Schlagzeilen durch FinBERT, keine Bewertung durch einen Menschen.",
  "mover": {
-  "3653.TW": "Zu diesem Titel liegen keine Schlagzeilen vor; der Anlass der Bewegung bleibt offen.",
-  "3017.TW": "Die Erholung der Nvidia-Aktie lenkt den Blick auf Zulieferer für KI-Rechenzentren.",
-  "6669.TW": "Amazon baut mit Wiwynn KI-Infrastruktur in den USA aus; Anthropic-Börsengang rückt Sektor in Fokus.",
-  "011070.KS": "Apple-Zulieferer profitieren von starken iPhone-Verkäufen, Chipwerte zusätzlich von CoreWeave gestützt.",
-  "2301.TW": "Lite-On plant einen Fertigungscampus in Texas um 919 Mio. US-Dollar.",
-  "5274.TWO": "Zu diesem Titel liegen keine Schlagzeilen vor; der Anlass der Bewegung bleibt offen.",
-  "003230.KS": "Nur allgemeine Bewertungsartikel zu asiatischen Aktien, kein konkreter Unternehmensanlass erkennbar.",
-  "IONQ": "Kapitalaufnahme über 2 Mrd. US-Dollar und Vergleiche mit Quanten-Konkurrenten prägen die Berichterstattung.",
-  "MOH.AT": "Schlagzeilen ohne direkten Bezug; das Kursminus fällt mit dem Ölpreisrückgang zusammen.",
-  "278470.KS": "Keine aktuelle Unternehmensnachricht; Schlagzeilen betreffen ältere Quartalszahlen und Black-Friday-Verkäufe."
+  "3653.TW": "Keine konkrete Unternehmensnachricht, Anstieg im Umfeld starker taiwanischer Hardwarewerte.",
+  "3017.TW": "Erholung bei Nvidia lenkt den Blick auf Zulieferer für KI-Rechenzentren.",
+  "6669.TW": "Partnerschaft mit Amazon zum Ausbau von KI-Infrastruktur in den USA treibt die Aktie.",
+  "011070.KS": "Apple-Zulieferer profitieren von starken iPhone-Verkäufen, Chipwerte in Asien gefragt.",
+  "2301.TW": "Ankündigung eines Produktionscampus in Texas um 919 Mio. USD stützt den Kurs.",
+  "5274.TWO": "Keine konkrete Unternehmensnachricht in den Schlagzeilen, Rückgang ohne erkennbaren Anlass.",
+  "LODHA.NS": "Schlagzeilen betreffen nur frühere Rekordzahlen, kein aktueller Auslöser für den Rückgang erkennbar.",
+  "003230.KS": "Keine Unternehmensnachricht, nur allgemeine Bewertungsartikel zu asiatischen Aktien.",
+  "COFORGE.NS": "Neue KI-Agenten gegen Sicherheitsrückstände vorgestellt, Kursrückgang nach vorangegangenem Lauf.",
+  "MOH.AT": "Keine titelbezogenen Schlagzeilen, Rückgang im Einklang mit schwächerem Ölpreis."
  },
  "achten": [
-  "Heute sind die Börsen wegen Weihnachten geschlossen; in ruhigen Feiertagswochen können geringe Umsätze Kursausschläge verstärken.",
-  "Zinsniveau als Gesprächsanlass: Zehnjährige US-Staatsanleihen rentieren über 5 %, Euro-AAA 10J mit 3,30 % klar über dem Vorjahreswert von 2,96 %.",
-  "Jahresbilanz für Kundentermine: ATX seit Jahresbeginn +19,1 %, S&P 500 +8,6 %, Gold −16,0 % und Bitcoin −43,7 %; der Euro hat gegenüber dem US-Dollar 8,9 % verloren."
+  "Zwischen den Feiertagen ist mit dünnem Handel zu rechnen, einzelne Kursbewegungen können dadurch überzeichnet ausfallen.",
+  "Jahresendbilanz als Gesprächsanlass: ATX seit Jahresbeginn +19 %, S&P 500 +8,6 %, dagegen Gold −16 % und Ölpreis rund +45 %.",
+  "Die negativen China-Schlagzeilen und der mögliche Konflikt zwischen Trump und der Fed sind Themen, die Kunden für 2027 beschäftigen dürften."
  ]
 }
