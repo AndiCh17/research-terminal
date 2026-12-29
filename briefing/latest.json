@@ -1,83 +1,83 @@
 {
- "datum": "2026-12-28",
+ "datum": "2026-12-29",
  "warnung": null,
- "blick": "Die Aktienmärkte haben die verkürzte Weihnachtswoche freundlich beendet: S&P 500 +0,7 %, Dow Jones +0,9 %, DAX +1,4 % und ATX +0,8 %, nur der Nikkei gab 0,6 % nach. Die Nachrichtenlage prägen Sorgen um die chinesische Konjunktur, ein absehbarer Konflikt zwischen Trump und der Fed im Jahr 2027 sowie Debatten über die Bewertung nach der Jahresrally. Die FinBERT-Stimmung ist mit −0,22 heute deutlich negativer als im 14-Tage-Schnitt von −0,07.",
- "einordnung": "Die Marktbreite war klar positiv: 994 steigenden standen 331 fallende Titel gegenüber (Median +0,63 %), am stärksten waren Technologie und Immobilien (je +0,8 %), am schwächsten Basiskonsum (+0,37 %) und Energie (+0,39 %). Bei den Rohstoffen fielen Silber (+3,3 %) und Kupfer (+1,9 %) nach oben sowie Brent (−3,0 % auf 87,94 USD) nach unten auf, der VIX sank um 5,5 % auf 14,82.",
- "zinsen": "Der EZB-Einlagensatz liegt unverändert bei 2,75 % (Vorjahr 2,00 %), zehnjährige Euro-AAA-Anleihen rentieren mit 3,30 % und Österreich mit 3,58 % (Aufschlag 28 Bp.), US-Zehnjährige bei 5,03 %, während sich die Risikoaufschläge für Hochzinsanleihen leicht auf 3,55 (USA) bzw. 3,52 %-Pkt. (Euro) verengten.",
+ "blick": "Die Wall Street hat den Montag leicht im Minus beendet (S&P 500 −0,2 %, Nasdaq 100 −0,3 %, Dow Jones −0,1 %), während der Euro Stoxx 50 um 0,8 % zulegte; in Asien steht der Nikkei heute früh 0,3 % höher, der Hang Seng 0,6 % tiefer. Die Nachrichtenlage prägen die US-Luftangriffe auf Kuba, Trumps scharfe Angriffe auf die Federal Reserve sowie Risiken für die Schifffahrt im Nahen Osten. Die FinBERT-Stimmung liegt heute bei −0,26 und damit unter dem 14-Tage-Schnitt von −0,17.",
+ "einordnung": "Die Marktbreite war mit 923 steigenden gegenüber 206 fallenden Titeln (Median +0,75 %) klar positiv, angeführt von Technologie (+1,02 %) und Energie (+0,90 %), während Basiskonsum (+0,54 %) und Rohstoffe (+0,61 %) am schwächsten zulegten. Brent verbilligte sich um 2,3 % auf 88,70 USD, Gold gab 0,9 % auf rund 3.614 USD nach, und der Euro notiert mit 1,0679 USD um 0,2 % schwächer (seit Jahresbeginn −9,1 %).",
+ "zinsen": "Der EZB-Einlagensatz liegt unverändert bei 2,75 % (Vorjahr 2,00 %), zehnjährige Euro-AAA-Anleihen rentieren mit 3,30 %, österreichische Bundesanleihen mit rund 3,60 % (Aufschlag 29,6 Bp.), US-Treasuries mit 5,04 %, und der Risikoaufschlag für Euro-Hochzinsanleihen liegt mit 3,52 %-Pkt. deutlich über dem Vorjahreswert von 2,65 %-Pkt.",
  "news": [
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "Zwischen Präsident Trump und der US-Notenbank zeichnet sich für 2027 eine Konfrontation ab.",
-   "quelle": "The Hill",
-   "link": "https://news.google.com/rss/articles/CBMie0FVX3lxTE1uRTN0c0hYRlczdE5HM3JvVVhEYmtHc0dLbUtvcDJHMVJiVGZrZ2JMcC1zLWMzU0thMEpSZEROdGRMYS1fcUtFQm9YU1YxVGFNc2NmQ0xyTGhiY0pXRnQ1NWNYRVliYWM0NHZuRHJYYlFRNUd2Qmh5NGhUY9IBgAFBVV95cUxOdmVRUWVESHdIUlV6MGxicEFFdXFBN1IyMlM4d3JPVU95ZnFEdGFYaElHOUdCSlNESVNReklfbXdObWVFcHN5MEZyMU03OU5RTU16OHZ0N1E5WjA4elVYUUhqRXlweXh2UExDSHNlQzdFaVVEWGhmRXVONDd3WTh1OQ?oc=5",
+   "text": "US-Präsident Trump bezeichnet die Federal Reserve als den „größten und gefährlichsten Feind“ der USA.",
+   "quelle": "Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMixwFBVV95cUxPSzUyblNJeHZWZy1VMzhlbmx1YzFlRmNaTV96dlZGMnZuaWZXbFQ0NktmZ1NSV3lmZmR5TEJUaHdlNnRUN3J4aE9LajdfTGJFa3ZPcGdZRHFPemFKYXRqdklxcHBJVmZFNFlvSEdpdHdiVWxiTlpDRk1rVXo5SFgxWk9FMmYzWnZ6YUNWWnRNRGhKRVJRU0tqYXVEcnlIQlgwWDJaNzN1RWEtTy1OSVBDX2hvdEkyTGJ3WWY2ZWRHMlJvU1V1REdB?oc=5",
    "finbert": "neutral"
   },
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "Ein Überblicksbeitrag erklärt Aufbau und Funktionsweise der US-Notenbank Federal Reserve.",
-   "quelle": "Pioneer Press",
-   "link": "https://news.google.com/rss/articles/CBMioAFBVV95cUxOX2xkeGlfZk1TTDQ1RW1vbWYyTUNTWDlBb0NhSHFQVXZKZnpyVkZFVjFhQXh1S0pBSjV3amJQY1gxRUJ3b1liSzZaMXdRYUlLUEJyNVB6M2l4UWZkSDdHa0R6WUdZM1Q5WWVYdkRPekc3SFJUVy1YY0ZlQnh3c0xNckxNMEhWWDlaZlR3b2l4WTZPNUUwWFZ3RjIxQ21NU3Bn?oc=5",
-   "finbert": "neutral"
-  },
-  {
-   "thema": "China",
-   "text": "Der Anleihemarkt signalisiert eine deutliche Abschwächung der chinesischen Wirtschaft, an der Wall Street rückt das Rezessionsrisiko in den Blick.",
-   "quelle": "Fortune",
-   "link": "https://news.google.com/rss/articles/CBMisgFBVV95cUxQelctRlBrZGd1LWJQVDF3UXF6Z1NyNVoxVElnWjUxVWg4UF8tc2NOVmRRWXlvSUZpeGl4WXNWaF9VRFdIMVplSDIxamJTTVROb2JEMWdzakkwS0xfWW1BNHBEaDU4ak5yRXgwWkZ1a2lhbHFVd1RuRmpvT3J4RGMtc0tfMHBqNV9KTXhhU3AxaVRwazZWd3pKWFF0VmxYRWFoV19sM3dsdUtteVlyZ3NpX1Jn?oc=5",
+   "text": "Der Euro steuert auf sein schwächstes Jahr gegenüber dem US-Dollar seit 2015 zu, da sich die Zinsschere zwischen Fed und EZB weitet.",
+   "quelle": "Firstpost",
+   "link": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxNRVFGSEFfSFdsd0hSQ0VkMFRxOXFQQ1pORFhpbnZaUlNxNHVyVzlJbFcwd1JZcVlmcGxRaUpycF95akJ5Nm0zcThHZFBlQlJnSEcxdXVmUWNEVnZDUjdxaV91Q0tCeG94enQxRVozd0VacThkd1dPN3VWelZZWk9TRWJ5cGtvVmZIUDZYd0hLbXZoeGgycHpjUzF1UlRTdHU1ZGJtb0trTHZRX3lURWw3QUhmR2VmSks0bDY1TzVnTmtXZEFMVVltbNIBzgFBVV95cUxNd1licThXOE5PVm1JUFA2d0RxQm5QR0wyeTRvOW5TSjYxTDNVTW1zR3dkblNiM01iaVV5Vmg3b0lmVXJ2aFdkR1NKelllZUlMbXU5OW5ScmZjXzZVYUVTWV9fVnY1ekF2VXdPQ3c3OGU1WDhfcjM3eGFJbUVZVDYyd0lyeUkyY045eWRyT081TWwxWm9OdmkyUlU2VGhLajJleXRFd2tDcWF1Ni1Fc2pFZVNGcTNWOVRsNU44eGNNdTY5Z2NjN2E2V2pabWFtUQ?oc=5",
    "finbert": "negative"
   },
   {
-   "thema": "China",
-   "text": "Chinas exportgetriebene Wirtschaft tut sich schwer, den privaten Konsum anzukurbeln.",
-   "quelle": "Le Monde",
-   "link": "https://news.google.com/rss/articles/CBMi1gFBVV95cUxNVWhFZ2dnS0dFWDRBMDFJdlFFeEVQbmhYeHZRV01xZ1QzMUlaa1NpZnNUMlh2YkhudGhwYlNLNjFnS3duaFRhckpKRWRvMXpsYXQzaHZiRThiMjlHcDMxTGh1X3VFZUFZQkNOTld2TTZjWDEwbGVYdXRyNzd2bE9QMWVRdjR4bHBNejFrUjRaTS0wNi16RnVmdC1iQmI5QUxoaDVIT0ZsYzYxeVNKS25lT2NVSnNETXF1VmY1ZWpQTmdwNFJrT3RPb0lua3ZfZk9wUEwtTGd3?oc=5",
+   "thema": "Konjunktur/Inflation",
+   "text": "Ein Beitrag beleuchtet, was ein starker US-Dollar für die US-Wirtschaft im Jahr 2027 bedeutet.",
+   "quelle": "Marketplace.org",
+   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPMVo5UnFCTVZYZDRyWEc0azNVemZ6cXFKQ0kwVUJQbnZ6MmRyYjFpeW9UQ0lENEthU29BeWQ2X2cyRHVCQVFoTjFzU2kxUnA4Z2pPQzN4dEFueHNzVFpfWGpUbWJJYnVOT1JoZ010TDhzSXBhNXNPRWVYYURXeEdFNEdIXzV6MjlTbFQteFB1RWdCUHU1QTRreHhzZGp0cXA4NnhXRGtR?oc=5",
+   "finbert": "neutral"
+  },
+  {
+   "thema": "Rohstoffe",
+   "text": "Die Ölpreise steigen, da sich die Risiken für die Schifffahrt im Nahen Osten verschärfen.",
+   "quelle": "WSJ",
+   "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNOE95TlZNZHJDdm1xUEZ5YW1NeXJyQ05Da2NDNmtOTkRGWm91aHpYdGxnRkh0bGlIS3pGaEFDcVloUUE2RDlUVnFDTW44T1ZleC1jT2FDYldjZl9WaFJqNEx2VlAyYTdJQ0doWTZxekJHRVFUVnR5b3JYMHBOZlJ5Nnp5d2dBR01xVTlYR1hjNFZMaEZpRnV4NmtWQjNlZjVEblFLYjluTm9yNzhkaXJ4NzR1aGwwZmIxMlpQNA?oc=5",
    "finbert": "negative"
   },
   {
    "thema": "Rohstoffe",
-   "text": "Ein Kommentar aus New Hampshire diskutiert, wie sich die Folgen hoher Ölpreise für Haushalte abfedern lassen.",
-   "quelle": "Concord Monitor",
-   "link": "https://news.google.com/rss/articles/CBMifkFVX3lxTFBYcVF1MW15QVdLa0g4RTE0ZkIxaDYwTzVELVRlWEZSbnZYQWk5eDF0MFQ5TUNIalBtdldXUy1DQ202dmZudFJRblladDZDenZiYkhjTDgxdEtFdksyRU1Xak1zRG1vWkJUY3haUzdxX1FNT21SaDQzT0V2d01ldw?oc=5",
-   "finbert": "neutral"
+   "text": "Gold fällt um mehr als 1 %, belastet vom starken Dollar und Wetten auf Zinserhöhungen der Fed.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOYkdWMmhTeWFpN0YyUVVyTVBZd1BZbUhSVGxRNUVaN0pHemVLQ1JjY1FpamZCTVVLd2FDZkxMYWpVeU43QVFGSlJJQXhZc0NVdHZiZGFUNi1Vck4yd3ZCVWFyQlVQRGJXa0pFQmt2YUI2X3ktQXFodnpydDZtcWhIMnZUV20wRzE0MF8zTHprMFFQMkJuY2hGQ2dodw?oc=5",
+   "finbert": "negative"
+  },
+  {
+   "thema": "China",
+   "text": "Laut Rhodium Group ist Chinas Wirtschaft 2026 kaum gewachsen, für 2027 wird keine Besserung erwartet.",
+   "quelle": "Rhodium Group",
+   "link": "https://news.google.com/rss/articles/CBMijgFBVV95cUxPQkhlTjd5Q1dfcmJVVExkVEdtRkhVVGRUdlllSWlNZnp2T1poSkJVYkh5eE16MFg5TkpGWEtWTnhwclF5amo4Nk9iYklRalpYQ0s1WXJNM0JabGE4cTZ4cEFzWWF3UUd5S3pMcFU2ZnUzbzJ1aVFEUVBlVjROdFFkc2M2WGpDeUNsYldIQklR?oc=5",
+   "finbert": "negative"
   },
   {
    "thema": "Aktienmärkte",
-   "text": "Substanzwerte haben an der Wall Street Wachstumswerte so deutlich übertroffen wie seit Jahrzehnten nicht.",
-   "quelle": "Financial Times",
-   "link": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNdlN3cGVfMjBjZEhYcDJHVWNjQXlHM0hYWU9GTUtGWjd1Zmhhb2NaZ2Z2SXhKX1R4bXJXUklvMFlodFVuWUlQczRhc0hXbUFqbW9mNjMxR05IbzJuZm4tTi10dTQ5OVpmNkNhN21DZklZM1AyODFucUlnakRMM0Z4YmlwbTU?oc=5",
+   "text": "Die Wall Street schließt tiefer, nachdem der US-Angriff auf Kuba die Risikobereitschaft dämpft.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMitwFBVV95cUxNSnB6SzNjajdYZS1iR2hxaEt6bktJenVidkRrQ3BKVU5xeTJROWJNTlVkMnhPdnFlYjNrSlBFaFpORE1sMEU4ZTdtMzRIY2pxZ3RuU2FVSTktQ0pYa1FrREZ6XzNGclFUS01nd3RXbkhEbS1QZ2c0SFlTN1VxQnhUYXdNRF82WV9ZMndwR01rYnN4RzJSQ2pzVXZMMnQzdUZIcDhxazluTUhkUzJKcEQ2Qzg1clp6Y00?oc=5",
+   "finbert": "negative"
+  },
+  {
+   "thema": "Aktienmärkte",
+   "text": "Europäische Aktien schließen auf einem Sieben-Wochen-Hoch und bauen ihre Gewinnserie auf sieben Handelstage aus.",
+   "quelle": "Investing.com",
+   "link": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNZmVRMTVyTVJqcDNnUFU5WGJMSU93TUtBLTdmX0lwOTlvb3J3NlRNeF9abm13ckt6R2V0d3BoNDFIbTBaM2VicWV5dll4MElwSGZLTzJKWXJvTDgtaTQyRk5ZU1NBWVhOYVZCcFctRmxuaFdfSTlTbzVjVzJzalVjdFZCaHVGYzVuNnNoWm5DTHhHQ2ZYWTVCYXVvb2VMbEsydG1JSGRtazdUT0RQU0l0dmYyMWFMV1lOZEM4dXNsNlVtX2Ro?oc=5",
    "finbert": "positive"
-  },
-  {
-   "thema": "Aktienmärkte",
-   "text": "Hinter der Rally des S&P 500 könnte sich laut einer Analyse die größte Falle für 2027 verbergen.",
-   "quelle": "Yahoo Finance",
-   "link": "https://news.google.com/rss/articles/CBMizAFBVV95cUxNLUwwWTFYY25GV01nTzJ3OFViN0JGaHB4VjNTaFAyNGttcE5xcURDdWI1MjROcjhvNkVNSkZsaXJGTHZfTVh3UG9DMHZRWkVtYzFwbUtObFFnNV9LVjBDV2I1ZFlydVN6UmJiMUxUc2JNSEZLTVhRb1ZjcnBhOWRMa0xqeDBjaGlZaFp3VC14R2k1M3U0MlpzVUZFN2VQamhhUDg2Um1NT0dFWE9iQUFNQVYyYnFjTExBNGF6WUVmV3VHVEZVYjQxbW56X2Q?oc=5",
-   "finbert": "negative"
-  },
-  {
-   "thema": "Unternehmen",
-   "text": "Analysten an der Wall Street senken ihre Kursziele für Nvidia.",
-   "quelle": "Nasdaq",
-   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQMlhjLTNsSzNFRWJoRUJrZ2RBbWEwMjRmNlk5UHZ0S2d4ejl5eWdYU1JVdHhGWFZ4WDNPVUtsQVI1YmZhVWpxN2E2cTN5dFhQclFkTEJIS3AxQzJjZVBvZ19uS3I0ZGQ3TmZvVGN2amFBcTdnTks1cXo1VFl2czJvWW1oR0xGRzQ5bUxJSFptTEV1c1FWZTVVNnJlMEpYc1hNV1Uw?oc=5",
-   "finbert": "negative"
   }
  ],
- "stimmung": "Von zehn ausgewerteten Schlagzeilen waren eine positiv, fünf neutral und vier negativ, der Schnitt liegt bei −0,22 und damit klar unter dem 14-Tage-Wert von −0,07 (144 Schlagzeilen). Am negativsten fällt das Thema China-Konjunktur aus (−0,53), auch allgemeine Aktienmarkt-Schlagzeilen tendieren negativ, während Fed, Wall-Street-Titel und Ölpreise gemischt bis neutral eingestuft werden. Es handelt sich um eine automatische Einstufung englischer Schlagzeilen durch FinBERT, keine Bewertung durch einen Menschen.",
+ "stimmung": "Von 35 heute ausgewerteten Schlagzeilen wurden 4 als positiv (11 %), 16 als neutral (46 %) und 15 als negativ (43 %) eingestuft; der Durchschnitt von −0,26 liegt unter dem 14-Tage-Schnitt von −0,17 (144 Schlagzeilen, davon 34 positiv und 50 negativ). Negativ fällt die Tendenz bei Federal Reserve, Ölpreisen, Inflation/Konjunktur, EZB, Wall Street und vor allem China aus, gemischt bis neutral bei Gold und Anleihen, positiv einzig bei europäischen Aktien. Es handelt sich um eine automatische Einstufung englischer Schlagzeilen durch das Modell FinBERT, keine Bewertung durch einen Menschen.",
  "mover": {
-  "3653.TW": "Keine konkrete Unternehmensnachricht, Anstieg im Umfeld starker taiwanischer Hardwarewerte.",
-  "3017.TW": "Erholung bei Nvidia lenkt den Blick auf Zulieferer für KI-Rechenzentren.",
-  "6669.TW": "Partnerschaft mit Amazon zum Ausbau von KI-Infrastruktur in den USA treibt die Aktie.",
-  "011070.KS": "Apple-Zulieferer profitieren von starken iPhone-Verkäufen, Chipwerte in Asien gefragt.",
-  "2301.TW": "Ankündigung eines Produktionscampus in Texas um 919 Mio. USD stützt den Kurs.",
-  "5274.TWO": "Keine konkrete Unternehmensnachricht in den Schlagzeilen, Rückgang ohne erkennbaren Anlass.",
-  "LODHA.NS": "Schlagzeilen betreffen nur frühere Rekordzahlen, kein aktueller Auslöser für den Rückgang erkennbar.",
-  "003230.KS": "Keine Unternehmensnachricht, nur allgemeine Bewertungsartikel zu asiatischen Aktien.",
-  "COFORGE.NS": "Neue KI-Agenten gegen Sicherheitsrückstände vorgestellt, Kursrückgang nach vorangegangenem Lauf.",
-  "MOH.AT": "Keine titelbezogenen Schlagzeilen, Rückgang im Einklang mit schwächerem Ölpreis."
+  "3037.TW": "Profitiert von Nvidias Vereinbarungen mit Zulieferern zum Ausbau der Kapazitäten für KI-Chips.",
+  "6488.TWO": "Keine konkrete Meldung; Schlagzeilen behandeln allgemein KI-Chipwerte nach der Nvidia-Korrektur.",
+  "2059.TW": "Keine aktuelle Einzelmeldung; der Titel wird in Listen wachstumsstarker Tech-Werte Asiens geführt.",
+  "272210.KS": "Schlagzeilen nennen eine Absichtserklärung mit MDA Space zum Satellitenprogramm K-LEO.",
+  "0992.HK": "Asiatische Tech-Werte im Fokus von Deals und Berichten über Zugang zu Nvidia-Chips.",
+  "PAYTM.NS": "Keine konkrete Meldung; Schlagzeilen sind allgemeine Analyseartikel zu indischen Eigentümer-geführten Titeln.",
+  "018260.KS": "Schlagzeilen drehen sich um Samsungs KI-Infrastruktur-Investitionen und den Einstieg beim Upbit-Betreiber Dunamu.",
+  "TECHM.NS": "Keine konkrete Meldung; Schlagzeilen behandeln allgemein KI-Chancen indischer IT-Dienstleister.",
+  "RENT3.SA": "Keine konkrete Meldung; Schlagzeilen beziehen sich auf Gewinnerwartungen und frühere Kursgewinne.",
+  "HINDUNILVR.NS": "Schlagzeilen nennen Zollverschiebungen zwischen Kanada und Indien sowie steigende Kosten bei Konsumgütern."
  },
  "achten": [
-  "Zwischen den Feiertagen ist mit dünnem Handel zu rechnen, einzelne Kursbewegungen können dadurch überzeichnet ausfallen.",
-  "Jahresendbilanz als Gesprächsanlass: ATX seit Jahresbeginn +19 %, S&P 500 +8,6 %, dagegen Gold −16 % und Ölpreis rund +45 %.",
-  "Die negativen China-Schlagzeilen und der mögliche Konflikt zwischen Trump und der Fed sind Themen, die Kunden für 2027 beschäftigen dürften."
+  "Unabhängigkeit der Notenbank: Trumps Angriffe auf die Fed und die Erwartung höherer US-Zinsen (US-10J über 5 %) bleiben ein naheliegender Gesprächsanlass zu Anleihen und Währungen.",
+  "Geopolitik und Öl: Die US-Angriffe auf Kuba und Risiken für die Schifffahrt im Nahen Osten sorgen für Schwankungen beim Ölpreis (Brent seit Jahresbeginn +45,8 %).",
+  "Jahresausklang und Euro: In der verkürzten Handelswoche ist mit dünnen Umsätzen zu rechnen; der schwache Euro (seit Jahresbeginn −9,1 % zum Dollar) betrifft Dollar-Anlagen von Kunden direkt."
  ]
 }
