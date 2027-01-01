@@ -1,83 +1,83 @@
 {
- "datum": "2026-12-31",
+ "datum": "2027-01-01",
  "warnung": null,
- "blick": "Die Wall Street hat den vorletzten Handelstag des Jahres mit Verlusten zwischen 0,7 und 1,0 Prozent beendet, der VIX stieg um gut 8 Prozent auf 16,8. Europa schloss zuletzt leicht im Plus, der ATX gewann 0,6 Prozent und liegt seit Jahresbeginn rund 20,6 Prozent vorne. Die Nachrichtenlage prägen die Fed-Protokolle, die auf weitere Zinserhöhungen und Sorgen über eine stockende Inflationsbekämpfung hindeuten, sowie ein deutlicher Ölpreisrückgang. Die FinBERT-Stimmung liegt heute mit einem Schnitt von −0,28 etwas unter dem 14-Tage-Schnitt von −0,24.",
- "einordnung": "Die Marktbreite war ausgeglichen bis leicht schwach (541 steigende gegenüber 584 fallenden Titeln, Median −0,03 Prozent); Energie war mit +1,04 Prozent der stärkste Sektor, Versorger (−0,17 Prozent) und Technologie (−0,13 Prozent) die schwächsten. Auffällig waren der Rückgang von Brent um 3,9 Prozent, Abgaben bei Gold (−1,2 Prozent) und Silber (−1,9 Prozent) sowie ein Plus von 6,3 Prozent bei Bitcoin, während der Euro auf 1,0601 US-Dollar nachgab.",
- "zinsen": "Die Rendite Bund-naher 10-jähriger Euro-Staatsanleihen stieg auf 3,34 Prozent (Vorjahr 2,92 Prozent), Österreich rentiert bei 3,63 Prozent mit einem Aufschlag von 29,5 Basispunkten, US-Treasuries bei 5,06 Prozent; die Risikoaufschläge für Hochzinsanleihen liegen mit 3,5 Prozentpunkten in Euro und den USA klar über dem Vorjahresniveau.",
+ "blick": "Die Wall Street hat das Jahr 2026 mit einem dritten Verlusttag in Folge beendet: S&P 500 −0,9 %, Nasdaq 100 −1,1 %, der VIX stieg um 5,2 % auf 17,7. Geprägt wurde der letzte Handelstag von kräftig steigenden Ölpreisen nach einem Iran-Bericht und einer US-Zehnjahresrendite von 5,2 %, während Europas Aktien das Jahr laut Reuters mit dem vierten Jahresgewinn in Folge abschlossen. Heute, am Neujahrstag, ruht der Handel an den großen Börsen. Die FinBERT-Stimmung der Schlagzeilen liegt bei −0,12 und damit etwas weniger negativ als im 14-Tage-Schnitt von −0,19.",
+ "einordnung": "Die Marktbreite war schwach: 466 steigenden standen 849 fallende Titel gegenüber (Median −0,36 %), am besten hielten sich Kommunikation (−0,12 %) und Rohstoffe (−0,19 %), am schwächsten waren Basiskonsum (−0,55 %) und Immobilien (−1,12 %). Auffällig waren die Rohstoffe mit Kupfer +10,9 %, Silber +5,6 %, WTI +5,6 %, Brent +3,7 % und Gold +1,6 %, während der Euro auf 1,0597 US-Dollar nachgab (−0,3 %).",
+ "zinsen": "Die US-Zehnjahresrendite sprang auf 5,20 % (Vortag 5,06 %, Vorjahr 4,16 %), Euro-AAA-Anleihen mit zehn Jahren rentieren 3,34 % und Österreich rund 3,63 % (Aufschlag 29,6 Bp.), während die Hochzinsaufschläge mit 3,56 %-Pkt. (USA) und 3,51 %-Pkt. (Euro) klar über dem Vorjahr liegen; der EZB-Einlagensatz bleibt bei 2,75 %.",
  "news": [
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "Das Protokoll der Dezember-Sitzung der Fed zeigt eine deutliche Neigung zu weiteren Zinserhöhungen und erhöhte Inflationssorgen.",
-   "quelle": "Reuters",
-   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxNOEVIUWxKaG53UXROWGlEUllCOU5lZWZiX1JVbGFTZHVxN21rNGRUR0gxd0g3c3hHWEUtcmU3SWFEQi16VUNJNmJQSWFCSllxRFdrTmRRekhsd0xwRWM0THo2RUgwaTJzSVJwa2FyTWc0WC1kSTB5LTJpZEZQS19iR0I0TFE2Q1E1TTNUNTVCMlg0OE5VbV9iSkplY3dlczVqdVdOaGMwbUtYVjdhNHB4NHZGMlk?oc=5",
+   "text": "Die Rendite zehnjähriger US-Staatsanleihen stieg zum Jahresende auf 5,2 %, getrieben von einer Ölrally nach einem Iran-Bericht.",
+   "quelle": "CNBC",
+   "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE13S21aQjdUSnRfQm9pVlBicER6QVBJX0N0TEJhZll5aERlMS04ZkdVUmJ2NzlBM0w2eHZhaVp1YVo3cVdCc3ZRSThTLUU0MVdXNkVxRVVfbWxmT2hUbzJqc2tHWWZjMnNFYVZDbW530gFzQVVfeXFMT3Jhd0Z0UElWM2pPTFo0OUwzQlZBaVpCZzBfOHA4bDZrQnlOQ3lSaWhsazZCT1dBMGNvOWtHczdKRENKUDM3eWw3dzZPV2lBenllcnY5ekRiTjF2UFNuVzVDSzlGbFZRekhheUdMSjFoZ1FKTQ?oc=5",
    "finbert": "positive"
   },
   {
    "thema": "Notenbanken/Zinsen",
-   "text": "Der Euro gibt weiter nach, weil die Märkte von der Fed mehr Zinserhöhungen erwarten als von der EZB.",
-   "quelle": "FXStreet",
-   "link": "https://news.google.com/rss/articles/CBMitAFBVV95cUxPOGlrNXgtemZCZkk2bGRuTExUU2lHUUliaUFRVURoRU9QaEZmODc5cXdmWWRJd1kyU0VJN0Q4djFSOG9pZjBqa0s0UGJnY0lnZ3g3RkJ3c2c5NVV5UV81ZHl0djBBZ3hWQkJLMDRsbWNRSlFrS3U0QnhCVG1fbWEzVDYtSzlOdjktcHhzVkQ5WjBnNndhNXR6cllfSzNwUnMybGpkakNqZHNzdlRLLUM2WV9rZDk?oc=5",
+   "text": "Hohe Inflation und Zinsen belasten laut Bericht die EU-Staaten, während die Staatsverschuldung steigt.",
+   "quelle": "bloomingbit",
+   "link": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBWcXQ1aVE4cFZlSklQYkFrd1RWejBKMEhoZjB0WnJCWmkxcWZTMWlxdm9JOVdUaHlQb09rMm1ta0hBMndRdFNmQWc3ODEtWklsQ1hhbw?oc=5",
    "finbert": "negative"
   },
   {
    "thema": "Konjunktur/Inflation",
-   "text": "Fed-Vertreter sahen den Fortschritt bei der Inflationsbekämpfung zuletzt ins Stocken geraten.",
-   "quelle": "The New York Times",
-   "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNdF9PSE56OWd3YWJFZzFWWUdrQXpKX3pvd1JzTFRqVnFfTGJ6c0RIZXhFYXJFeVdvMkVDWkU2bVhqNVk1eU9uMXFPSHF2QkV2dEkxaHFHaERYT0labV94bmMtbUUwUHg5TWRTdk8tWHBMTTRiOGlfX19pMTF3cFptU2VR?oc=5",
-   "finbert": "negative"
-  },
-  {
-   "thema": "Rohstoffe",
-   "text": "Der Ölpreis fiel um rund 3 Prozent wegen steigender US-Lagerbestände, liegt im Jahresvergleich aber weiter deutlich höher.",
-   "quelle": "Reuters",
-   "link": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPYWVYdEthQ2VLSmltTnZKdWpyTDRqUVlqTkt0V0tGU25EZ2tWdHI2NHJCQUs4Z2JuQUg0Q3IzTjdSdmJMRURESTZ5c1VyMjFzMFMxSnctZGtLa3hhczdnV0VrWERJdi0xSnFJZ0liRzVZcHpUb2N4cEw2NDhPdTA5dUtJVVZPNTBEVUViRndaSXd6akZxTEp4M3FGWXA2aEFjb0tnUVNhM0d3NnhDU2lZTGpyYTM5eWVDVWNN?oc=5",
-   "finbert": "negative"
-  },
-  {
-   "thema": "Rohstoffe",
-   "text": "Gold und Silber gaben vor der Veröffentlichung der Fed-Protokolle nach.",
-   "quelle": "FXEmpire",
-   "link": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNdE1ncERiQTJjME55RzJxamlkYUxTOGZkUVBFaXpLYk5hdDNpNU9kLTBYelZRT1NSamVuSUF1RmpKU0M0RHU4aVF3QmVqOEJVUzJQQ1V1NFBRb2gyUDRSZGwyZmhFd3ZHazh5OWJrT0Y2cTcwUEc5SUNQMEh0OGlYcml2SnVWTTcwRjRzdllJLUYxUXE4LUlGOXIxLVptbUM5aXFlal9mc1pxV3l3THJkRTg5UEFtQQ?oc=5",
-   "finbert": "negative"
+   "text": "Die US-Wirtschaft geht laut Bloomberg auf solider Basis ins Jahr 2027, allerdings mit neuen Risiken.",
+   "quelle": "Bloomberg.com",
+   "link": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQalAtX2k4Q2Rmb1F0RDNiZ252TmlsZU5RUlBEbEp2VHl0N0hGMGl3NEx4d3JEU1EwVXY4MFdUWFMxXzlmWC1HeEJaeVQ1ODBjTVg5NmlxWkZVdUJUbkw3aGlyZHF2emZaTElSaThrcC1DQ1B4VFZBY01ia3ExMGVmQVdXYlNQcTktc2JJenpzUUtMajdudGNYdUZ1QTRuUElqMFE3dlRzbHRUYjRMZm1yOGZFZjAwUXR1?oc=5",
+   "finbert": "positive"
   },
   {
    "thema": "China",
-   "text": "Einem Bericht zufolge verliert die chinesische Wirtschaft an Schwung.",
-   "quelle": "Taipei Times",
-   "link": "https://news.google.com/rss/articles/CBMieEFVX3lxTFBITjQ2MF9oRm9RdndmdkI5RHY3eHRSSGZJV2ZiazNNRDZ6WlVleWpGQnV0TG9kdkVhRzdGWTNfU0hoVTBtbklLWUR2ZEZZSjUxQVVaVElfNDR2RWFzdHhwc3RJd19FY2h6VEhZYjdtMVE3N2FKeTdVZg?oc=5",
-   "finbert": "negative"
-  },
-  {
-   "thema": "Aktienmärkte",
-   "text": "US-Aktien bauten ihre Verluste aus, die Hoffnung auf eine Jahresendrally schwindet.",
-   "quelle": "WSJ",
-   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxPdmgtRFhEVmcyYXZpa3oxMWdQMUY2eGpmdWlpUXhTZDB2YW1WMTBaWEhPYzlSZTc0dVQxeE90ci1YaGJMSmsycXVIUmY4MWZOd0lfeHVueFd3ekR6UGJpVThoV1FrUGNFZTkyVlEzQ1cwdGwteWdHUmJZSjJtVHhZSnRzRm5iOHhJSGRWank2V09va0xZQ21wY2VJZWx6N1lUWFFTaUtB?oc=5",
-   "finbert": "negative"
-  },
-  {
-   "thema": "Aktienmärkte",
-   "text": "Europäische Aktien verlängerten ihre Gewinnserie auf neun Handelstage zum Jahresausklang.",
-   "quelle": "Briefs Finance",
-   "link": "https://news.google.com/rss/articles/CBMikAFBVV95cUxOSEZINDEtWWdOcENaNF91RDREQWZ1dzYwcFV3akUzbXNvYVJ2QUd4azVrTnFFUTFGMkN2bWV5RmE5RmhaMmFnS1ZpMlpFS3J4Si1zb3Q2anhYQ3J0M0NkTVFGaXlGVW1HeXdoZWtrc2FYcGVFSFNQMVphUTJRNXFDcGNnSzl5ZGd4bHRNdVFXYzc?oc=5",
+   "text": "Präsident Xi sieht Chinas wichtigste Wirtschaftsziele erreicht und erwartet ein Wachstum von rund 4,6 %.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxNUWZtNlV1eHgtcUhneGxSdzRmNnRnRkNGdHZKUjMwUGUzU2lKMHFWLXMwdFRvZWN3cEpsMm5nREhyVklGcmd2dHFYcGhBSWFBenktMGNxQnlWV213M1M3YkY1SzJ1bVNCMmNiUE11TG1pOTBka3NyN0xMVUp2SFF5U3paR08xcXl6STBYdnhpamJ4ZzZSeThDZHZueWNUVUlCazVtOHZmaDEzaVZNUjM5UTJRZGJfanRhOUlZMw?oc=5",
    "finbert": "positive"
+  },
+  {
+   "thema": "Aktienmärkte",
+   "text": "Die Wall Street verzeichnete das schwächste Jahr seit 2022, es gab 2026 aber auch zahlreiche Gewinner.",
+   "quelle": "CNN",
+   "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE5FY3RIZHFpVTdUUW90TDVfMVNRV1hCSWRUMU5LdEhqSl8yNzB1N1hQQzBZY1hYLXAyeU9NQ3pDbm94MWFoaFMwSmhuS2l3X2FZa2hxWWhUV2M5U2duQUZ3TXdDeGRDem80YXRGektB?oc=5",
+   "finbert": "neutral"
+  },
+  {
+   "thema": "Aktienmärkte",
+   "text": "Aktien gaben am Silvestertag nach, als Rohölpreise und Anleiherenditen deutlich anzogen.",
+   "quelle": "Barchart.com",
+   "link": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOcER2X0VBN0g4ejk3LUltSXNxSUpIaXlGbDhrTFdwdGpnaWpwdG5YR1U3bTNPNnRFdE92NUhpTFJKUExMajRDY2gwZWExTERDM1Q4cWxaNko5cVBvZmdycnV3VHNoclc4Ym5fMmhyWUhvR3p6bmNVaXFac1FEMzRjWDZyNjV4NVhtR3VjNDdnT3k4bE9EMmpmOGVNVQ?oc=5",
+   "finbert": "negative"
+  },
+  {
+   "thema": "Aktienmärkte",
+   "text": "Europäische Aktien beendeten 2026 mit dem vierten Jahresgewinn in Folge.",
+   "quelle": "Reuters",
+   "link": "https://news.google.com/rss/articles/CBMipgFBVV95cUxOS25nZ3c4VmtDZllqZnc2RlNKajJGeVpzQXpIZDBBVkYwbmdTSXFhckNhc0ZyWVVTSjhhN0IxNWs4Rl9qME9RQmlQZFdGMTdGTUxCMEkwRllaT3k0NDhuaWx5R2U5eGZWWVlweHFraW0wakpBcjliZEFQeXZsYU9vUlY2NWNLX2F1RDRoNVdLZkNNMHQwVWZmQjdPRlI5bkxNUWxZN0xn?oc=5",
+   "finbert": "positive"
+  },
+  {
+   "thema": "Aktienmärkte",
+   "text": "Die Turbulenzen im KI-Handel haben den optimistischen Ausblick der Wall Street laut WSJ kaum getrübt.",
+   "quelle": "WSJ",
+   "link": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOeXA2dHpJd1BSdUpVc09YeVVqVmhvOU5vSkxSTmhwcS1tMTZ3RDBESlJCN2lYaTlad0xqeXBxYngyRUZOWkR3d25kUGlBcVctRExQZk1YUV9NMVdFRnc0NzBuZVZnZWpzOGFZT0xwbmhUTUY3c2c0aXFpa24wZGJ2Z3JPTUUyd3JRZ1hzME9EWDhiWFBpNnBwQjI1X1pUUlM3emNBSXBRaHQ5MU1odkQyZmp5MURlQU5meWdWbQ?oc=5",
+   "finbert": "negative"
   }
  ],
- "stimmung": "Von 47 ausgewerteten Schlagzeilen wurden heute 12 positiv (26 Prozent), 8 neutral (17 Prozent) und 27 negativ (57 Prozent) eingestuft; der Schnitt von −0,28 liegt etwas unter dem 14-Tage-Wert von −0,24 (20 Prozent positiv, 42 Prozent negativ). Deutlich negativ fallen die Themen Wall Street, Aktienmarkt allgemein, China, Öl und Inflation aus, positiv dagegen europäische Aktien und die Fed. Es handelt sich um eine automatische Einstufung englischer Schlagzeilen, keine Bewertung durch einen Menschen.",
+ "stimmung": "Von 42 Schlagzeilen wurden heute 11 als positiv (26 %), 15 als neutral (36 %) und 16 als negativ (38 %) eingestuft, der Schnitt liegt bei −0,12. Negativ fällt die Tendenz bei Wall-Street-Aktien (−0,26), Inflation/Konjunktur (−0,30) und EZB-Zinsen (−0,65) aus, gemischt bis neutral bei europäischen Aktien, Anleiherenditen, China, Gold und der Fed. Gegenüber dem 14-Tage-Schnitt von −0,19 (129 Schlagzeilen) ist die Stimmung damit etwas weniger trüb – automatische Einstufung englischer Schlagzeilen, keine Bewertung durch einen Menschen.",
  "mover": {
-  "352820.KS": "Schlagzeilen verweisen auf Rekordumsätze, getragen von BTS-Album und laufender Welttournee.",
-  "207940.KS": "Im Fokus steht das Übernahmeangebot von Samsung Biologics für die Schweizer PolyPeptide.",
-  "IONQ": "Der Quantencomputing-Titel stieg entgegen dem schwachen Gesamtmarkt deutlich.",
-  "6488.TWO": "Der Waferhersteller profitierte vom Interesse an KI-Chipwerten nach dem jüngsten Nvidia-Rückgang.",
-  "086520.KQ": "Schlagzeilen betonen Aufträge von Micron und das Recyclinggeschäft laut Quartalsbericht.",
-  "1303.TW": "Asiatische KI-Werte fielen, da steigende Finanzierungskosten den Investitionsboom bremsen könnten.",
-  "MU": "Nach rund 150 Prozent Jahresplus rücken Fragen zur Preisentwicklung 2027 in den Fokus.",
-  "RDDT": "Der Titel wird unter Aktien geführt, die mehr als 30 Prozent verloren haben.",
-  "6669.TW": "Trotz Amazon-Partnerschaft belastete die schwache Stimmung bei KI-Rechenzentrumswerten.",
-  "009150.KS": "Schwäche bei KI- und Chipwerten in Asien belastete trotz neuer Liefervereinbarung."
+  "1208.HK": "Kupferrally und ein fünfjähriger Erdarbeiten-Auftrag rücken den Bergbaukonzern in den Fokus.",
+  "3993.HK": "Kupferaktien steigen weltweit, nachdem eine US-Zollentscheidung die Metallpreise angetrieben hat.",
+  "2345.TW": "Schlagzeilen führen den Titel als wachstumsstarken KI-Infrastrukturwert; kein konkreter Auslöser genannt.",
+  "352820.KS": "Rekordumsätze dank BTS-Album und Welttournee stützen das Interesse am Unterhaltungskonzern.",
+  "207940.KS": "Das Übernahmeangebot für PolyPeptide rückt Samsung Biologics in den Blick.",
+  "LAURUSLABS.NS": "Rückgang nach einer Rally von 118 %; Schlagzeilen nennen keinen konkreten Auslöser.",
+  "1303.TW": "Asiatische KI-Werte fallen, weil steigende Finanzierungskosten den Investitionsboom bremsen.",
+  "SKYD": "Höhere Anleiherenditen belasten Bewertungen; kein unternehmensspezifischer Auslöser in den Schlagzeilen.",
+  "BSE.NS": "Indische Börsen- und Brokerwerte gelten laut Schlagzeilen als anfällig für KI-Schwankungen.",
+  "DIXON.NS": "Rückgang trotz Genehmigung des Smartphone-Joint-Ventures mit Vivo; Skeptiker sehen sich bestätigt."
  },
  "achten": [
-  "Zum Jahresausklang: Nach den US-Verlusten und dem Anstieg des VIX um gut 8 Prozent lohnt der Blick auf die Eröffnung in Europa und die Marktbreite.",
-  "Die Fed-Protokolle und der höhere Zinspfad in den USA sind ein Gesprächsanlass zu Anleiherenditen und zum schwächeren Euro.",
-  "Jahresbilanz für Kundentermine: ATX und Nikkei mit rund 20 Prozent Plus, Gold und Silber deutlich im Minus, Brent rund 41 Prozent höher."
+  "Neujahr: Die großen Börsen in Europa und den USA sind heute geschlossen, der erste reguläre Handelstag des neuen Jahres ist Montag, 4. Jänner.",
+  "US-Renditen über 5 % und der Ölpreisanstieg nach dem Iran-Bericht: guter Gesprächsanlass zu Anleihen, Zinsniveau und Bewertung von Aktien.",
+  "Jahresbilanz 2026 für Kundengespräche: schwaches Wall-Street-Jahr, vierter Jahresgewinn in Europa und eine kräftige Rally bei Kupfer, Silber und Gold."
  ]
 }
