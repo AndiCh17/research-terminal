@@ -1,0 +1,940 @@
+{
+ "updated": "2027-01-02T16:06:00.388153+00:00",
+ "hinweis": "Öffentliche Marktdaten aus dem Research-Terminal (Yahoo Finance u. a.), verzögert.",
+ "zinsen": [
+  {
+   "name": "EZB-Einlagensatz (gültig)",
+   "last": 2.75,
+   "prev": 2.75,
+   "yearAgo": 2.0,
+   "unit": "%",
+   "date": "2027-01-02",
+   "note": null
+  },
+  {
+   "name": "€STR (Tagesgeld Euro)",
+   "last": 2.699,
+   "prev": 2.698,
+   "yearAgo": 1.93,
+   "unit": "%",
+   "date": "2026-12-30",
+   "note": null
+  },
+  {
+   "name": "Euro-Staatsanleihen AAA 2J",
+   "last": 3.026,
+   "prev": 3.005,
+   "yearAgo": 2.089,
+   "unit": "%",
+   "date": "2026-12-29",
+   "note": null
+  },
+  {
+   "name": "Euro-Staatsanleihen AAA 10J (Bund-nah)",
+   "last": 3.338,
+   "prev": 3.309,
+   "yearAgo": 2.923,
+   "unit": "%",
+   "date": "2026-12-29",
+   "note": null
+  },
+  {
+   "name": "Österreich ~10J (Bundesanleihe 2036-10)",
+   "last": 3.635,
+   "prev": 3.634,
+   "yearAgo": null,
+   "unit": "%",
+   "date": "2027-01-02",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Österreich ggü. Euro-AAA 10J",
+   "last": 29.7,
+   "prev": null,
+   "yearAgo": null,
+   "unit": "Bp.",
+   "date": "2027-01-02"
+  },
+  {
+   "name": "US-Staatsanleihe 10J",
+   "last": 5.2,
+   "prev": 5.056,
+   "yearAgo": 4.163,
+   "unit": "%",
+   "date": "2026-12-31",
+   "note": null
+  },
+  {
+   "name": "Fed Funds (effektiv)",
+   "last": 4.14,
+   "prev": 4.14,
+   "yearAgo": 3.64,
+   "unit": "%",
+   "date": "2026-12-30",
+   "note": null
+  },
+  {
+   "name": "US-Staatsanleihe 2J",
+   "last": 4.83,
+   "prev": 4.85,
+   "yearAgo": 3.45,
+   "unit": "%",
+   "date": "2026-12-30",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Unternehmensanleihen USA (IG)",
+   "last": 0.96,
+   "prev": 0.96,
+   "yearAgo": 0.79,
+   "unit": "%-Pkt.",
+   "date": "2026-12-30",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Hochzinsanleihen USA",
+   "last": 3.56,
+   "prev": 3.51,
+   "yearAgo": 2.84,
+   "unit": "%-Pkt.",
+   "date": "2026-12-30",
+   "note": null
+  },
+  {
+   "name": "Aufschlag Hochzinsanleihen Euro",
+   "last": 3.51,
+   "prev": 3.5,
+   "yearAgo": 2.67,
+   "unit": "%-Pkt.",
+   "date": "2026-12-30",
+   "note": null
+  }
+ ],
+ "watchlist": [
+  {
+   "sym": "AAPL",
+   "name": "Apple Inc.",
+   "price": 337.33,
+   "chgPct": -0.779,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "MSFT",
+   "name": "Microsoft Corporation",
+   "price": 457.31,
+   "chgPct": -1.052,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "NVDA",
+   "name": "NVIDIA Corporation",
+   "price": 134.85,
+   "chgPct": -1.332,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "AMZN",
+   "name": "Amazon.com, Inc.",
+   "price": 270.02,
+   "chgPct": -0.67,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "GOOGL",
+   "name": "Alphabet Inc.",
+   "price": 281.25,
+   "chgPct": -0.284,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "META",
+   "name": "Meta Platforms, Inc.",
+   "price": 703.13,
+   "chgPct": -0.292,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "JPM",
+   "name": "JPMorgan Chase & Co.",
+   "price": 305.29,
+   "chgPct": -0.951,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "BRK-B",
+   "name": "Berkshire Hathaway Inc.",
+   "price": 587.01,
+   "chgPct": -0.736,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "SAP.DE",
+   "name": "SAP SE",
+   "price": 195.5,
+   "chgPct": 1.211,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "SIE.DE",
+   "name": "Siemens Aktiengesellschaft",
+   "price": 266.65,
+   "chgPct": 0.794,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "ALV.DE",
+   "name": "Allianz SE",
+   "price": 486.4,
+   "chgPct": 0.185,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "ASML.AS",
+   "name": "ASML Holding N.V.",
+   "price": 1290.2,
+   "chgPct": -0.34,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "MC.PA",
+   "name": "LVMH Moët Hennessy - Louis Vuitton, Société Européenne",
+   "price": 367.45,
+   "chgPct": -0.89,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "NESN.SW",
+   "name": "Nestlé S.A.",
+   "price": 86.96,
+   "chgPct": 0.369,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "NOVO-B.CO",
+   "name": "Novo Nordisk A/S",
+   "price": 283.2,
+   "chgPct": 0.408,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "EBS.VI",
+   "name": "Erste Group Bank AG",
+   "price": null,
+   "chgPct": null,
+   "ytd": null,
+   "date": null
+  },
+  {
+   "sym": "VER.VI",
+   "name": "VERBUND AG",
+   "price": 67.4,
+   "chgPct": -0.443,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "OMV.VI",
+   "name": "OMV Aktiengesellschaft",
+   "price": 71.85,
+   "chgPct": 0.984,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "VOE.VI",
+   "name": "Voestalpine AG",
+   "price": 35.18,
+   "chgPct": -0.114,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "RBI.VI",
+   "name": "Raiffeisen Bank International AG",
+   "price": 62.25,
+   "chgPct": -0.718,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "CRCL",
+   "name": "Circle Internet Group",
+   "price": 43.89,
+   "chgPct": 1.176,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  }
+ ],
+ "news": [
+  {
+   "title": "Oil Prices Expected to Jump When Trading Resumes After Latest Strikes",
+   "source": "The New York Times",
+   "link": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNOF9rdTF4UFBKbnR3UXZYS3ZVZWVrZDhYV3gyM21WSTU3aGNqR20zS0FtZHVUeV9nSUxVMUNyNG14TzBNdzhvaHlGdS02X3dLY2FYcmt6bHhPWGU4V0ZjS0QzQ3VwdXBBeEJmYkpoeU9iTVIwR0VVNVd6Qm9uSlNWWA?oc=5",
+   "published": "2027-01-02T13:33:31+00:00",
+   "thema": "oil prices",
+   "finbert": "positive",
+   "wert": 0.662
+  },
+  {
+   "title": "Oil prices could top $100 again, analysts say, amid fresh U.S. strikes on Iran",
+   "source": "CNBC",
+   "link": "https://news.google.com/rss/articles/CBMipAFBVV95cUxNTFd0bjRDbE5feVZUeGVXSDVjeW9uckFEZkdweFVTN05XRHRUd3pta3NOVENCVkRVTGNsc2tqSjJwN0hFb195U1FRZTZ0NnBXR3EtSXdMcEJLSngxT1pFTTBOOWp0X0J2eEtDVjZMNnQwMThUUldCRXRGNEM3S240TUx3ZjdncGtGUHV5Z3RaUjdGbjlKNGxWelVaMnczRW9JdTlFZdIBqgFBVV95cUxNSWcxczBTV0ItWWppMzVZMDUxN1BhTzkxSzhFMURvT0dma1lJeVZFN0lSUWc5bVpGRDJWYk5mOGpGTGNJUG1lVzFUWGgxUXJ2ZjB0b3pJam5JbE9VZWJGVnlWQTlzMWV2dWVtWG5xTDE5VUFRZmZRM2hqTjgyMkQ0STBTa3ZGM3o4a0dnQ0EySzJOTHBsb1pXUHV5WE5tZWp3VmR5cm1uNkNsdw?oc=5",
+   "published": "2027-01-02T10:28:23+00:00",
+   "thema": "oil prices",
+   "finbert": "positive",
+   "wert": 0.42
+  },
+  {
+   "title": "A New Inflation Report Portends Disaster for President Donald Trump's Economy and the AI-Driven Bull Market in 2027",
+   "source": "Yahoo Finance",
+   "link": "https://news.google.com/rss/articles/CBMirgFBVV95cUxPY21sN2NfMEY0RDJWNFhNbXBmSk55UVNDczFxSEsxUkMtT3J4Y0hBQ1FGZTY5VlJTWGxGYVE2NmQtUldWdnNlbWR0b0JacTlsYjU0QVU2RlNTU0MtOFFfOEtyZXZVc2hvelE3WHNIUjI3d2ZNd0xNMkNBeDBCNjNxWkpDNU84TDlPMm1rcGxTUHFXQ1FHMkVRWEZPN3dtRkVZSDdZNUZkeDlxSzBaWVE?oc=5",
+   "published": "2027-01-02T09:26:01+00:00",
+   "thema": "inflation economy",
+   "finbert": "negative",
+   "wert": -0.919
+  },
+  {
+   "title": "Oil prices set to rise on renewed Iran strikes, analysts say",
+   "source": "Politico",
+   "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNMGtMVDZ0b1FLLU9qaTFKaTE0NmFadWx1VDdIckNKaFd5VUU4MG91VWJzZVN4d0FUOHhZSnFnM0NoN1FmbzhGaHRRN25vTTRBNlRjOUF4aENvTHpKUW9DVkd2NnU1OFduVWZMbHh1dWFlaTVYVWplTlVOanVqY0xwREszODl4R1Q0dlpGS2FhNA?oc=5",
+   "published": "2027-01-02T00:57:00+00:00",
+   "thema": "oil prices",
+   "finbert": "positive",
+   "wert": 0.463
+  },
+  {
+   "title": "Top bank resets gold price target for 2027",
+   "source": "TheStreet",
+   "link": "https://news.google.com/rss/articles/CBMif0FVX3lxTE1KX0J5TVcwRDVCSms2cm51ek5qWEF0QmVlWHpJeS11VGE3Mm1ubzRmdzBiV1hXVHJTME5nTHYtVU44M0NuQ25QRnZIQmJ0dk5ORnhJQjJ0d1ZFTS1mdTczbWI1eXV4eEtFYVBCZXNmRDFMNVlsVW1CLVZiaDN0VE0?oc=5",
+   "published": "2027-01-02T00:33:00+00:00",
+   "thema": "gold price",
+   "finbert": "neutral",
+   "wert": -0.18
+  },
+  {
+   "title": "ECB Hiked Rates. Why Did EURUSD Fall 10% in 2026? [TWC] for OANDA:EURUSD by ARGunaSundar",
+   "source": "TradingView",
+   "link": "https://news.google.com/rss/articles/CBMiowFBVV95cUxNV1Z4bTl4U3gwbkRnaWVhZkNlRUtkdUZ0Y01RQTd1bko0YklEdlI1QmJfZXMyWXZzT0tmbHRON0xCSFVQYXVEMHZjcnZTa010bGVNSkpiRGZxWG53Tlk5VW9qclE2UlQ1c1ByNnVxc19WZi05amNhMVpYUkdNRm9nbWZDZFdWTFNKR3dDdWNoelgxTkp5azhBOUNtbTE1MEtfLUVn?oc=5",
+   "published": "2027-01-02T00:26:11+00:00",
+   "thema": "ECB interest rates",
+   "finbert": "negative",
+   "wert": -0.83
+  },
+  {
+   "title": "Lagarde Leaves Inflation Puzzle for Successor as Data Arrives",
+   "source": "Briefs Finance",
+   "link": "https://news.google.com/rss/articles/CBMikgFBVV95cUxNeGJ0VGRFR1ZEOWpMamdRQjBYTTZNcmFEOGNKeTQxVHNhVjBnOHVCQTlYN1d0a1BVaHN4NlBUOEhwYzhzYnpHNk44U2JzcmJDdUd2WXlsSVB2aXVONGZmRkJXX2ZWX29pLWZBWWdFcHNFcXA3eW1YN1pRX1JnRkwwMEduWEYzVGNDUHprMC03a3ZrUQ?oc=5",
+   "published": "2027-01-01T20:09:00+00:00",
+   "thema": "ECB interest rates",
+   "finbert": "neutral",
+   "wert": -0.144
+  },
+  {
+   "title": "Why Americans Missed Out on The European Stock Market Rally in 2026",
+   "source": "BeInCrypto",
+   "link": "https://news.google.com/rss/articles/CBMidEFVX3lxTE1Yc21HUzZVd3dTTGVkeFBSNURwRDYwdE0tMHhHQ21KVGdRY0RORXpUeV9oY2tCMFZRNEpOQ3pQcjMyVk1ZM3hGR1lUOHRIMnA0STR3TzlUWExnVEFrY0NpZ1hJblYwU25FNnQzZjExTXFSdF9I?oc=5",
+   "published": "2027-01-01T19:08:51+00:00",
+   "thema": "European stocks",
+   "finbert": "neutral",
+   "wert": 0.0
+  },
+  {
+   "title": "The Stock Market Is Flashing a Rare Warning Heading Into 2027. Here's What History Says Could Happen Next.",
+   "source": "Nasdaq",
+   "link": "https://news.google.com/rss/articles/CBMivgFBVV95cUxOTGNMMi1hc3llWW82eHU0YjQ3cThvZGg1U1JRMW9PbVFQNzVXUU5yQk9KNXpIN3BVbFpPUXRQeWdIcnV2MG5pdzhGRkpHbnJSYTJob3B1RXFRQzV1a05KcEdvQ2JUdTEwQlpWelM1X1VFcHROa3JPbXdNd3pIU3NicFRFdmd0dTV0Q2tZa1IwLXAtWDlza2QwNDl6R2tFdS1fdnd6b0JEQjZja0QzSUhYN05ITm5yS09LUFItVzNn?oc=5",
+   "published": "2027-01-01T13:40:00+00:00",
+   "thema": "stock market",
+   "finbert": "neutral",
+   "wert": 0.002
+  },
+  {
+   "title": "10 Stock Market Predictions for 2027",
+   "source": "Nasdaq",
+   "link": "https://news.google.com/rss/articles/CBMickFVX3lxTE83LUpYUmVBekxBSjVLZEFkcmpHejhsSG1iaG1zb3hYZnlYclZsN1pnTTh2RUtVTWp0QmVkTjdPUDZKMUlwLXJVS0NkQjhmVTFyQVRQS0FUdnNQZFIyWlFNQzdrdGFONFVjLTJnc2hsekw5Zw?oc=5",
+   "published": "2027-01-01T11:51:00+00:00",
+   "thema": "stock market",
+   "finbert": "neutral",
+   "wert": -0.011
+  },
+  {
+   "title": "China's Economic Support to Cuba Faces Test",
+   "source": "Rigzone",
+   "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxQOUc4bTljb19PY19BLWN3cmpuNlE2UnRxMzJDZkQ1anhaMUY0RmtvbG83UWFBTHZIWHZvc2VKelZYVnFLUnlYWlM2ZHhRNHVNZUJCSFpSVVdCSEZ3aE1XQUFwaDRURVVWN3MxbFV3VjFUNEdIZXdXRFZCcWRETHItZE5nS2gwQVVLV0tpOG9zUTBKV20wMFVCLTQzSkRxaTFkbExoVTBiNA?oc=5",
+   "published": "2027-01-01T10:00:00+00:00",
+   "thema": "China economy",
+   "finbert": "negative",
+   "wert": -0.288
+  },
+  {
+   "title": "EUR/USD, FTSE 100 Forecast: Two trades to watch",
+   "source": "www.stonex.com",
+   "link": "https://news.google.com/rss/articles/CBMinwFBVV95cUxQa3F0UFdESms4b0l0TWtycERjeFFaSnRSa1J0ZUZFRFlkZG51NS1iTF9LY001Y21GZ3ZQbTV4eDVacHhTWTAxZURrd3hTSE0tR3RBSkt0Y29ON1QzMXpheUhTZVNOWDhTUngwX0FVal9BSDYyd0NXcy1QX2w4YmZZYlM3WDViVGVWcVVERWtaVjdVbnBra1lwRzdVYndIZGs?oc=5",
+   "published": "2027-01-01T07:03:21+00:00",
+   "thema": "ECB interest rates",
+   "finbert": "neutral",
+   "wert": 0.027
+  },
+  {
+   "title": "Lagarde Enters 2027 With Inflation Still Far From ECB’s 2% Goal",
+   "source": "Bloomberg",
+   "link": "https://news.google.com/rss/articles/CBMipwFBVV95cUxNWS1uX3dSM2RtMVowdkxaYVVNRGttV2ttUTNkcmtDbVFDMEp3VnRzTlkzeFpkWW16YVdFVVB3T1k2aVBlRlBLOXV2MmhfT2dON1E2ckFGVTlnMVlBUHQ1MlNBc1BIVzFreFViWGV6WnpFTFkwVGVWZlZTaTRZNEM0VTZIVFJBa25xRi11MTdmV3Q5NnNSR281Q1BwdWhwVjJ6M0kzaXhRNA?oc=5",
+   "published": "2027-01-01T06:00:00+00:00",
+   "thema": "ECB interest rates",
+   "finbert": "positive",
+   "wert": 0.544
+  }
+ ],
+ "stimmung": {
+  "heute": {
+   "n": 13,
+   "positiv": 4,
+   "neutral": 6,
+   "negativ": 3,
+   "schnitt": -0.02,
+   "tendenz": "gemischt/neutral"
+  },
+  "themen": {
+   "oil prices": {
+    "n": 3,
+    "positiv": 3,
+    "neutral": 0,
+    "negativ": 0,
+    "schnitt": 0.515,
+    "tendenz": "positiv"
+   },
+   "inflation economy": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 0,
+    "negativ": 1,
+    "schnitt": -0.919,
+    "tendenz": "negativ"
+   },
+   "gold price": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 1,
+    "negativ": 0,
+    "schnitt": -0.18,
+    "tendenz": "negativ"
+   },
+   "ECB interest rates": {
+    "n": 4,
+    "positiv": 1,
+    "neutral": 2,
+    "negativ": 1,
+    "schnitt": -0.101,
+    "tendenz": "gemischt/neutral"
+   },
+   "European stocks": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 1,
+    "negativ": 0,
+    "schnitt": 0.0,
+    "tendenz": "gemischt/neutral"
+   },
+   "stock market": {
+    "n": 2,
+    "positiv": 0,
+    "neutral": 2,
+    "negativ": 0,
+    "schnitt": -0.004,
+    "tendenz": "gemischt/neutral"
+   },
+   "China economy": {
+    "n": 1,
+    "positiv": 0,
+    "neutral": 0,
+    "negativ": 1,
+    "schnitt": -0.288,
+    "tendenz": "negativ"
+   }
+  },
+  "14_tage": {
+   "score": -0.16,
+   "n": 146,
+   "pos": 31,
+   "neg": 60,
+   "neu": 55
+  },
+  "modell": "FinBERT (ProsusAI/finbert) auf englischen Schlagzeilen; Wert = P(positiv) − P(negativ)"
+ },
+ "breite": {
+  "titel": 1379,
+  "steigend": 429,
+  "fallend": 906,
+  "median": -0.35
+ },
+ "sektoren": [
+  {
+   "sektor": "Energie",
+   "median": -0.02,
+   "n": 57
+  },
+  {
+   "sektor": "Basiskonsum",
+   "median": -0.11,
+   "n": 83
+  },
+  {
+   "sektor": "Rohstoffe",
+   "median": -0.13,
+   "n": 84
+  },
+  {
+   "sektor": "Gesundheit",
+   "median": -0.15,
+   "n": 115
+  },
+  {
+   "sektor": "Kommunikation",
+   "median": -0.16,
+   "n": 69
+  },
+  {
+   "sektor": "Finanzen",
+   "median": -0.31,
+   "n": 255
+  },
+  {
+   "sektor": "Zyklischer Konsum",
+   "median": -0.37,
+   "n": 144
+  },
+  {
+   "sektor": "Versorger",
+   "median": -0.38,
+   "n": 82
+  },
+  {
+   "sektor": "Industrie",
+   "median": -0.52,
+   "n": 234
+  },
+  {
+   "sektor": "Technologie",
+   "median": -0.77,
+   "n": 197
+  },
+  {
+   "sektor": "Immobilien",
+   "median": -1.21,
+   "n": 58
+  }
+ ],
+ "indices": [
+  {
+   "sym": "^GSPC",
+   "name": "S&P 500",
+   "price": 7265.6099,
+   "chgPct": -0.898,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "^NDX",
+   "name": "Nasdaq 100",
+   "price": 27264.3594,
+   "chgPct": -1.055,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "^DJI",
+   "name": "Dow Jones",
+   "price": 49520.7812,
+   "chgPct": -0.884,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "^STOXX50E",
+   "name": "Euro Stoxx 50",
+   "price": 6300.8101,
+   "chgPct": -0.167,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "^GDAXI",
+   "name": "DAX",
+   "price": 26585.0605,
+   "chgPct": 0.345,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "^ATX",
+   "name": "ATX",
+   "price": 6441.3198,
+   "chgPct": 0.288,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "^SSMI",
+   "name": "SMI",
+   "price": 15105.5303,
+   "chgPct": -0.007,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "^FTSE",
+   "name": "FTSE 100",
+   "price": 10960.2998,
+   "chgPct": 0.107,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "^N225",
+   "name": "Nikkei 225",
+   "price": 61060.4609,
+   "chgPct": 0.501,
+   "ytd": 0.0,
+   "date": "2026-12-30"
+  },
+  {
+   "sym": "^HSI",
+   "name": "Hang Seng",
+   "price": 22773.4805,
+   "chgPct": 0.219,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "^VIX",
+   "name": "VIX",
+   "price": 17.69,
+   "chgPct": 5.172,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  }
+ ],
+ "markets": [
+  {
+   "sym": "EURUSD=X",
+   "name": "EUR/USD",
+   "price": 1.0597,
+   "chgPct": -0.302,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "EURCHF=X",
+   "name": "EUR/CHF",
+   "price": 0.9207,
+   "chgPct": -0.173,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "EURGBP=X",
+   "name": "EUR/GBP",
+   "price": 0.8343,
+   "chgPct": -0.042,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "USDJPY=X",
+   "name": "USD/JPY",
+   "price": 162.427,
+   "chgPct": -0.19,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "GC=F",
+   "name": "Gold",
+   "price": 3596.7,
+   "chgPct": 1.786,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "SI=F",
+   "name": "Silber",
+   "price": 42.442,
+   "chgPct": 5.383,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "BZ=F",
+   "name": "Brent",
+   "price": 90.33,
+   "chgPct": 3.792,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "CL=F",
+   "name": "WTI",
+   "price": 80.87,
+   "chgPct": 5.906,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "HG=F",
+   "name": "Kupfer",
+   "price": 5.9815,
+   "chgPct": 10.106,
+   "ytd": 0.0,
+   "date": "2026-12-31"
+  },
+  {
+   "sym": "BTC-USD",
+   "name": "Bitcoin",
+   "price": 46923.3594,
+   "chgPct": -0.892,
+   "ytd": -4.87,
+   "date": "2027-01-02"
+  }
+ ],
+ "movers": [
+  {
+   "s": "1208.HK",
+   "n": "MMG Limited",
+   "chg": 14.39,
+   "dir": "up",
+   "news": [
+    {
+     "title": "MMG Stock In Focus After Five Year Earthworks Deal",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/mmg-stock-focus-five-earthworks-151525874.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Does Quarterly Production Update Change The Bull Case For MMG (SEHK:1208)?",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/does-quarterly-production-change-bull-044320971.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Why Is MMG (SEHK:1208) Raising Rosebery Sales Caps And What Could It Signal?",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/why-mmg-sehk-1208-raising-151258770.html",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "3993.HK",
+   "n": "CMOC Group Limited",
+   "chg": 12.99,
+   "dir": "up",
+   "news": [
+    {
+     "title": "Global copper stocks soar as U.S. tariff decision lifts metal prices",
+     "source": "Investing.com",
+     "link": "https://finance.yahoo.com/markets/commodities/articles/chinese-copper-stocks-surge-u-060250308.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "The Top 10 Canadian Analysts of 2025, as Measured by TipRanks",
+     "source": "TipRanks",
+     "link": "https://finance.yahoo.com/news/top-10-canadian-analysts-2025-131117640.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Copper surges in 'unsustainable' rally, joining silver and gold in 2026 metals frenzy",
+     "source": "Yahoo Finance",
+     "link": "https://finance.yahoo.com/news/copper-surges-in-unsustainable-rally-joining-silver-and-gold-in-2026-metals-frenzy-144259758.html",
+     "finbert": "positive"
+    }
+   ]
+  },
+  {
+   "s": "FCX",
+   "n": "Freeport-McMoRan Inc.",
+   "chg": 12.53,
+   "dir": "up",
+   "news": [
+    {
+     "title": "Galaxy Digital Falls 14% as Crypto and AI Data-Center Stocks Slide; Freeport Jumps 10% on Copper Tariff",
+     "source": "TIKR",
+     "link": "https://www.tikr.com/blog/galaxy-digital-stock-falls-freeport-copper-tariff?ref=yahoofinance&tlnk=yf-270102-9w433cwv",
+     "finbert": "negative"
+    },
+    {
+     "title": "Trump’s Accounts Bought Freeport 4 Times Before the Copper Tariff",
+     "source": "24/7 Wall St.",
+     "link": "https://247wallst.com/investing/2027/01/01/trumps-accounts-bought-freeport-4-times-before-the-copper-tariff/",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Buy Freeport Stock On The Copper Tariff, Or Wait?",
+     "source": "Trefis",
+     "link": "https://www.trefis.com/stock/fcx/articles/640896/buy-freeport-stock-on-the-copper-tariff-or-wait/2027-01-01",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "CGG.TO",
+   "n": "China Gold International Resources Corp. Ltd.",
+   "chg": 10.94,
+   "dir": "up",
+   "news": [
+    {
+     "title": "China Gold International Resources Corp. Ltd. (TSX:CGG) Announces Results of Extraordinary General Meeting of Shareholders",
+     "source": "CanadianMarkets.news",
+     "link": "https://canadianmarkets.news/china-gold-international-resources-corp-ltd-tsxcgg-announces-results-of-extraordinary-general-meeting-of-shareholders/",
+     "finbert": "neutral"
+    },
+    {
+     "title": "3 Canadian Low Risk Stocks With At Least 22% Return On Equity",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/3-canadian-low-risk-stocks-012310573.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "3 Canadian Quality Stocks To Own In December 2026",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/3-canadian-quality-stocks-own-190616203.html",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "2345.TW",
+   "n": "Accton Technology Corporation",
+   "chg": 9.97,
+   "dir": "up",
+   "news": [
+    {
+     "title": "3 AI Infrastructure Stocks Retail Investors Are Watching As Rate Signals Shift",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/3-ai-infrastructure-stocks-retail-131411642.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Exploring 3 High Growth Tech Stocks in Asia",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/sectors/technology/articles/exploring-3-high-growth-tech-043833212.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "High Growth Tech Stocks In Asia Featuring Kingdee International Software Group",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/sectors/technology/articles/high-growth-tech-stocks-asia-043809192.html",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "1303.TW",
+   "n": "Nan Ya Plastics Corporation",
+   "chg": -6.44,
+   "dir": "down",
+   "news": [
+    {
+     "title": "Asian AI stocks fall as rising financing costs threaten spending boom - Bloomberg",
+     "source": "Investing.com",
+     "link": "https://finance.yahoo.com/technology/ai/articles/asian-ai-stocks-fall-rising-023003094.html",
+     "finbert": "negative"
+    }
+   ]
+  },
+  {
+   "s": "1326.TW",
+   "n": "Formosa Chemicals & Fibre Corporation",
+   "chg": -5.49,
+   "dir": "down",
+   "news": []
+  },
+  {
+   "s": "NCLH",
+   "n": "Norwegian Cruise Line Holdings Ltd.",
+   "chg": -5.06,
+   "dir": "down",
+   "news": [
+    {
+     "title": "Dow Slides 441 Points in Final Session of 2026: Stock Market Today",
+     "source": "Kiplinger",
+     "link": "https://www.kiplinger.com/investing/stocks/dow-slides-441-points-in-final-session-of-2026-stock-market-today",
+     "finbert": "negative"
+    },
+    {
+     "title": "Sector Update: Consumer Stocks Lower in Late Afternoon Trading",
+     "source": "MT Newswires",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/sector-consumer-stocks-lower-afternoon-202026899.html",
+     "finbert": "negative"
+    },
+    {
+     "title": "Investors Heavily Search Norwegian Cruise Line Holdings Ltd. (NCLH): Here is What You Need to Know",
+     "source": "Zacks",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/investors-heavily-search-norwegian-cruise-130004063.html",
+     "finbert": "neutral"
+    }
+   ]
+  },
+  {
+   "s": "2883.TW",
+   "n": "KGI Financial Holding Co., Ltd.",
+   "chg": -4.95,
+   "dir": "down",
+   "news": [
+    {
+     "title": "Binance, KGI Financial and BNB Chain agree on digital asset collaboration",
+     "source": "Electronic Payments",
+     "link": "https://www.electronicpaymentsinternational.com/news/binance-kgi-financial-and-bnb-chain-agree-on-digital-asset-collaboration/",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Binance, KGI Financial and BNB Chain sign agreement to explore tokenized banking and stablecoins",
+     "source": "TheStreet",
+     "link": "https://www.thestreet.com/crypto/markets/binance-kgi-financial-and-bnb-chain-sign-agreement-to-explore-tokenized-banking-and-stablecoins",
+     "finbert": "positive"
+    }
+   ]
+  },
+  {
+   "s": "6669.TW",
+   "n": "Wiwynn Corporation",
+   "chg": -4.24,
+   "dir": "down",
+   "news": [
+    {
+     "title": "Anthropic IPO Puts Wiwynn Stock And AI Data Center Shares In Focus",
+     "source": "Simply Wall St.",
+     "link": "https://finance.yahoo.com/technology/ai/articles/anthropic-ipo-puts-wiwynn-stock-111416952.html",
+     "finbert": "neutral"
+    },
+    {
+     "title": "Is Amazon Stock Poised to Gain on Strong Free Cash Flow Growth?",
+     "source": "Zacks",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/amazon-stock-poised-gain-strong-162300788.html",
+     "finbert": "positive"
+    },
+    {
+     "title": "Amazon Partners with Wiwynn to Expand U.S. AI Infrastructure Capacity",
+     "source": "Insider Monkey",
+     "link": "https://finance.yahoo.com/technology/ai/articles/amazon-partners-wiwynn-expand-u-012223093.html",
+     "finbert": "positive"
+    }
+   ]
+  }
+ ],
+ "termine": [],
+ "analysten": []
+}
